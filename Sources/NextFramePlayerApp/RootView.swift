@@ -17,8 +17,7 @@ struct RootView: View {
                        onFullscreen: onFullscreen, filmstripVisibility: $model.showFilmstrip,
                        previousEnabled: model.canNavigate(-1), nextEnabled: model.canNavigate(1),
                        onTogglePlaylist: model.togglePlaylist, playlistVisible: model.isPlaylistVisible,
-                       keyboardEnabled: model.playbackKeyboardEnabled, fullscreen: model.fullscreen,
-                       onActivate: { model.playbackKeyboardEnabled = true })
+                       fullscreen: model.fullscreen)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .topLeading) {
                     if let status = model.fileStatus {
@@ -71,7 +70,6 @@ struct RootView: View {
         .background(PlayerPalette.panel)
         .foregroundStyle(PlayerPalette.primary)
         .frame(maxHeight: .infinity)
-        .simultaneousGesture(TapGesture().onEnded { if model.showSidebar { model.playbackKeyboardEnabled = false } })
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player-sidebar")
     }

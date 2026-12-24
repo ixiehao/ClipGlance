@@ -283,6 +283,11 @@ public final class PlaybackSession: ObservableObject {
 
     private var pendingPlaybackResume = false
 
+    public func skip(by seconds: Double) {
+        guard isReady, seconds.isFinite else { return }
+        seek(to: position + seconds, resumePlayback: isPlaying || pendingPlaybackResume || resumeAfterScrub)
+    }
+
     public func seek(to seconds: Double, resumePlayback: Bool = false) {
         guard isReady, seconds.isFinite else { return }
         cancelTransport()
@@ -350,17 +355,21 @@ public final class PlaybackSession: ObservableObject {
                 }
             }
             guard !Task.isCancelled, let self, self.mediaID == identity, self.seekID == request else { return }
-            self.isSeeking = false
-            self.seekTask = nil
-            guard let observedTime else {
-                self.notice = "Could not confirm the frame step."
-                return
-            }
-            self.confirmedTime = self.bounded(observedTime)
-            self.position = self.confirmedTime
-            if let url = self.url {
-                self.lastCommit = PlaybackMoment(mediaID: identity, url: url, requestedTime: nil, confirmedTime: self.confirmedTime)
-            }
+            self.completeFrameStep(observedTime)
+        }
+    }
+
+    func completeFrameStep(_ observedTime: Double?) {
+        isSeeking = false
+        seekTask = nil
+        guard let observedTime, observedTime.isFinite else {
+            notice = "Could not confirm the frame step."
+            return
+        }
+        confirmedTime = bounded(observedTime)
+        position = confirmedTime
+        if let url {
+            lastCommit = PlaybackMoment(mediaID: mediaID, url: url, requestedTime: nil, confirmedTime: confirmedTime)
         }
     }
 

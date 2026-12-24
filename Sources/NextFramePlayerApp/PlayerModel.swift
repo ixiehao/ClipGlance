@@ -12,21 +12,21 @@ enum SidebarPage: String, CaseIterable {
 @MainActor
 final class PlayerModel: ObservableObject {
     let session = PlaybackSession()
+    private let defaults: UserDefaults
     @Published private(set) var catalogURL: URL?
     @Published private(set) var markers: [PlaybackMarker] = []
     @Published private(set) var catalogStatus = ""
     @Published private(set) var hiddenLabels: Set<String> = []
     @Published var showTimelineMarkers = true
-    @Published var showSidebar = UserDefaults.standard.bool(forKey: "view.sidebar") {
-        didSet { UserDefaults.standard.set(showSidebar, forKey: "view.sidebar") }
+    @Published var showSidebar: Bool {
+        didSet { defaults.set(showSidebar, forKey: "view.sidebar") }
     }
-    @Published var showFilmstrip = UserDefaults.standard.object(forKey: "view.filmstrip") as? Bool ?? true {
-        didSet { UserDefaults.standard.set(showFilmstrip, forKey: "view.filmstrip") }
+    @Published var showFilmstrip: Bool {
+        didSet { defaults.set(showFilmstrip, forKey: "view.filmstrip") }
     }
-    @Published var sidebarPage = SidebarPage(rawValue: UserDefaults.standard.string(forKey: "view.sidebarPage") ?? "") ?? .playlist {
-        didSet { UserDefaults.standard.set(sidebarPage.rawValue, forKey: "view.sidebarPage") }
+    @Published var sidebarPage: SidebarPage {
+        didSet { defaults.set(sidebarPage.rawValue, forKey: "view.sidebarPage") }
     }
-    @Published var playbackKeyboardEnabled = true
     @Published var fullscreen = false
     @Published var language = PlayerText.language {
         didSet { PlayerText.setLanguage(language) }
@@ -41,8 +41,13 @@ final class PlayerModel: ObservableObject {
     private var catalogRequest = UUID()
     private var playerState: AnyCancellable?
     private var openedIdentity: VideoFileIdentity?
+    private var priorSidebarPage: SidebarPage?
 
-    init() {
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        showSidebar = defaults.bool(forKey: "view.sidebar")
+        showFilmstrip = defaults.object(forKey: "view.filmstrip") as? Bool ?? true
+        sidebarPage = SidebarPage(rawValue: defaults.string(forKey: "view.sidebarPage") ?? "") ?? .playlist
         playerState = session.$state.sink { [weak self] state in
             Task { @MainActor [weak self] in
                 guard let self, self.session.state == state else { return }
@@ -69,15 +74,22 @@ final class PlayerModel: ObservableObject {
 
     func toggleSidebar() {
         showSidebar.toggle()
-        if !showSidebar { playbackKeyboardEnabled = true }
+        if !showSidebar { priorSidebarPage = nil }
     }
 
     func togglePlaylist() {
-        if isPlaylistVisible { showSidebar = false; playbackKeyboardEnabled = true }
-        else { show(.playlist) }
+        if isPlaylistVisible {
+            if let priorSidebarPage { sidebarPage = priorSidebarPage; self.priorSidebarPage = nil }
+            else { showSidebar = false }
+        } else {
+            priorSidebarPage = showSidebar ? sidebarPage : nil
+            sidebarPage = .playlist
+            showSidebar = true
+        }
     }
 
     func show(_ page: SidebarPage) {
+        priorSidebarPage = nil
         sidebarPage = page
         showSidebar = true
     }

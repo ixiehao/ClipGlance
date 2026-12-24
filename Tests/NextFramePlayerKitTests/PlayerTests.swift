@@ -55,6 +55,11 @@ final class PlayerTests: XCTestCase {
         XCTAssertEqual(session.confirmedTime, 4.5, accuracy: 0.04)
         XCTAssertEqual(session.lastCommit?.requestedTime, 4.5)
         XCTAssertEqual(session.lastCommit?.url, url)
+        let priorCommit = session.lastCommit
+        session.completeFrameStep(nil)
+        XCTAssertEqual(session.notice, "Could not confirm the frame step.")
+        XCTAssertEqual(session.lastCommit, priorCommit, "A step with no confirmed progress must not publish a commit")
+        XCTAssertEqual(session.confirmedTime, 4.5, accuracy: 0.04)
         session.step(by: 1)
         await waitFor { !session.isSeeking }
         XCTAssertGreaterThan(session.confirmedTime, 4.5)
@@ -70,6 +75,10 @@ final class PlayerTests: XCTestCase {
 
         session.togglePlayback()
         XCTAssertTrue(session.isPlaying)
+        session.skip(by: 1)
+        session.skip(by: 1)
+        await waitFor { !session.isSeeking }
+        XCTAssertTrue(session.isPlaying, "Rapid relative seeks must retain the original playback state")
         session.scrubByWheel(1, surface: .filmstripWheel)
         XCTAssertFalse(session.isPlaying)
         session.finishScrub(.filmstripWheel)

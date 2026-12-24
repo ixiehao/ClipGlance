@@ -82,13 +82,11 @@ func frameStamps(asset: AVURLAsset, track: AVAssetTrack, window: Double) -> [Dou
 
 /// 必须用 completion 回调版本：AVPlayer 还有一个同名但"发出即返回"的非异步重载，
 /// 直接 await 会得到 0ms 耗时和滞后的 currentTime()。
-func preciseSeek(_ player: AVPlayer, to seconds: Double) async -> Double {
-    let start = Date()
-    await withCheckedContinuation { (continuation: CheckedContinuation<Void, Never>) in
+func preciseSeek(_ player: AVPlayer, to seconds: Double) async -> Bool {
+    await withCheckedContinuation { (continuation: CheckedContinuation<Bool, Never>) in
         player.seek(to: CMTime(seconds: seconds, preferredTimescale: 600),
-                    toleranceBefore: .zero, toleranceAfter: .zero) { _ in continuation.resume() }
+                    toleranceBefore: .zero, toleranceAfter: .zero) { finished in continuation.resume(returning: finished) }
     }
-    return Date().timeIntervalSince(start)
 }
 
 struct SeekResult { var worstError = -1.0; var worstCost = -1.0; var note = "" }
@@ -100,12 +98,18 @@ func seekCheck(player: AVPlayer, output: AVPlayerItemVideoOutput, targets: [Doub
     var result = SeekResult()
     for target in targets {
         let start = Date()
-        await preciseSeek(player, to: target)
+        guard await preciseSeek(player, to: target) else { result.note = "目标时间 \(target)s 定位失败"; continue }
         let itemTime = CMTime(seconds: target, preferredTimescale: 600)
-        for _ in 0..<200 {
-            if output.hasNewPixelBuffer(forItemTime: itemTime) { break }
+        var decoded = false
+        for _ in 0..<500 {
+            if output.hasNewPixelBuffer(forItemTime: itemTime),
+               output.copyPixelBuffer(forItemTime: itemTime, itemTimeForDisplay: nil) != nil {
+                decoded = true
+                break
+            }
             try? await Task.sleep(nanoseconds: 2_000_000)
         }
+        guard decoded else { result.note = "目标时间 \(target)s 画面解码超时"; continue }
         let cost = Date().timeIntervalSince(start)
         let actual = player.currentTime().seconds
         guard actual.isFinite else { result.note = "时间戳无效"; continue }
@@ -201,7 +205,8 @@ for file in files {
         seek = await seekCheck(player: player, output: videoOutput,
                                targets: targets.isEmpty ? [duration / 2] : targets)
         if targets.isEmpty { notes.append("时长不足，改测中点") }
-        if seek.worstError < 0 { notes.append(seek.note.isEmpty ? "定位失败" : seek.note) }
+        if !seek.note.isEmpty { notes.append(seek.note) }
+        if seek.worstError < 0, seek.note.isEmpty { notes.append("定位失败") }
         else if seek.worstError > 0.040 { notes.append("定位误差超限") }
 
         image = await imageCheck(asset: asset, at: duration / 2)
@@ -257,7 +262,7 @@ mkdir -p "$(dirname "$out_path")"
     echo "## 判定口径"
     echo
     echo '- **定位误差**：AVPlayer 零容差定位到 1.0s / 3.5s / 4.5s，取最大偏差；超过 40ms 不通过，与 testNativePlaybackSeekAndSwitch 的 0.04s 断言一致。'
-    echo '- **定位耗时**：每次定位从发起到完成回调的耗时，取最大值；用于发现长 GOP、大画面上的等待。'
+    echo '- **定位耗时**：从发起定位到读到目标时刻解码帧的耗时，取最大值；定位完成或画面解码超时均计为失败。'
     echo '- **帧间隔 / 变帧率**：解封装后按显示时间排序取相邻差值，最大与最小相差超过 5ms 判为变帧率；此类素材的逐帧步进允许不精确。'
     echo '- **缩略图**：AVAssetImageGenerator 零容差取中点帧，同时校验可解码与时间偏差不超过 40ms。'
     echo

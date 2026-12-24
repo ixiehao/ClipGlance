@@ -16,11 +16,18 @@ struct NextFramePlayerMain {
 
 @MainActor
 final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
-    private let model = PlayerModel()
+    private let model: PlayerModel
     private var window: NSWindow?
     private var titleObserver: AnyCancellable?
     private var sidebarObserver: AnyCancellable?
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
+
+    init(model: PlayerModel) {
+        self.model = model
+        super.init()
+    }
+
+    convenience override init() { self.init(model: PlayerModel()) }
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
@@ -208,8 +215,8 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     @objc private func showMarkerPane() { model.show(.markers) }
     @objc private func toggleTimelineMarkers() { model.showTimelineMarkers.toggle() }
     @objc private func togglePlayback() { model.session.togglePlayback() }
-    @objc private func backFive() { model.session.seek(to: model.session.position - 5, resumePlayback: model.session.isPlaying) }
-    @objc private func forwardFive() { model.session.seek(to: model.session.position + 5, resumePlayback: model.session.isPlaying) }
+    @objc private func backFive() { model.session.skip(by: -5) }
+    @objc private func forwardFive() { model.session.skip(by: 5) }
     @objc private func previousFrame() { model.session.step(by: -1) }
     @objc private func nextFrame() { model.session.step(by: 1) }
     @objc private func toggleMute() { model.session.setMuted(!model.session.isMuted) }

@@ -62,8 +62,9 @@ done
 set -- $requested
 
 command -v ffmpeg >/dev/null || { echo "缺少 ffmpeg。安装后重试：brew install ffmpeg" >&2; exit 1; }
+command -v ffprobe >/dev/null || { echo "缺少 ffprobe。安装 FFmpeg 后重试。" >&2; exit 1; }
 
-has_encoder() { ffmpeg -hide_banner -encoders 2>/dev/null | grep -q " $1 "; }
+has_encoder() { ffmpeg -hide_banner -encoders 2>/dev/null | grep " $1 " >/dev/null; }
 
 # 优先硬件 HEVC 编码器；都没有时该夹具跳过，不影响其余夹具。
 hevc_encoder() {
@@ -73,56 +74,81 @@ hevc_encoder() {
 }
 
 mkdir -p "$out_dir"
+out_dir="$(cd "$out_dir" && pwd)"
 
 generate() {
-    name="$1"
+    local name="$1" target stage_dir stage encoder status=0
     target="$out_dir/$(fixture_file "$name")"
     if [[ -f "$target" && $force -eq 0 ]]; then
         echo "跳过（已存在）: $target"
         return 0
     fi
+    stage_dir="$(mktemp -d "$out_dir/.fixture.XXXXXX")" || return 1
+    stage="$stage_dir/$(fixture_file "$name")"
     case "$name" in
         primary)
-            ffmpeg -y -hide_banner -loglevel error \
+            ffmpeg -n -hide_banner -loglevel error \
                 -f lavfi -i "testsrc2=size=640x360:rate=30:duration=12" -an \
                 -c:v libx264 -preset veryfast -crf 23 -g 30 -keyint_min 30 -sc_threshold 0 \
-                -pix_fmt yuv420p -movflags +faststart "$target" ;;
+                -pix_fmt yuv420p -movflags +faststart "$stage" || status=$? ;;
         vfr)
             # 每 4 帧给 PTS 加 40ms 偏移，再以 vfr 模式封装，得到真实的可变帧时长。
-            ffmpeg -y -hide_banner -loglevel error \
+            ffmpeg -n -hide_banner -loglevel error \
                 -f lavfi -i "testsrc2=size=640x360:rate=30:duration=8" -an \
                 -vf "setpts='N/30/TB+if(eq(mod(N,4),0),0.040,0)/TB'" -fps_mode vfr \
-                -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart "$target" ;;
+                -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart "$stage" || status=$? ;;
         longgop)
-            ffmpeg -y -hide_banner -loglevel error \
+            ffmpeg -n -hide_banner -loglevel error \
                 -f lavfi -i "testsrc2=size=1280x720:rate=30:duration=20" -an \
                 -c:v libx264 -preset veryfast -crf 24 -g 300 -keyint_min 300 -sc_threshold 0 -bf 3 \
-                -pix_fmt yuv420p -movflags +faststart "$target" ;;
+                -pix_fmt yuv420p -movflags +faststart "$stage" || status=$? ;;
         hevc)
             encoder="$(hevc_encoder)"
             if [[ -z "$encoder" ]]; then
                 echo "跳过（无 HEVC 编码器）: hevc" >&2
+                rmdir "$stage_dir"
                 return 1
             fi
             if [[ "$encoder" == "libx265" ]]; then
-                ffmpeg -y -hide_banner -loglevel error \
+                ffmpeg -n -hide_banner -loglevel error \
                     -f lavfi -i "testsrc2=size=1280x720:rate=30:duration=8" -an \
                     -c:v libx265 -crf 26 -preset veryfast -x265-params log-level=error \
-                    -pix_fmt yuv420p -tag:v hvc1 -movflags +faststart "$target"
+                    -pix_fmt yuv420p -tag:v hvc1 -movflags +faststart "$stage" || status=$?
             else
                 # -tag:v hvc1 不可省略：缺失时 AVFoundation 会拒绝播放 hev1 标签的 HEVC。
-                ffmpeg -y -hide_banner -loglevel error \
+                ffmpeg -n -hide_banner -loglevel error \
                     -f lavfi -i "testsrc2=size=1280x720:rate=30:duration=8" -an \
                     -c:v hevc_videotoolbox -b:v 2M -allow_sw 1 \
-                    -pix_fmt yuv420p -tag:v hvc1 -movflags +faststart "$target"
+                    -pix_fmt yuv420p -tag:v hvc1 -movflags +faststart "$stage" || status=$?
             fi ;;
         uhd)
-            ffmpeg -y -hide_banner -loglevel error \
+            ffmpeg -n -hide_banner -loglevel error \
                 -f lavfi -i "testsrc2=size=3840x2160:rate=30:duration=4" -an \
                 -c:v libx264 -preset ultrafast -crf 32 -g 30 -keyint_min 30 -sc_threshold 0 \
-                -pix_fmt yuv420p -movflags +faststart "$target" ;;
+                -pix_fmt yuv420p -movflags +faststart "$stage" || status=$? ;;
     esac
-    echo "已生成: $target"
+    if (( status != 0 )) || [[ ! -s "$stage" ]]; then
+        rm -f "$stage"
+        rmdir "$stage_dir"
+        return 1
+    fi
+    if (( force )); then
+        mv -f "$stage" "$target" || status=$?
+    else
+        mv -n "$stage" "$target" || status=$?
+    fi
+    if (( status != 0 )); then
+        rm -f "$stage"
+        rmdir "$stage_dir"
+        return 1
+    fi
+    if [[ -f "$stage" ]]; then
+        rm -f "$stage"
+        echo "跳过（另一任务已生成）: $target"
+    else
+        echo "已生成: $target"
+    fi
+    rmdir "$stage_dir"
 }
 
 skipped=""
@@ -152,12 +178,12 @@ if [[ -n "$skipped" ]]; then
     echo "未生成:$skipped（缺少编码器或生成失败，其余夹具不受影响）"
 fi
 
-primary="$PWD/$out_dir/$(fixture_file primary)"
+primary="$out_dir/$(fixture_file primary)"
 if [[ -f "$primary" ]]; then
     echo
     echo "== 运行含真实解码的用例 =="
     echo "NEXTFRAMEPLAYER_TEST_VIDEO=\"$primary\" swift test --disable-sandbox"
     echo
     echo "== 兼容矩阵 =="
-    echo "bash Scripts/check-compatibility.sh"
+    echo "bash Scripts/check-compatibility.sh --fixtures \"$out_dir\""
 fi

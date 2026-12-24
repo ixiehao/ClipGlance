@@ -17,6 +17,7 @@ let package = Package(
         .target(name: "VideoLocatorBridge", dependencies: ["NextFramePlayerKit"], linkerSettings: [.linkedLibrary("sqlite3")]),
         .executableTarget(name: "NextFramePlayerApp", dependencies: ["NextFramePlayerKit", "VideoLocatorBridge"]),
         .testTarget(name: "NextFramePlayerKitTests", dependencies: ["NextFramePlayerKit", "MediaPlayback"]),
-        .testTarget(name: "VideoLocatorBridgeTests", dependencies: ["VideoLocatorBridge"])
+        .testTarget(name: "VideoLocatorBridgeTests", dependencies: ["VideoLocatorBridge"]),
+        .testTarget(name: "NextFramePlayerAppTests", dependencies: ["NextFramePlayerApp", "NextFramePlayerKit"])
     ]
 )

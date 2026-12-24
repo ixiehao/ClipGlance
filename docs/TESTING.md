@@ -5,7 +5,7 @@
 - 夹具全部由 FFmpeg 合成，无声、无人像、无用户素材，可随时重建。
 - 夹具与实测报告都落在 `.build/` 下，不进入版本库。
 - 本机验证基线：macOS 27.3 · arm64 · Apple Swift 6.4.2。其他系统与架构见[已知边界](#七已知边界与待验项)。
-- 本文替代[开发文档](README.md)「验证」一节里的临时 `mktemp` 加手工 ffmpeg 写法。建议把那一段改为指向本文；该文件由项目维护者统一核对，本文未改动它。
+- [开发文档](README.md)「验证」一节统一使用本页的夹具和验证命令。
 
 ## 一、快速开始
 
@@ -64,8 +64,9 @@ bash Scripts/make-fixtures.sh --list         # 看名称与用途
 | `testFilmstripSamplingAndTimeEntry` | 否 | 胶片条取样时刻与时间输入解析 |
 | `testNativePlaybackSeekAndSwitch` | **是**（`primary`） | 唯一覆盖真实解码的用例：仅当 `NEXTFRAMEPLAYER_TEST_VIDEO` 指向该夹具时执行，否则跳过 |
 | `CatalogTests` 四项 | 否 | 各自在临时目录里自建合成 SQLite 库与假视频文件，不读真实素材库 |
+| `ViewStateTests` 两项 | 否 | 独立测试菜单的动态标题、侧栏和胶片状态、播放列表去重及按序导航 |
 
-因此：**不设环境变量跑 `swift test` 会得到 7 通过 1 跳过**，那不是失败，但也不能当作验收证据。对外引用测试数字时，务必说明是否带夹具。
+因此：**不设环境变量跑 `swift test` 会得到 9 通过 1 跳过**，那不是失败，但也不能当作完整解码验收证据。对外引用测试数字时，务必说明是否带夹具。
 
 ## 四、兼容矩阵
 
@@ -83,7 +84,7 @@ bash Scripts/check-compatibility.sh --out report.md    # 指定报告路径
 | --- | --- | --- |
 | 帧间隔 / 变帧率 | 解封装后按显示时间排序取相邻差值 | 最大与最小相差超过 5ms 判为变帧率 |
 | 定位误差 | `AVPlayer` 零容差定位到 1.0s / 3.5s / 4.5s 后的实际偏差，取最大 | 超过 40ms 不通过，与用例里的 0.04s 断言一致 |
-| 定位耗时 | 从发起到**目标帧真正解码出来**的耗时，取最大 | 仅作观察，不设阈值 |
+| 定位耗时 | 从发起到成功读取目标时刻解码像素缓冲区的耗时，取最大 | 耗时数值用于观察；定位回调失败或解码等待超时均判失败 |
 | 逐帧 | `AVPlayerItem.canStepForward` | 仅供参考，逐帧精度另需人工核对 |
 | 缩略图 | `AVAssetImageGenerator` 零容差取中点帧 | 取不到帧或时间偏差超过 40ms 不通过 |
 
@@ -92,21 +93,40 @@ bash Scripts/check-compatibility.sh --out report.md    # 指定报告路径
 - 定位必须用 `seek` 的 **completion 回调版本**。`AVPlayer` 还有一个同名但"发出即返回"的非异步重载，误用会测出接近 0ms 的耗时和滞后一帧的 `currentTime()`。
 - 必须给 item 挂 `AVPlayerItemVideoOutput`。没有输出端时播放器不请求解码，测不到长 GOP 素材的真实等待。
 
-## 五、最近一次实测（2026-12-24）
+如在受限开发沙盒内执行，AVFoundation 可能无法访问系统媒体解码服务。应在正常的本机终端复跑并保留实际结果。
 
-macOS 27.3 · arm64 · Swift 6.4.2，夹具 5 个，0 个未通过：
+## 五、最近一次实测（2026-12-24 22:47:57 CST）
+
+macOS 27.3 · arm64 · Swift 6.4.2，检查成功定位回调和实际像素缓冲区后，夹具 5 个，0 个未通过：
 
 | 文件 | 编码 | 分辨率 | 帧率 | 帧间隔 | 变帧率 | 定位误差 | 定位耗时 | 逐帧 | 缩略图 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `h264-640x360-30fps-12s.mp4` | avc1 | 640×360 | 30.00 | 33–33 ms | 否 | 0.0 ms | 6.0 ms | 支持 | 23.4 ms |
-| `h264-longgop-1280x720-30fps-20s.mp4` | avc1 | 1280×720 | 30.00 | 33–33 ms | 否 | 0.0 ms | 16.2 ms | 支持 | 19.4 ms |
-| `h264-uhd-3840x2160-30fps-4s.mp4` | avc1 | 3840×2160 | 30.00 | 33–33 ms | 否 | 0.0 ms | 48.1 ms | 支持 | 41.8 ms |
-| `h264-vfr-640x360-8s.mp4` | avc1 | 640×360 | 29.88 | 33–67 ms | 是 | 0.0 ms | 22.8 ms | 支持 | 37.1 ms |
-| `hevc-1280x720-30fps-8s.mp4` | hvc1 | 1280×720 | 30.00 | 33–33 ms | 否 | 0.0 ms | 5.1 ms | 支持 | 11.9 ms |
+| `h264-640x360-30fps-12s.mp4` | avc1 | 640×360 | 30.00 | 33–33 ms | 否 | 0.0 ms | 4.8 ms | 支持 | 39.8 ms |
+| `h264-longgop-1280x720-30fps-20s.mp4` | avc1 | 1280×720 | 30.00 | 33–33 ms | 否 | 0.0 ms | 15.6 ms | 支持 | 11.4 ms |
+| `h264-uhd-3840x2160-30fps-4s.mp4` | avc1 | 3840×2160 | 30.00 | 33–33 ms | 否 | 0.0 ms | 37.0 ms | 支持 | 26.5 ms |
+| `h264-vfr-640x360-8s.mp4` | avc1 | 640×360 | 29.88 | 33–67 ms | 是 | 0.0 ms | 20.0 ms | 支持 | 34.3 ms |
+| `hevc-1280x720-30fps-8s.mp4` | hvc1 | 1280×720 | 30.00 | 33–33 ms | 否 | 0.0 ms | 4.3 ms | 支持 | 9.4 ms |
 
-同一次运行中，带 `primary` 夹具的 `swift test` 结果为 **8 项执行 / 8 项通过 / 0 跳过**，其中 `testNativePlaybackSeekAndSwitch` 用时 0.376s。
+首轮协作验收中，带 `primary` 夹具的 `swift test` 结果为 **8 项执行 / 8 项通过 / 0 跳过**，其中 `testNativePlaybackSeekAndSwitch` 用时 0.376s。之后增加两项 App 菜单和播放列表状态测试，最新带夹具测试为 **10 项执行 / 10 项通过 / 0 跳过**。
 
 这些数字来自 Apple Silicon 与合成素材，只说明"格式能被正确解码与定位"，不代表真实码率、慢盘、Intel 实机或长时间连续浏览的表现。
+
+### 构建可复现性
+
+在基线提交上复跑同样结论：8 项测试全过（`testNativePlaybackSeekAndSwitch` 0.382s），矩阵 5/5 通过。
+
+产物也可逐字节复现，比对方法：
+
+```sh
+mkdir -p /tmp/verify/NextFramePlayer
+git archive HEAD | tar -x -C /tmp/verify/NextFramePlayer
+cd /tmp/verify/NextFramePlayer && bash Scripts/build-app.sh arm64
+shasum -a 256 dist/arm64/NextFramePlayer.app/Contents/MacOS/NextFramePlayer
+```
+
+2026-12-24 的 Build 3（可执行文件 SHA-256 `de1f4795aef5ee768b1d03be57cc5e49aa98a81ba2c1bd1fc57711b10d609d2a`）由提交 `3565e65` 逐字节复现，包内资源完全一致。
+
+**注意**：SwiftPM 用包目录名派生资源包标识符，所以解包目录必须叫 `NextFramePlayer`。在 `NextFramePlayer-main`、`nfp-head` 之类改名的目录里构建，行为一致但二进制哈希会不同。引用 SHA-256 时应同时记录**提交号与构建目录名**，否则会被误判成源码变更。
 
 ## 六、口径约定
 

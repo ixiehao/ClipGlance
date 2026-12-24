@@ -243,7 +243,7 @@ public struct PlayerView: View {
 
     private func skip(_ seconds: Double) {
         onActivate()
-        session.seek(to: session.position + seconds, resumePlayback: session.isPlaying)
+        session.skip(by: seconds)
     }
 
     private func settings(full: Bool) -> some View {
