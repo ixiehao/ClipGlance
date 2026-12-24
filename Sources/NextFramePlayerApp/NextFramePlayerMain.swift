@@ -1,0 +1,240 @@
+import AppKit
+import Combine
+import SwiftUI
+import NextFramePlayerKit
+
+@main
+struct NextFramePlayerMain {
+    @MainActor static func main() {
+        let app = NSApplication.shared
+        let delegate = PlayerAppDelegate()
+        app.delegate = delegate
+        app.setActivationPolicy(.regular)
+        app.run()
+    }
+}
+
+@MainActor
+final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
+    private let model = PlayerModel()
+    private var window: NSWindow?
+    private var titleObserver: AnyCancellable?
+    private var sidebarObserver: AnyCancellable?
+    private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        buildMenu()
+        let view = RootView(model: model, session: model.session, onFullscreen: { [weak self] in self?.fullscreen() })
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 680),
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window.title = model.session.url?.lastPathComponent ?? name
+        window.contentView = NSHostingView(rootView: view)
+        window.backgroundColor = .black
+        window.isReleasedWhenClosed = false
+        window.collectionBehavior = [.fullScreenPrimary]
+        window.delegate = self
+        window.center()
+        self.window = window
+        updateMinimum(sidebar: model.showSidebar)
+        titleObserver = model.session.$url.sink { [weak self, weak window] url in
+            window?.title = url?.lastPathComponent ?? self?.name ?? "NextFramePlayer"
+            window?.representedURL = url
+        }
+        sidebarObserver = model.$showSidebar.sink { [weak self] visible in self?.updateMinimum(sidebar: visible) }
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        let files = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("-") }.map { URL(fileURLWithPath: $0) }
+        if !files.isEmpty, model.session.url == nil { model.open(files) }
+    }
+
+    private func updateMinimum(sidebar: Bool) {
+        guard let window else { return }
+        let minimum = NSSize(width: sidebar ? 760 : 560, height: 360)
+        window.contentMinSize = minimum
+        if !window.styleMask.contains(.fullScreen), let content = window.contentView?.bounds.size,
+           content.width < minimum.width || content.height < minimum.height {
+            window.setContentSize(NSSize(width: max(content.width, minimum.width), height: max(content.height, minimum.height)))
+        }
+    }
+
+    func application(_ application: NSApplication, open urls: [URL]) {
+        model.open(urls)
+        window?.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+    }
+
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func windowWillClose(_ notification: Notification) { model.close() }
+    func applicationWillTerminate(_ notification: Notification) { model.close() }
+    func windowDidEnterFullScreen(_ notification: Notification) { model.fullscreen = true }
+    func windowDidExitFullScreen(_ notification: Notification) { model.fullscreen = false; updateMinimum(sidebar: model.showSidebar) }
+
+    private func buildMenu() {
+        let menu = NSMenu()
+        let app = NSMenu(title: name)
+        app.addItem(item("\(PlayerText.string("About")) \(name)", action: #selector(about)))
+        app.addItem(item(PlayerText.string("Copy Version"), action: #selector(copyVersion)))
+        app.addItem(.separator())
+        app.addItem(NSMenuItem(title: PlayerText.string("Hide"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
+        app.addItem(NSMenuItem(title: PlayerText.string("Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        addMenu(app, to: menu)
+
+        let file = NSMenu(title: PlayerText.string("File"))
+        file.addItem(item(PlayerText.string("Open Video…"), action: #selector(openVideo), key: "o"))
+        file.addItem(item(PlayerText.string("Add Videos…"), action: #selector(addVideos), key: "o", modifiers: [.command, .shift]))
+        file.addItem(.separator())
+        file.addItem(item(PlayerText.string("Previous video"), action: #selector(previous), key: "["))
+        file.addItem(item(PlayerText.string("Next video"), action: #selector(next), key: "]"))
+        file.addItem(.separator())
+        let markers = NSMenu(title: PlayerText.string("Marker Data"))
+        markers.addItem(item(PlayerText.string("Connect Marker Database…"), action: #selector(openDatabase)))
+        markers.addItem(item(PlayerText.string("Refresh markers"), action: #selector(refreshDatabase)))
+        markers.addItem(item(PlayerText.string("Disconnect database"), action: #selector(disconnectDatabase)))
+        addMenu(markers, to: file)
+        file.addItem(.separator())
+        file.addItem(NSMenuItem(title: PlayerText.string("Close"), action: #selector(NSWindow.performClose(_:)), keyEquivalent: "w"))
+        addMenu(file, to: menu)
+
+        let edit = NSMenu(title: PlayerText.string("Edit"))
+        for (title, action, key) in [("Cut", #selector(NSText.cut(_:)), "x"), ("Copy", #selector(NSText.copy(_:)), "c"),
+                                     ("Paste", #selector(NSText.paste(_:)), "v"), ("Select All", #selector(NSText.selectAll(_:)), "a")] {
+            edit.addItem(NSMenuItem(title: PlayerText.string(title), action: action, keyEquivalent: key))
+        }
+        addMenu(edit, to: menu)
+
+        let playback = NSMenu(title: PlayerText.string("Playback"))
+        playback.addItem(item(PlayerText.string("Play"), action: #selector(togglePlayback)))
+        playback.addItem(item(PlayerText.string("Back 5 seconds"), action: #selector(backFive)))
+        playback.addItem(item(PlayerText.string("Forward 5 seconds"), action: #selector(forwardFive)))
+        playback.addItem(.separator())
+        playback.addItem(item(PlayerText.string("Previous frame"), action: #selector(previousFrame)))
+        playback.addItem(item(PlayerText.string("Next frame"), action: #selector(nextFrame)))
+        playback.addItem(item(PlayerText.string("Copy confirmed time"), action: #selector(copyTime)))
+        playback.addItem(.separator())
+        let speed = NSMenu(title: PlayerText.string("Playback speed"))
+        for rate: Float in [0.5, 0.75, 1, 1.25, 1.5, 2] {
+            let entry = item("\(rate.formatted(.number.precision(.fractionLength(0...2)).locale(model.language.locale)))×", action: #selector(setSpeed(_:)))
+            entry.representedObject = NSNumber(value: rate)
+            speed.addItem(entry)
+        }
+        addMenu(speed, to: playback)
+        playback.addItem(item(PlayerText.string("Mute"), action: #selector(toggleMute)))
+        addMenu(playback, to: menu)
+
+        let view = NSMenu(title: PlayerText.string("View"))
+        view.addItem(item(PlayerText.string("Show Sidebar"), action: #selector(toggleSidebar), key: "s", modifiers: [.command, .option]))
+        view.addItem(item(PlayerText.string("Show Filmstrip"), action: #selector(toggleFilmstrip), key: "f", modifiers: [.command, .option]))
+        view.addItem(item(PlayerText.string("Show Playlist"), action: #selector(togglePlaylist), key: "l", modifiers: [.command, .option]))
+        view.addItem(item(PlayerText.string("Show Marker Pane"), action: #selector(showMarkerPane)))
+        view.addItem(.separator())
+        view.addItem(item(PlayerText.string("Show Timeline Markers"), action: #selector(toggleTimelineMarkers)))
+        view.addItem(.separator())
+        view.addItem(item(PlayerText.string("Full Screen"), action: #selector(fullscreen), key: "f", modifiers: [.command, .control]))
+        addMenu(view, to: menu)
+
+        let language = NSMenu(title: PlayerText.string("Language"))
+        for (choice, title) in [(PlayerLanguage.system, PlayerText.string("Follow System")), (.english, "English"), (.simplifiedChinese, "简体中文")] {
+            let entry = item(title, action: #selector(changeLanguage(_:)))
+            entry.representedObject = choice.rawValue
+            language.addItem(entry)
+        }
+        addMenu(language, to: menu)
+
+        let window = NSMenu(title: PlayerText.string("Window"))
+        window.addItem(NSMenuItem(title: PlayerText.string("Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"))
+        addMenu(window, to: menu)
+        NSApp.windowsMenu = window
+        NSApp.mainMenu = menu
+    }
+
+    private func addMenu(_ submenu: NSMenu, to parent: NSMenu) {
+        let entry = NSMenuItem(title: submenu.title, action: nil, keyEquivalent: "")
+        entry.submenu = submenu
+        parent.addItem(entry)
+    }
+
+    private func item(_ title: String, action: Selector, key: String = "", modifiers: NSEvent.ModifierFlags = .command) -> NSMenuItem {
+        let item = NSMenuItem(title: title, action: action, keyEquivalent: key)
+        item.target = self
+        item.keyEquivalentModifierMask = modifiers
+        return item
+    }
+
+    func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
+        switch menuItem.action {
+        case #selector(toggleSidebar):
+            menuItem.title = PlayerText.string(model.showSidebar ? "Hide Sidebar" : "Show Sidebar")
+        case #selector(toggleFilmstrip):
+            menuItem.title = PlayerText.string(model.showFilmstrip ? "Hide Filmstrip" : "Show Filmstrip")
+        case #selector(togglePlaylist):
+            menuItem.title = PlayerText.string(model.isPlaylistVisible ? "Hide Playlist" : "Show Playlist")
+        case #selector(toggleTimelineMarkers):
+            menuItem.state = model.showTimelineMarkers ? .on : .off
+            return model.catalogURL != nil
+        case #selector(fullscreen):
+            menuItem.title = PlayerText.string(model.fullscreen ? "Exit Full Screen" : "Enter Full Screen")
+        case #selector(showMarkerPane):
+            menuItem.state = model.isMarkerPaneVisible ? .on : .off
+        case #selector(refreshDatabase), #selector(disconnectDatabase): return model.catalogURL != nil
+        case #selector(previous): return model.canNavigate(-1)
+        case #selector(next): return model.canNavigate(1)
+        case #selector(togglePlayback):
+            menuItem.title = PlayerText.string(model.session.isPlaying ? "Pause" : "Play")
+            return model.session.isReady && !model.session.isSeeking && model.session.activeScrub == nil
+        case #selector(previousFrame), #selector(nextFrame): return model.session.canStep
+        case #selector(backFive), #selector(forwardFive): return model.session.isReady
+        case #selector(copyTime): return model.session.isReady && !model.session.isSeeking && model.session.activeScrub == nil
+        case #selector(toggleMute): menuItem.title = PlayerText.string(model.session.isMuted ? "Unmute" : "Mute")
+        case #selector(setSpeed(_:)):
+            menuItem.state = (menuItem.representedObject as? NSNumber)?.floatValue == model.session.rate ? .on : .off
+        case #selector(changeLanguage(_:)):
+            menuItem.state = (menuItem.representedObject as? String) == model.language.rawValue ? .on : .off
+        default: break
+        }
+        return true
+    }
+
+    @objc private func openVideo() { model.chooseVideo() }
+    @objc private func addVideos() { model.chooseVideosForPlaylist() }
+    @objc private func previous() { model.navigate(-1) }
+    @objc private func next() { model.navigate(1) }
+    @objc private func openDatabase() { model.chooseCatalog() }
+    @objc private func refreshDatabase() { model.refreshMarkers() }
+    @objc private func disconnectDatabase() { model.disconnectCatalog() }
+    @objc private func fullscreen() { window?.toggleFullScreen(nil) }
+    @objc private func toggleSidebar() { model.toggleSidebar() }
+    @objc private func toggleFilmstrip() { model.showFilmstrip.toggle() }
+    @objc private func togglePlaylist() { model.togglePlaylist() }
+    @objc private func showMarkerPane() { model.show(.markers) }
+    @objc private func toggleTimelineMarkers() { model.showTimelineMarkers.toggle() }
+    @objc private func togglePlayback() { model.session.togglePlayback() }
+    @objc private func backFive() { model.session.seek(to: model.session.position - 5, resumePlayback: model.session.isPlaying) }
+    @objc private func forwardFive() { model.session.seek(to: model.session.position + 5, resumePlayback: model.session.isPlaying) }
+    @objc private func previousFrame() { model.session.step(by: -1) }
+    @objc private func nextFrame() { model.session.step(by: 1) }
+    @objc private func toggleMute() { model.session.setMuted(!model.session.isMuted) }
+    @objc private func setSpeed(_ sender: NSMenuItem) {
+        if let rate = sender.representedObject as? NSNumber { model.session.setRate(rate.floatValue) }
+    }
+    @objc private func changeLanguage(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let choice = PlayerLanguage(rawValue: raw) else { return }
+        model.language = choice
+        buildMenu()
+    }
+    @objc private func copyTime() {
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString(PlayerTime.code(model.session.confirmedTime), forType: .string)
+    }
+
+    @objc private func about() {
+        let credits = NSAttributedString(string: "\(PlayerText.string("Fast video browsing for Mac"))\n\nMediaPlayback · Tabler Icons · MIT\nixiehao")
+        NSApp.orderFrontStandardAboutPanel(options: [.applicationName: name, .credits: credits])
+    }
+
+    @objc private func copyVersion() {
+        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
+        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
+        NSPasteboard.general.clearContents()
+        NSPasteboard.general.setString("\(name) \(version) (\(build))", forType: .string)
+    }
+}

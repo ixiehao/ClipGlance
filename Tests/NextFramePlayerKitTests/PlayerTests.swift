@@ -1,0 +1,97 @@
+import AVFoundation
+import XCTest
+@testable import NextFramePlayerKit
+@testable import MediaPlayback
+
+final class PlayerTests: XCTestCase {
+    func testTimelineBoundsAndTimeParser() {
+        XCTAssertEqual(PlayerTime.time(at: -20, width: 100, duration: 12), 0)
+        XCTAssertEqual(PlayerTime.time(at: 50, width: 100, duration: 12), 6)
+        XCTAssertEqual(PlayerTime.time(at: 150, width: 100, duration: 12), 12)
+        XCTAssertEqual(PlayerTime.time(at: .nan, width: 100, duration: 12), 0)
+        XCTAssertEqual(PlayerTime.code(3_599.9996), "01:00:00.000")
+    }
+
+    func testHorizontalWheelMatchesTimelineDirectionAndPreservesVertical() {
+        XCTAssertEqual(PlaybackWheelDelta.seconds(horizontal: 20, vertical: 0, precise: true, fine: false), 1)
+        XCTAssertEqual(PlaybackWheelDelta.seconds(horizontal: -20, vertical: 0, precise: true, fine: false), -1)
+        XCTAssertEqual(PlaybackWheelDelta.seconds(horizontal: 20, vertical: 0, precise: true, fine: true), 0.2)
+        XCTAssertEqual(PlaybackWheelDelta.seconds(horizontal: 0, vertical: -1, precise: false, fine: false), 5)
+        XCTAssertEqual(PlaybackWheelDelta.seconds(horizontal: 0, vertical: 1, precise: false, fine: false), -5)
+    }
+
+    @MainActor
+    func testFilmstripSamplingAndTimeEntry() {
+        XCTAssertEqual(FilmstripSampler.times(duration: 12, count: 3), [2, 6, 10])
+        XCTAssertTrue(FilmstripSampler.times(duration: 0, count: 3).isEmpty)
+        XCTAssertEqual(PlayerView.parseTime("01:02:03.250"), 3723.25)
+        XCTAssertEqual(PlayerView.parseTime("4.5"), 4.5)
+        XCTAssertNil(PlayerView.parseTime("0:99"))
+        XCTAssertNil(PlayerView.parseTime("nan"))
+        XCTAssertEqual(PlaybackSession().openTimeout, 30)
+        XCTAssertEqual(PlaybackSession(openTimeout: 60).openTimeout, 60)
+        XCTAssertNil(PlaybackSession(openTimeout: nil).openTimeout)
+    }
+
+    @MainActor
+    func testNativePlaybackSeekAndSwitch() async throws {
+        guard let path = ProcessInfo.processInfo.environment["NEXTFRAMEPLAYER_TEST_VIDEO"] else {
+            throw XCTSkip("Set NEXTFRAMEPLAYER_TEST_VIDEO to a silent locally generated H.264 sample.")
+        }
+        let url = URL(fileURLWithPath: path)
+        let session = PlaybackSession()
+        defer { session.close() }
+        session.open(url)
+        await waitFor { session.isReady || session.state != .loading }
+        XCTAssertEqual(session.state, .ready)
+        guard session.isReady else { return }
+        XCTAssertGreaterThan(session.duration, 6)
+        session.step(by: -1)
+        await waitFor { !session.isSeeking }
+        XCTAssertNil(session.lastCommit, "Boundary or unsuccessful stepping must not emit a new confirmation")
+
+        session.seek(to: 4.5)
+        await waitFor { !session.isSeeking }
+        XCTAssertEqual(session.confirmedTime, 4.5, accuracy: 0.04)
+        XCTAssertEqual(session.lastCommit?.requestedTime, 4.5)
+        XCTAssertEqual(session.lastCommit?.url, url)
+        session.step(by: 1)
+        await waitFor { !session.isSeeking }
+        XCTAssertGreaterThan(session.confirmedTime, 4.5)
+        XCTAssertNil(session.lastCommit?.requestedTime)
+        session.seek(to: 4.5)
+        await waitFor { !session.isSeeking }
+        session.scrubByWheel(-1, surface: .videoWheel)
+        XCTAssertEqual(session.position, 3.5, accuracy: 0.04)
+        session.finishScrub(.videoWheel)
+        await waitFor { !session.isSeeking }
+        XCTAssertEqual(session.confirmedTime, 3.5, accuracy: 0.04)
+        XCTAssertFalse(session.isPlaying)
+
+        session.togglePlayback()
+        XCTAssertTrue(session.isPlaying)
+        session.scrubByWheel(1, surface: .filmstripWheel)
+        XCTAssertFalse(session.isPlaying)
+        session.finishScrub(.filmstripWheel)
+        await waitFor { !session.isSeeking }
+        XCTAssertTrue(session.isPlaying)
+
+        session.scrubByWheel(2, surface: .videoWheel)
+        session.open(url, at: 1)
+        await waitFor { session.state != .loading && !session.isSeeking }
+        XCTAssertEqual(session.state, .ready)
+        XCTAssertEqual(session.confirmedTime, 1, accuracy: 0.04)
+        session.close()
+        XCTAssertEqual(session.state, .empty)
+        XCTAssertNil(session.player.currentItem)
+    }
+
+    @MainActor
+    private func waitFor(_ condition: () -> Bool) async {
+        for _ in 0..<200 {
+            if condition() { return }
+            try? await Task.sleep(nanoseconds: 25_000_000)
+        }
+        XCTFail("Timed out waiting for the player")
+    }
+}

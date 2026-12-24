@@ -1,0 +1,266 @@
+import AppKit
+import Combine
+import Foundation
+import UniformTypeIdentifiers
+import VideoLocatorBridge
+import NextFramePlayerKit
+
+enum SidebarPage: String, CaseIterable {
+    case playlist, markers
+}
+
+@MainActor
+final class PlayerModel: ObservableObject {
+    let session = PlaybackSession()
+    @Published private(set) var catalogURL: URL?
+    @Published private(set) var markers: [PlaybackMarker] = []
+    @Published private(set) var catalogStatus = ""
+    @Published private(set) var hiddenLabels: Set<String> = []
+    @Published var showTimelineMarkers = true
+    @Published var showSidebar = UserDefaults.standard.bool(forKey: "view.sidebar") {
+        didSet { UserDefaults.standard.set(showSidebar, forKey: "view.sidebar") }
+    }
+    @Published var showFilmstrip = UserDefaults.standard.object(forKey: "view.filmstrip") as? Bool ?? true {
+        didSet { UserDefaults.standard.set(showFilmstrip, forKey: "view.filmstrip") }
+    }
+    @Published var sidebarPage = SidebarPage(rawValue: UserDefaults.standard.string(forKey: "view.sidebarPage") ?? "") ?? .playlist {
+        didSet { UserDefaults.standard.set(sidebarPage.rawValue, forKey: "view.sidebarPage") }
+    }
+    @Published var playbackKeyboardEnabled = true
+    @Published var fullscreen = false
+    @Published var language = PlayerText.language {
+        didSet { PlayerText.setLanguage(language) }
+    }
+    @Published private(set) var playlist: [URL] = []
+    @Published private(set) var isLoadingPlaylist = false
+    @Published var fileStatus: String?
+
+    private var directoryTask: Task<Void, Never>?
+    private var directoryRequest = UUID()
+    private var catalogTask: Task<Void, Never>?
+    private var catalogRequest = UUID()
+    private var playerState: AnyCancellable?
+    private var openedIdentity: VideoFileIdentity?
+
+    init() {
+        playerState = session.$state.sink { [weak self] state in
+            Task { @MainActor [weak self] in
+                guard let self, self.session.state == state else { return }
+                if state == .ready { self.refreshMarkers() }
+                else {
+                    self.clearMarkers()
+                    if self.catalogURL != nil {
+                        self.catalogStatus = state == .loading ? "Waiting for video…" : "Open a playable video to see its markers."
+                    }
+                }
+            }
+        }
+    }
+
+    var labels: [String] { Set(markers.map(\.label)).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
+
+    var visibleMarkers: [PlaybackMarker] {
+        markers.filter { !hiddenLabels.contains($0.label) }
+    }
+
+    var timelineMarkers: [PlaybackMarker] { showTimelineMarkers ? visibleMarkers : [] }
+    var isPlaylistVisible: Bool { showSidebar && sidebarPage == .playlist }
+    var isMarkerPaneVisible: Bool { showSidebar && sidebarPage == .markers }
+
+    func toggleSidebar() {
+        showSidebar.toggle()
+        if !showSidebar { playbackKeyboardEnabled = true }
+    }
+
+    func togglePlaylist() {
+        if isPlaylistVisible { showSidebar = false; playbackKeyboardEnabled = true }
+        else { show(.playlist) }
+    }
+
+    func show(_ page: SidebarPage) {
+        sidebarPage = page
+        showSidebar = true
+    }
+
+    func chooseVideo() {
+        if let files = selectFiles() { open(files) }
+    }
+
+    func chooseVideosForPlaylist() {
+        if let files = selectFiles() { appendVideos(files) }
+    }
+
+    private func selectFiles() -> [URL]? {
+        let panel = NSOpenPanel()
+        panel.title = PlayerText.string("Open Video…")
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = true
+        panel.allowedContentTypes = [.movie, .video]
+        if let url = session.url { panel.directoryURL = url.deletingLastPathComponent() }
+        return panel.runModal() == .OK ? panel.urls : nil
+    }
+
+    func open(_ urls: [URL]) {
+        let files = uniqueFiles(urls)
+        guard let first = files.first else { return }
+        cancelDirectoryLoad()
+        playlist = files
+        openFile(first)
+        if files.count > 1 { show(.playlist) }
+        else { loadDirectory(around: first) }
+    }
+
+    func appendVideos(_ urls: [URL]) {
+        let files = uniqueFiles(playlist + urls)
+        guard let first = files.first else { return }
+        cancelDirectoryLoad()
+        playlist = files
+        if session.url == nil { openFile(first) }
+        show(.playlist)
+    }
+
+    private func uniqueFiles(_ files: [URL]) -> [URL] {
+        var seen = Set<URL>()
+        return files.filter(\.isFileURL).map(\.standardizedFileURL).filter { seen.insert($0).inserted }
+    }
+
+    func selectVideo(_ file: URL) {
+        guard playlist.contains(file), file != session.url else { return }
+        openFile(file)
+    }
+
+    private func openFile(_ url: URL) {
+        clearMarkers()
+        fileStatus = nil
+        openedIdentity = VideoFileIdentity.read(url)
+        if catalogURL != nil { catalogStatus = "Waiting for video…" }
+        session.open(url)
+    }
+
+    func navigate(_ direction: Int) {
+        guard let index = currentPlaylistIndex, playlist.indices.contains(index + direction) else {
+            fileStatus = direction > 0 ? "No next video." : "No previous video."
+            return
+        }
+        openFile(playlist[index + direction])
+    }
+
+    var currentPlaylistIndex: Int? { session.url.flatMap { playlist.firstIndex(of: $0.standardizedFileURL) } }
+    func canNavigate(_ direction: Int) -> Bool {
+        guard let index = currentPlaylistIndex else { return false }
+        return playlist.indices.contains(index + direction)
+    }
+
+    private func cancelDirectoryLoad() {
+        directoryTask?.cancel()
+        directoryTask = nil
+        directoryRequest = UUID()
+        isLoadingPlaylist = false
+    }
+
+    private func loadDirectory(around current: URL) {
+        let request = directoryRequest
+        isLoadingPlaylist = true
+        directoryTask = Task { [weak self] in
+            let worker = Task.detached(priority: .utility) { Self.adjacentFiles(current) }
+            let files = await withTaskCancellationHandler { await worker.value } onCancel: { worker.cancel() }
+            guard !Task.isCancelled, let self, self.directoryRequest == request else { return }
+            self.playlist = files.contains(current) ? files : self.uniqueFiles([current] + files)
+            self.isLoadingPlaylist = false
+            self.directoryTask = nil
+        }
+    }
+
+    private nonisolated static func adjacentFiles(_ current: URL) -> [URL] {
+        let allowed = Set(["mp4", "mov", "m4v", "mkv", "avi", "webm", "mpg", "mpeg", "ts", "mts", "m2ts", "3gp", "3g2"])
+        let files = (try? FileManager.default.contentsOfDirectory(at: current.deletingLastPathComponent(),
+            includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])) ?? []
+        return files.filter { file in
+            guard !Task.isCancelled else { return false }
+            return allowed.contains(file.pathExtension.lowercased()) && (try? file.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true
+        }.map(\.standardizedFileURL).sorted { $0.lastPathComponent.localizedStandardCompare($1.lastPathComponent) == .orderedAscending }
+    }
+
+    func chooseCatalog() {
+        let panel = NSOpenPanel()
+        panel.title = PlayerText.string("Choose VideoLocator Database…")
+        panel.message = PlayerText.string("Choose the main VideoLocator.catalog.sqlite3 file in the video library.")
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        panel.allowedContentTypes = [UTType(filenameExtension: "sqlite3") ?? .data]
+        if let catalogURL { panel.directoryURL = catalogURL.deletingLastPathComponent() }
+        else if let url = session.url { panel.directoryURL = url.deletingLastPathComponent() }
+        if panel.runModal() == .OK, let url = panel.url { connectCatalog(url) }
+    }
+
+    func connectCatalog(_ url: URL) {
+        clearMarkers()
+        catalogURL = url
+        hiddenLabels = []
+        showTimelineMarkers = true
+        show(.markers)
+        refreshMarkers()
+    }
+
+    func disconnectCatalog() {
+        clearMarkers()
+        catalogURL = nil
+        hiddenLabels = []
+        catalogStatus = ""
+        showTimelineMarkers = true
+    }
+
+    func setLabel(_ label: String, visible: Bool) {
+        if visible { hiddenLabels.remove(label) } else { hiddenLabels.insert(label) }
+    }
+
+    func showAllLabels() { hiddenLabels = [] }
+
+    private func clearMarkers() {
+        catalogTask?.cancel()
+        catalogTask = nil
+        catalogRequest = UUID()
+        markers = []
+    }
+
+    func refreshMarkers() {
+        clearMarkers()
+        guard let database = catalogURL else { return }
+        catalogStatus = "Reading marks…"
+        let url = session.isReady ? session.url : nil
+        let duration = session.duration
+        let openedIdentity = openedIdentity
+        let media = session.mediaID
+        let request = catalogRequest
+        catalogTask = Task { [weak self] in
+            let worker = Task.detached(priority: .userInitiated) { () throws -> CatalogMatch? in
+                if let url {
+                    guard let openedIdentity else { return .fileChanged }
+                    return try VideoLocatorCatalog.markers(database: database, video: url, duration: duration, openedIdentity: openedIdentity)
+                }
+                try VideoLocatorCatalog.validate(database: database)
+                return nil
+            }
+            let result = await withTaskCancellationHandler { await worker.result } onCancel: { worker.cancel() }
+            guard !Task.isCancelled, let self, self.catalogRequest == request,
+                  self.session.mediaID == media, self.catalogURL == database,
+                  url == nil || (self.session.isReady && self.session.url == url) else { return }
+            self.catalogTask = nil
+            switch result {
+            case .success(.matched(let markers)):
+                self.markers = markers
+                self.catalogStatus = markers.isEmpty ? "No markers for this video." : "Markers loaded"
+            case .success(.notIndexed): self.catalogStatus = "This video is not indexed in the selected library."
+            case .success(.fileChanged): self.catalogStatus = "Video changed. Refresh its VideoLocator index."
+            case .success(nil): self.catalogStatus = "Database connected. Open a video to see its markers."
+            case .failure(let error): self.catalogStatus = (error as? CatalogReadError)?.errorDescription ?? "The VideoLocator database cannot be read."
+            }
+        }
+    }
+
+    func close() {
+        cancelDirectoryLoad()
+        clearMarkers()
+        session.close()
+    }
+}

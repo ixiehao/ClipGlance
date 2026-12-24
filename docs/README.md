@@ -1,0 +1,58 @@
+# NextFramePlayer 开发与集成
+
+## 组件结构
+
+| SwiftPM target | 职责 |
+| --- | --- |
+| `MediaPlayback` | 现有共享滚轮、时间边界、时间码、AVPlayer seek。复制自工作区 MediaPlayback 目录，代码保持一致。 |
+| `NextFramePlayerKit` | 播放会话、原生画面、胶片条、播放控制、输入、标记显示、双语界面。 |
+| `VideoLocatorBridge` | 当前视频的本地主库只读验证和时间标记查询。 |
+| `NextFramePlayerApp` | 独立窗口、播放列表、视图及语言菜单、数据库连接和标签筛选。 |
+
+正常播放与胶片预览通过系统框架实现。缩略图按窗口宽度生成约 6–16 张，单张最长边限制在 224×144 请求范围，逐步显示，随换片关闭取消。播放器会话区分请求时间、原生已确认播放时间和当前源身份，最终精确 seek 成功后才提交宿主回调。原生逐帧可用性由 `AVPlayerItem` 决定。
+
+## SwiftPM 接入
+
+宿主应用加入本项目路径依赖，目标依赖选取 `NextFramePlayerKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。以下为 SwiftUI 宿主视图示例。
+
+```swift
+import SwiftUI
+import NextFramePlayerKit
+
+struct HostPreview: View {
+    let video: URL
+    let startTime: Double
+    @StateObject private var session = PlaybackSession(resumesPlaybackAfterScrub: false)
+
+    var body: some View {
+        PlayerView(session: session, markers: [
+            PlaybackMarker(id: "review-1", time: 4.5, label: "Review")
+        ])
+        .onAppear { session.open(video, at: startTime) }
+        .onDisappear { session.close() }
+        .onReceive(session.$lastCommit) { moment in
+            guard let moment else { return }
+            // Use moment.url, moment.mediaID, moment.confirmedTime.
+            // The host owns its selection, tag, capture and export actions.
+        }
+    }
+}
+```
+
+独立播放应用默认手势结束后恢复原播放状态，宿主根据任务选择是否恢复。`PlaybackSession(openTimeout:)` 支持指定本地文件打开超时（默认 30 秒，传入 nil 可取消截止时间）。逐帧操作仅在确认实际位置变化时提交 `lastCommit`，超时给出明确反馈。`PlayerView` 的可选文件打开、上一下一个视频和全屏动作按宿主窗口提供；可向 `filmstripVisibility` 传入宿主的 Binding，以共享菜单状态。宿主传入自定义 `PlaybackMarker` 标签，可监听 `lastCommit` 获取精确定位完成事件。源/代理/合成时间轴的映射和高精度取帧仍需要由对应宿主适配。
+
+## 验证
+
+```sh
+bash Scripts/make-fixtures.sh
+NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" swift test --disable-sandbox
+bash Scripts/check-compatibility.sh
+```
+
+无视频夹具时原生媒体集成测试显式跳过。本地数据库测试生成临时 SQLite、模拟用户标记及真实文件 stat，断言路径匹配、指纹复核、异常时间、已删除标记、内部收藏和只读字节保持。FFmpeg 只用于开发生成无声视频夹具；构建和运行原型均不依赖它。完整操作和兼容矩阵判定口径见 [测试文档](TESTING.md)。
+
+在实际 App 中检查打开、胶片条点击拖动、滚轮反向、Option 细微定位、播放恢复、逐帧、换片、窄窗口、标记与标签筛选、断开和刷新。真实触控板与鼠标手感需在实体设备核验。回归素材和验证结论留在工作区维护记录。
+
+## 后续路线
+
+先验证独立浏览器的实际定位效率，再逐步接入 ShotMap、VideoLocator 和 MP4Flow。重点是可替换的原生会话、画面和预览条，宿主保留专有静帧、剪辑、代理与索引逻辑。局部缩放时间轴、悬停单帧预览、更多格式的可选兼容提供者、跨应用文件时间交接及长期书签属于后续产品决策。
