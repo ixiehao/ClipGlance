@@ -21,6 +21,7 @@ final class ViewStateTests: XCTestCase {
         let playlist = menuItem("togglePlaylist")
         let filmstrip = menuItem("toggleFilmstrip")
         let markers = menuItem("toggleTimelineMarkers")
+        let fitWindow = menuItem("fitVideoWindow")
         XCTAssertTrue(delegate.validateMenuItem(sidebar))
         XCTAssertEqual(sidebar.title, PlayerText.string("Show Sidebar"))
         XCTAssertTrue(delegate.validateMenuItem(filmstrip))
@@ -28,6 +29,7 @@ final class ViewStateTests: XCTestCase {
         XCTAssertTrue(delegate.validateMenuItem(playlist))
         XCTAssertEqual(playlist.title, PlayerText.string("Show Playlist"))
         XCTAssertFalse(delegate.validateMenuItem(markers))
+        XCTAssertFalse(delegate.validateMenuItem(fitWindow))
 
         model.show(.markers)
         model.togglePlaylist()
@@ -47,10 +49,12 @@ final class ViewStateTests: XCTestCase {
 
         model.language = .simplifiedChinese
         XCTAssertEqual(PlayerText.string("View"), "视图")
+        XCTAssertEqual(PlayerText.string("Fit Window to Video"), "窗口贴合视频")
         XCTAssertTrue(delegate.validateMenuItem(sidebar))
         XCTAssertEqual(sidebar.title, "显示侧栏")
         model.language = .english
         XCTAssertEqual(PlayerText.string("View"), "View")
+        XCTAssertEqual(PlayerText.string("Fit Window to Video"), "Fit Window to Video")
         XCTAssertTrue(delegate.validateMenuItem(filmstrip))
         XCTAssertEqual(filmstrip.title, "Show Filmstrip")
     }

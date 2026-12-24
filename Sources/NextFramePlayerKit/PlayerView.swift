@@ -20,6 +20,7 @@ public struct PlayerView: View {
     private let playlistVisible: Bool
     private let keyboardEnabled: Bool
     private let fullscreen: Bool
+    private let onWindowedControlHeightChange: ((CGFloat) -> Void)?
     @State private var localFilmstrip = true
     @State private var showTimeEntry = false
     @State private var showVolume = false
@@ -38,7 +39,8 @@ public struct PlayerView: View {
                 filmstripVisibility: Binding<Bool>? = nil, previousEnabled: Bool = true,
                 nextEnabled: Bool = true, onTogglePlaylist: (() -> Void)? = nil,
                 playlistVisible: Bool = false, keyboardEnabled: Bool = true,
-                fullscreen: Bool = false, onActivate: @escaping () -> Void = {}) {
+                fullscreen: Bool = false, onWindowedControlHeightChange: ((CGFloat) -> Void)? = nil,
+                onActivate: @escaping () -> Void = {}) {
         self.session = session
         self.markers = markers
         self.onOpen = onOpen
@@ -52,6 +54,7 @@ public struct PlayerView: View {
         self.playlistVisible = playlistVisible
         self.keyboardEnabled = keyboardEnabled
         self.fullscreen = fullscreen
+        self.onWindowedControlHeightChange = onWindowedControlHeightChange
         self.onActivate = onActivate
     }
 
@@ -64,7 +67,14 @@ public struct PlayerView: View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
                 monitor
-                if !fullscreen, session.url != nil { controlDeck }
+                if !fullscreen, session.url != nil {
+                    controlDeck.background {
+                        if let onWindowedControlHeightChange {
+                            ControlDeckMeasurement(onChange: onWindowedControlHeightChange)
+                                .allowsHitTesting(false)
+                        }
+                    }
+                }
             }
             if fullscreen, session.url != nil, showControls {
                 controlDeck
@@ -126,9 +136,18 @@ public struct PlayerView: View {
                 EmptyView()
             }
         }
-        .frame(minHeight: 180)
+        .frame(minHeight: onWindowedControlHeightChange == nil ? 180 : 100)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
+        .overlay(alignment: fullscreen ? .topLeading : .bottomLeading) {
+            if let notice = session.notice {
+                Text(PlayerText.string(notice))
+                    .font(.caption).foregroundStyle(PlayerPalette.primary)
+                    .padding(.horizontal, 9).padding(.vertical, 6)
+                    .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 5))
+                    .padding(10).allowsHitTesting(false)
+            }
+        }
         .contentShape(Rectangle())
         .gesture(TapGesture(count: 2).exclusively(before: TapGesture(count: 1)).onEnded { result in
             guard session.isReady else { return }
@@ -160,10 +179,6 @@ public struct PlayerView: View {
             }
             ProgressTimeline(session: session, onActivate: onActivate).id(session.mediaID)
             controlRow
-            if let notice = session.notice {
-                Text(PlayerText.string(notice)).font(.caption).foregroundStyle(PlayerPalette.secondary)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-            }
         }
         .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 9)
         .background(PlayerPalette.chrome)
@@ -193,6 +208,11 @@ public struct PlayerView: View {
                     Spacer(minLength: 4)
                     settings(full: false)
                 }
+            }
+            VStack(spacing: 3) {
+                transport(full: false)
+                timeDisplay(showCopy: false)
+                settings(full: false)
             }
         }
         .frame(minHeight: 40)
@@ -390,6 +410,46 @@ public struct PlayerView: View {
             guard !Task.isCancelled, fullscreen, session.isPlaying, !controlsHovered,
                   session.activeScrub == nil, !session.isSeeking, !showTimeEntry, !showVolume else { return }
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { controlsVisible = false }
+        }
+    }
+}
+
+@MainActor
+private struct ControlDeckMeasurement: NSViewRepresentable {
+    let onChange: (CGFloat) -> Void
+
+    func makeNSView(context: Context) -> MeasuringView { MeasuringView() }
+
+    func updateNSView(_ view: MeasuringView, context: Context) {
+        view.onChange = onChange
+        view.reportHeight()
+    }
+
+    final class MeasuringView: NSView {
+        var onChange: ((CGFloat) -> Void)?
+        private var lastHeight: CGFloat = 0
+
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func setFrameSize(_ newSize: NSSize) {
+            super.setFrameSize(newSize)
+            reportHeight()
+        }
+
+        override func viewDidMoveToWindow() {
+            super.viewDidMoveToWindow()
+            reportHeight()
+        }
+
+        func reportHeight() {
+            let height = bounds.height
+            guard window != nil, height > 0, abs(height - lastHeight) > 0.5 else { return }
+            lastHeight = height
+            // Let SwiftUI complete the current layout before resizing the host window.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.window != nil, self.lastHeight == height else { return }
+                self.onChange?(height)
+            }
         }
     }
 }

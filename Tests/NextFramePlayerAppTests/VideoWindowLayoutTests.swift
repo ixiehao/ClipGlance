@@ -1,0 +1,135 @@
+import AppKit
+import AVFoundation
+import XCTest
+@testable import NextFramePlayerApp
+
+final class VideoWindowLayoutTests: XCTestCase {
+    @MainActor
+    func testNativeWindowMatchesPresentationWithPanelsAndVideoSwitches() async throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let primary = environment["NEXTFRAMEPLAYER_TEST_VIDEO"] else {
+            throw XCTSkip("Set NEXTFRAMEPLAYER_TEST_VIDEO to a locally generated landscape clip.")
+        }
+        _ = NSApplication.shared
+        guard NSScreen.main != nil else { throw XCTSkip("A macOS display is required for the native window test.") }
+        let domain = "NextFramePlayer.WindowTests.\(UUID())"
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let model = PlayerModel(defaults: defaults)
+        let delegate = PlayerAppDelegate(model: model)
+        let window = delegate.makeWindow()
+        defer { window.orderOut(nil); model.close(); window.delegate = nil }
+        window.orderBack(nil)
+
+        func checkFit(_ label: String, expectedAspect: CGFloat, deckCondition: (CGFloat) -> Bool = { _ in true }) async throws -> CGSize {
+            for _ in 0..<150 {
+                window.contentView?.layoutSubtreeIfNeeded()
+                if model.session.isReady,
+                   let size = model.session.presentationSize, abs(size.width / size.height - expectedAspect) < 0.01,
+                   let layer = nativeLayer(in: window.contentView),
+                   layer.videoRect.width > 0, layer.videoRect.height > 0,
+                   let content = window.contentView?.bounds.size,
+                   abs(content.width - layer.bounds.width - (model.showSidebar ? RootView.sidebarWidth : 0)) <= 2,
+                   deckCondition(content.height - layer.bounds.height),
+                   abs(layer.videoRect.width - layer.bounds.width) <= 2,
+                   abs(layer.videoRect.height - layer.bounds.height) <= 2 {
+                    print("Window fit \(label): \(layer.bounds.size) video \(layer.videoRect.size)")
+                    return layer.bounds.size
+                }
+                try await Task.sleep(for: .milliseconds(30))
+            }
+            let layer = nativeLayer(in: window.contentView)
+            XCTFail("\(label): \(model.session.state), presentation \(String(describing: model.session.presentationSize)), window \(window.frame.size), surface \(String(describing: layer?.bounds)), video \(String(describing: layer?.videoRect))")
+            throw NSError(domain: "NextFramePlayer.WindowLayout", code: 1)
+        }
+
+        model.open([URL(fileURLWithPath: primary)])
+        let landscape = try await checkFit("landscape", expectedAspect: 16.0 / 9) { $0 >= 120 }
+        let fullDeck = window.contentView!.bounds.height - landscape.height
+        model.showFilmstrip = false
+        _ = try await checkFit("filmstrip hidden", expectedAspect: 16.0 / 9) { $0 <= fullDeck - 60 }
+        model.showSidebar = true
+        _ = try await checkFit("sidebar visible", expectedAspect: 16.0 / 9)
+        model.showSidebar = false
+        model.showFilmstrip = true
+        let restored = try await checkFit("panels restored", expectedAspect: 16.0 / 9) { abs($0 - fullDeck) <= 2 }
+        XCTAssertEqual(landscape.width, restored.width, accuracy: 2)
+        let smaller = delegate.windowWillResize(window, to: CGSize(width: window.frame.width - 160, height: window.frame.height))
+        window.setFrame(NSRect(origin: window.frame.origin, size: smaller), display: true)
+        delegate.windowDidEndLiveResize(Notification(name: NSWindow.didEndLiveResizeNotification, object: window))
+        let resized = try await checkFit("window resized", expectedAspect: 16.0 / 9)
+        XCTAssertEqual(resized.width, restored.width - 160, accuracy: 2)
+        model.session.togglePlayback()
+        _ = try await checkFit("playing", expectedAspect: 16.0 / 9)
+
+        let fixtureDirectory = URL(fileURLWithPath: primary).deletingLastPathComponent()
+        for (key, name) in [("NEXTFRAMEPLAYER_TEST_PORTRAIT", "h264-portrait-360x640-8s.mp4"),
+                            ("NEXTFRAMEPLAYER_TEST_ROTATED", "h264-rotation90-640x360-8s.mp4")] {
+            let url = environment[key].map { URL(fileURLWithPath: $0) } ?? fixtureDirectory.appendingPathComponent(name)
+            if environment[key] != nil || FileManager.default.fileExists(atPath: url.path) {
+                model.open([url])
+                _ = try await checkFit(name, expectedAspect: 9.0 / 16)
+            }
+        }
+        model.open([URL(fileURLWithPath: primary)])
+        _ = try await checkFit("back to landscape", expectedAspect: 16.0 / 9)
+    }
+
+    @MainActor
+    private func nativeLayer(in view: NSView?) -> AVPlayerLayer? {
+        guard let view else { return nil }
+        if let layer = view.layer as? AVPlayerLayer { return layer }
+        for subview in view.subviews {
+            if let layer = nativeLayer(in: subview) { return layer }
+        }
+        return nil
+    }
+
+    func testWindowFollowsLandscapePortraitAndSquareVideo() {
+        for video in [CGSize(width: 1920, height: 1080), CGSize(width: 1080, height: 1920), CGSize(width: 1080, height: 1080)] {
+            let layout = VideoWindowLayout(videoSize: video, sidebarWidth: 0, controlsHeight: 145,
+                                           available: CGSize(width: 1440, height: 850))
+            let content = layout.fittedContentSize(longEdge: 1080)
+            let surface = layout.videoSize(in: content)
+            XCTAssertEqual(surface.width / surface.height, video.width / video.height, accuracy: 0.001)
+            XCTAssertLessThanOrEqual(content.width, 1440)
+            XCTAssertLessThanOrEqual(content.height, 850)
+        }
+    }
+
+    func testSidebarAndFilmstripKeepVideoSizeWhenSpacePermits() {
+        let video = CGSize(width: 1920, height: 1080)
+        let available = CGSize(width: 1600, height: 1100)
+        let compact = VideoWindowLayout(videoSize: video, sidebarWidth: 0, controlsHeight: 75, available: available)
+        let expanded = VideoWindowLayout(videoSize: video, sidebarWidth: 251, controlsHeight: 142, available: available)
+        let compactSize = compact.fittedContentSize(longEdge: 960)
+        let expandedSize = expanded.fittedContentSize(longEdge: 960)
+        XCTAssertEqual(compact.videoSize(in: compactSize), expanded.videoSize(in: expandedSize))
+        XCTAssertEqual(expandedSize.width - compactSize.width, 251)
+        XCTAssertEqual(expandedSize.height - compactSize.height, 67)
+    }
+
+    func testResizeUsesChangedAxisAndPreservesVideoAspect() {
+        let layout = VideoWindowLayout(videoSize: CGSize(width: 1920, height: 1080), sidebarWidth: 251, controlsHeight: 142,
+                                       available: CGSize(width: 1600, height: 1100))
+        let current = layout.fittedContentSize(longEdge: 800)
+        let wider = CGSize(width: current.width + 160, height: current.height)
+        let taller = CGSize(width: current.width, height: current.height + 90)
+        for proposed in [wider, taller] {
+            let edge = layout.longEdge(forResizeFrom: current, to: proposed)
+            XCTAssertEqual(edge, 960, accuracy: 0.001)
+            let surface = layout.videoSize(in: layout.fittedContentSize(longEdge: edge))
+            XCTAssertEqual(surface.width / surface.height, 16.0 / 9, accuracy: 0.001)
+        }
+    }
+
+    func testExtremeAspectPreservesUsableControlsAndScreenBounds() {
+        let available = CGSize(width: 700, height: 500)
+        let layout = VideoWindowLayout(videoSize: CGSize(width: 100, height: 1000), sidebarWidth: 251, controlsHeight: 160, available: available)
+        let content = layout.fittedContentSize(longEdge: 1000)
+        XCTAssertGreaterThanOrEqual(content.width, layout.minimumContentSize.width)
+        XCTAssertGreaterThanOrEqual(content.height, layout.minimumContentSize.height)
+        XCTAssertLessThanOrEqual(content.width, available.width)
+        XCTAssertLessThanOrEqual(content.height, available.height)
+    }
+}

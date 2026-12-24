@@ -20,6 +20,12 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private var window: NSWindow?
     private var titleObserver: AnyCancellable?
     private var sidebarObserver: AnyCancellable?
+    private var presentationObserver: AnyCancellable?
+    private var layoutTask: Task<Void, Never>?
+    private var controlHeight: CGFloat = 0
+    private var preferredLongEdge: CGFloat = 1080
+    private var applyingWindowFit = false
+    private var transitioningFullscreen = false
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
 
     init(model: PlayerModel) {
@@ -31,7 +37,16 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
     func applicationDidFinishLaunching(_ notification: Notification) {
         buildMenu()
-        let view = RootView(model: model, session: model.session, onFullscreen: { [weak self] in self?.fullscreen() })
+        let window = makeWindow()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        let files = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("-") }.map { URL(fileURLWithPath: $0) }
+        if !files.isEmpty, model.session.url == nil { model.open(files) }
+    }
+
+    func makeWindow() -> NSWindow {
+        let view = RootView(model: model, session: model.session, onFullscreen: { [weak self] in self?.fullscreen() },
+                            onControlHeightChange: { [weak self] height in self?.controlHeightChanged(height) })
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 680),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = model.session.url?.lastPathComponent ?? name
@@ -47,22 +62,81 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             window?.title = url?.lastPathComponent ?? self?.name ?? "NextFramePlayer"
             window?.representedURL = url
         }
-        sidebarObserver = model.$showSidebar.sink { [weak self] visible in self?.updateMinimum(sidebar: visible) }
-        window.makeKeyAndOrderFront(nil)
-        NSApp.activate(ignoringOtherApps: true)
-        let files = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("-") }.map { URL(fileURLWithPath: $0) }
-        if !files.isEmpty, model.session.url == nil { model.open(files) }
+        sidebarObserver = model.$showSidebar.sink { [weak self] _ in self?.scheduleWindowFit() }
+        presentationObserver = model.session.$state.combineLatest(model.session.$presentationSize).sink { [weak self] _ in
+            self?.scheduleWindowFit()
+        }
+        return window
     }
 
     private func updateMinimum(sidebar: Bool) {
         guard let window else { return }
-        let minimum = NSSize(width: sidebar ? 760 : 560, height: 360)
+        let layout = videoLayout(for: window)
+        let emptyMinimum = NSSize(width: sidebar ? 760 : 560, height: 360)
+        let loadingMinimum = NSSize(width: 260 + (sidebar ? RootView.sidebarWidth : 0), height: 240)
+        let minimum = layout?.minimumContentSize ?? (model.session.state == .empty ? emptyMinimum : loadingMinimum)
         window.contentMinSize = minimum
-        if !window.styleMask.contains(.fullScreen), let content = window.contentView?.bounds.size,
+        if layout == nil, !window.styleMask.contains(.fullScreen), let content = window.contentView?.bounds.size,
            content.width < minimum.width || content.height < minimum.height {
             window.setContentSize(NSSize(width: max(content.width, minimum.width), height: max(content.height, minimum.height)))
         }
     }
+
+    private func videoLayout(for window: NSWindow) -> VideoWindowLayout? {
+        guard model.session.isReady, let size = model.session.presentationSize,
+              let screen = window.screen ?? NSScreen.main else { return nil }
+        return VideoWindowLayout(videoSize: size, sidebarWidth: model.showSidebar ? RootView.sidebarWidth : 0,
+                                 controlsHeight: controlHeight, available: window.contentRect(forFrameRect: screen.visibleFrame).size)
+    }
+
+    private func controlHeightChanged(_ height: CGFloat) {
+        guard height.isFinite, height >= 0, abs(height - controlHeight) > 0.5 else { return }
+        controlHeight = height
+        scheduleWindowFit()
+    }
+
+    private func scheduleWindowFit() {
+        layoutTask?.cancel()
+        layoutTask = Task { @MainActor [weak self] in
+            await Task.yield()
+            guard !Task.isCancelled, let self else { return }
+            self.layoutTask = nil
+            self.fitWindowToVideo()
+        }
+    }
+
+    private func fitWindowToVideo() {
+        guard let window, !transitioningFullscreen, !window.styleMask.contains(.fullScreen), !window.inLiveResize else { return }
+        updateMinimum(sidebar: model.showSidebar)
+        guard let layout = videoLayout(for: window), let screen = window.screen ?? NSScreen.main else { return }
+        let size = layout.fittedContentSize(longEdge: preferredLongEdge)
+        let frameSize = window.frameRect(forContentRect: NSRect(origin: .zero, size: size)).size
+        let visible = screen.visibleFrame
+        let frame = window.frame
+        let origin = NSPoint(x: max(visible.minX, min(frame.minX, visible.maxX - frameSize.width)),
+                             y: max(visible.minY, min(frame.maxY - frameSize.height, visible.maxY - frameSize.height)))
+        guard abs(frame.width - frameSize.width) > 0.5 || abs(frame.height - frameSize.height) > 0.5 else { return }
+        applyingWindowFit = true
+        window.setFrame(NSRect(origin: origin, size: frameSize), display: true)
+        applyingWindowFit = false
+    }
+
+    func windowWillResize(_ sender: NSWindow, to frameSize: NSSize) -> NSSize {
+        guard !applyingWindowFit, !transitioningFullscreen, !sender.styleMask.contains(.fullScreen) else { return frameSize }
+        let proposed = sender.contentRect(forFrameRect: NSRect(origin: .zero, size: frameSize)).size
+        guard let layout = videoLayout(for: sender) else {
+            // Keep the user's chosen scale when they resize the initial window.
+            if sender.inLiveResize { preferredLongEdge = max(proposed.width - (model.showSidebar ? RootView.sidebarWidth : 0), proposed.height) }
+            return frameSize
+        }
+        let current = sender.contentRect(forFrameRect: sender.frame).size
+        preferredLongEdge = layout.longEdge(forResizeFrom: current, to: proposed)
+        let fitted = layout.fittedContentSize(longEdge: preferredLongEdge)
+        return sender.frameRect(forContentRect: NSRect(origin: .zero, size: fitted)).size
+    }
+
+    func windowDidEndLiveResize(_ notification: Notification) { scheduleWindowFit() }
+    func windowDidChangeScreen(_ notification: Notification) { scheduleWindowFit() }
 
     func application(_ application: NSApplication, open urls: [URL]) {
         model.open(urls)
@@ -73,8 +147,12 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
     func windowWillClose(_ notification: Notification) { model.close() }
     func applicationWillTerminate(_ notification: Notification) { model.close() }
-    func windowDidEnterFullScreen(_ notification: Notification) { model.fullscreen = true }
-    func windowDidExitFullScreen(_ notification: Notification) { model.fullscreen = false; updateMinimum(sidebar: model.showSidebar) }
+    func windowWillEnterFullScreen(_ notification: Notification) { transitioningFullscreen = true }
+    func windowDidEnterFullScreen(_ notification: Notification) { transitioningFullscreen = false; model.fullscreen = true }
+    func windowWillExitFullScreen(_ notification: Notification) { transitioningFullscreen = true }
+    func windowDidExitFullScreen(_ notification: Notification) { transitioningFullscreen = false; model.fullscreen = false; scheduleWindowFit() }
+    func windowDidFailToEnterFullScreen(_ window: NSWindow) { transitioningFullscreen = false; scheduleWindowFit() }
+    func windowDidFailToExitFullScreen(_ window: NSWindow) { transitioningFullscreen = false }
 
     private func buildMenu() {
         let menu = NSMenu()
@@ -136,6 +214,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         view.addItem(.separator())
         view.addItem(item(PlayerText.string("Show Timeline Markers"), action: #selector(toggleTimelineMarkers)))
         view.addItem(.separator())
+        view.addItem(item(PlayerText.string("Fit Window to Video"), action: #selector(fitVideoWindow)))
         view.addItem(item(PlayerText.string("Full Screen"), action: #selector(fullscreen), key: "f", modifiers: [.command, .control]))
         addMenu(view, to: menu)
 
@@ -180,6 +259,8 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             return model.catalogURL != nil
         case #selector(fullscreen):
             menuItem.title = PlayerText.string(model.fullscreen ? "Exit Full Screen" : "Enter Full Screen")
+        case #selector(fitVideoWindow):
+            return model.session.isReady && model.session.presentationSize != nil && !model.fullscreen
         case #selector(showMarkerPane):
             menuItem.state = model.isMarkerPaneVisible ? .on : .off
         case #selector(refreshDatabase), #selector(disconnectDatabase): return model.catalogURL != nil
@@ -209,6 +290,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     @objc private func refreshDatabase() { model.refreshMarkers() }
     @objc private func disconnectDatabase() { model.disconnectCatalog() }
     @objc private func fullscreen() { window?.toggleFullScreen(nil) }
+    @objc private func fitVideoWindow() { fitWindowToVideo() }
     @objc private func toggleSidebar() { model.toggleSidebar() }
     @objc private func toggleFilmstrip() { model.showFilmstrip.toggle() }
     @objc private func togglePlaylist() { model.togglePlaylist() }

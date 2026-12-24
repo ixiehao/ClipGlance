@@ -4,9 +4,11 @@ import NextFramePlayerKit
 
 @MainActor
 struct RootView: View {
+    static let sidebarWidth: CGFloat = 251
     @ObservedObject var model: PlayerModel
     @ObservedObject var session: PlaybackSession
     let onFullscreen: () -> Void
+    let onControlHeightChange: (CGFloat) -> Void
     @State private var dropTargeted = false
 
     var body: some View {
@@ -17,7 +19,7 @@ struct RootView: View {
                        onFullscreen: onFullscreen, filmstripVisibility: $model.showFilmstrip,
                        previousEnabled: model.canNavigate(-1), nextEnabled: model.canNavigate(1),
                        onTogglePlaylist: model.togglePlaylist, playlistVisible: model.isPlaylistVisible,
-                       fullscreen: model.fullscreen)
+                       fullscreen: model.fullscreen, onWindowedControlHeightChange: onControlHeightChange)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .topLeading) {
                     if let status = model.fileStatus {
@@ -29,8 +31,8 @@ struct RootView: View {
                     }
                 }
             if model.showSidebar {
-                Rectangle().fill(PlayerPalette.separator).frame(width: 1 / (NSScreen.main?.backingScaleFactor ?? 2))
-                sidebar.frame(width: 250)
+                Rectangle().fill(PlayerPalette.separator).frame(width: 1)
+                sidebar.frame(width: Self.sidebarWidth - 1)
             }
         }
         .background(PlayerPalette.canvas)

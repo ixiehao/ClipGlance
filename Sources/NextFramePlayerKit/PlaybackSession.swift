@@ -40,6 +40,8 @@ public final class PlaybackSession: ObservableObject {
     @Published public private(set) var mediaID = UUID()
     @Published public private(set) var url: URL?
     @Published public private(set) var state: PlaybackState = .empty
+    /// Display dimensions reported by AVFoundation, including the presentation transform.
+    @Published public private(set) var presentationSize: CGSize?
     @Published public private(set) var duration = 0.0
     @Published public private(set) var position = 0.0
     @Published public private(set) var confirmedTime = 0.0
@@ -64,6 +66,7 @@ public final class PlaybackSession: ObservableObject {
     private var seekTask: Task<Void, Never>?
     private var seekID = UUID()
     private var itemObservation: NSKeyValueObservation?
+    private var sizeObservation: NSKeyValueObservation?
     private var observers: PlaybackObservations?
 
     public init(resumesPlaybackAfterScrub: Bool = true, openTimeout: TimeInterval? = 30) {
@@ -117,6 +120,12 @@ public final class PlaybackSession: ObservableObject {
     }
 
     private func observe(_ item: AVPlayerItem, identity: UUID, start: Double) {
+        sizeObservation = item.observe(\.presentationSize, options: [.initial, .new]) { [weak self, weak item] _, _ in
+            Task { @MainActor [weak self, weak item] in
+                guard let self, let item, self.mediaID == identity, self.player.currentItem === item else { return }
+                self.updatePresentationSize(item.presentationSize)
+            }
+        }
         itemObservation = item.observe(\.status, options: [.initial, .new]) { [weak self, weak item] _, _ in
             Task { @MainActor [weak self, weak item] in
                 guard let self, let item, self.mediaID == identity, self.player.currentItem === item else { return }
@@ -124,6 +133,7 @@ public final class PlaybackSession: ObservableObject {
                 case .readyToPlay:
                     guard self.state == .loading else { return }
                     self.loadDeadline?.cancel()
+                    self.updatePresentationSize(item.presentationSize)
                     self.state = .ready
                     self.attachClock(item, identity: identity)
                     if start > 0 { self.seek(to: start) }
@@ -134,6 +144,12 @@ public final class PlaybackSession: ObservableObject {
                 }
             }
         }
+    }
+
+    private func updatePresentationSize(_ size: CGSize) {
+        guard size.width.isFinite, size.height.isFinite, size.width > 0, size.height > 0,
+              presentationSize != size else { return }
+        presentationSize = size
     }
 
     private func attachClock(_ item: AVPlayerItem, identity: UUID) {
@@ -186,11 +202,14 @@ public final class PlaybackSession: ObservableObject {
         cancelTransport()
         itemObservation?.invalidate()
         itemObservation = nil
+        sizeObservation?.invalidate()
+        sizeObservation = nil
         observers = nil
         player.pause()
         player.cancelPendingPrerolls()
         player.replaceCurrentItem(with: nil)
         asset = nil
+        presentationSize = nil
         isPlaying = false
     }
 

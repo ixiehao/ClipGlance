@@ -12,7 +12,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-fixture_order="primary vfr longgop hevc uhd"
+fixture_order="primary vfr longgop hevc uhd portrait rotated"
 
 fixture_file() {
     case "$1" in
@@ -21,6 +21,8 @@ fixture_file() {
         longgop)  echo "h264-longgop-1280x720-30fps-20s.mp4" ;;
         hevc)     echo "hevc-1280x720-30fps-8s.mp4" ;;
         uhd)      echo "h264-uhd-3840x2160-30fps-4s.mp4" ;;
+        portrait) echo "h264-portrait-360x640-8s.mp4" ;;
+        rotated)  echo "h264-rotation90-640x360-8s.mp4" ;;
         *)        return 1 ;;
     esac
 }
@@ -32,6 +34,8 @@ fixture_note() {
         longgop) echo "10 秒关键帧间隔 + B 帧，检验非关键帧定位耗时与逐帧可用性" ;;
         hevc)    echo "HEVC（hvc1 标签，AVFoundation 必需），检验硬解与缩略图生成" ;;
         uhd)     echo "4K 30fps，检验大画面解码、胶片条缩略图耗时与内存峰值" ;;
+        portrait) echo "360×640 竖屏，检验窗口贴合和窄窗口控件" ;;
+        rotated)  echo "640×360 编码、90° 显示旋转，检验实际显示比例" ;;
     esac
 }
 
@@ -126,6 +130,15 @@ generate() {
                 -f lavfi -i "testsrc2=size=3840x2160:rate=30:duration=4" -an \
                 -c:v libx264 -preset ultrafast -crf 32 -g 30 -keyint_min 30 -sc_threshold 0 \
                 -pix_fmt yuv420p -movflags +faststart "$stage" || status=$? ;;
+        portrait)
+            ffmpeg -n -hide_banner -loglevel error \
+                -f lavfi -i "testsrc2=size=360x640:rate=30:duration=8" -an \
+                -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart "$stage" || status=$? ;;
+        rotated)
+            ffmpeg -n -hide_banner -loglevel error \
+                -display_rotation:v:0 90 -noautorotate \
+                -f lavfi -i "testsrc2=size=640x360:rate=30:duration=8" -an \
+                -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart "$stage" || status=$? ;;
     esac
     if (( status != 0 )) || [[ ! -s "$stage" ]]; then
         rm -f "$stage"
@@ -159,18 +172,20 @@ done
 # 用 ffprobe 复核实际产物，避免"生成了但参数不对"。
 echo
 echo "== 夹具摘要（ffprobe 实测）=="
-echo "列依次为：文件 / 编码 / 标签 / 分辨率 / 帧率 r/avg（不相等即为变帧率）/ 时长 / 体积"
+echo "列依次为：文件 / 编码 / 标签 / 编码分辨率 / 显示旋转 / 帧率 r/avg（不相等即为变帧率）/ 时长 / 体积"
 for name in "$@"; do
     target="$out_dir/$(fixture_file "$name")"
     [[ -f "$target" ]] || continue
     ffprobe -v error -select_streams v:0 \
         -show_entries stream=codec_name,codec_tag_string,width,height,r_frame_rate,avg_frame_rate \
+        -show_entries stream_side_data=rotation \
         -show_entries format=duration,size -of default=nw=1 "$target" |
         awk -v f="$(basename "$target")" -F= '
             $1=="codec_name"{c=$2} $1=="codec_tag_string"{t=$2} $1=="width"{w=$2}
             $1=="height"{h=$2} $1=="r_frame_rate"{r=$2} $1=="avg_frame_rate"{a=$2}
+            $1=="rotation"{rot=$2}
             $1=="duration"{d=$2} $1=="size"{s=$2}
-            END{printf "%-38s %-6s %-6s %-11s %-15s %6.1fs %7.1fM\n", f, c, t, w"x"h, r" / "a, d, s/1048576}'
+            END{printf "%-38s %-6s %-6s %-11s %6d° %-15s %6.1fs %7.1fM\n", f, c, t, w"x"h, rot, r" / "a, d, s/1048576}'
 done
 
 if [[ -n "$skipped" ]]; then

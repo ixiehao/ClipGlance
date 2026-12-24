@@ -45,6 +45,8 @@ final class PlayerTests: XCTestCase {
         await waitFor { session.isReady || session.state != .loading }
         XCTAssertEqual(session.state, .ready)
         guard session.isReady else { return }
+        await waitFor { session.presentationSize != nil }
+        XCTAssertEqual(session.presentationSize, session.player.currentItem?.presentationSize)
         XCTAssertGreaterThan(session.duration, 6)
         session.step(by: -1)
         await waitFor { !session.isSeeking }
@@ -93,6 +95,7 @@ final class PlayerTests: XCTestCase {
         session.close()
         XCTAssertEqual(session.state, .empty)
         XCTAssertNil(session.player.currentItem)
+        XCTAssertNil(session.presentationSize)
     }
 
     @MainActor

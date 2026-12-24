@@ -28,7 +28,7 @@ bash Scripts/check-compatibility.sh
 | 依赖 | 用途 | 缺失时 |
 | --- | --- | --- |
 | Xcode / Swift 工具链 | 编译与测试 | 无法构建 |
-| FFmpeg（`brew install ffmpeg`） | 生成夹具 | 只影响夹具生成，不影响已有夹具的测试 |
+| FFmpeg（`brew install ffmpeg`，需支持 `-display_rotation`） | 生成夹具 | 只影响夹具生成，不影响已有夹具的测试 |
 | bash | 两个脚本 | macOS 自带 3.2 即可，脚本未使用 bash 4 语法 |
 
 ## 二、夹具清单
@@ -40,6 +40,8 @@ bash Scripts/check-compatibility.sh
 | `longgop` | `h264-longgop-1280x720-30fps-20s.mp4` | H.264 / 1280×720 / 30fps / 20s / GOP 300、B 帧 | 非关键帧定位耗时、逐帧可用性 |
 | `hevc` | `hevc-1280x720-30fps-8s.mp4` | HEVC（`hvc1` 标签）/ 1280×720 / 30fps / 8s | 硬解与缩略图提取 |
 | `uhd` | `h264-uhd-3840x2160-30fps-4s.mp4` | H.264 / 3840×2160 / 30fps / 4s | 大画面的解码、缩略图耗时与内存 |
+| `portrait` | `h264-portrait-360x640-8s.mp4` | H.264 / 360×640 / 30fps / 8s | 竖屏画面及窄窗口贴合 |
+| `rotated` | `h264-rotation90-640x360-8s.mp4` | H.264 / 640×360 编码 / 90° 显示旋转 | 验证显示尺寸为 360×640，窗口按实际画面旋转 |
 
 生成规则中两个不能省的细节：
 
@@ -62,11 +64,13 @@ bash Scripts/make-fixtures.sh --list         # 看名称与用途
 | `testTimelineBoundsAndTimeParser` | 否 | 时间轴映射与时间码解析 |
 | `testHorizontalWheelMatchesTimelineDirectionAndPreservesVertical` | 否 | 滚轮方向与 Option 细调系数 |
 | `testFilmstripSamplingAndTimeEntry` | 否 | 胶片条取样时刻与时间输入解析 |
-| `testNativePlaybackSeekAndSwitch` | **是**（`primary`） | 唯一覆盖真实解码的用例：仅当 `NEXTFRAMEPLAYER_TEST_VIDEO` 指向该夹具时执行，否则跳过 |
+| `testNativePlaybackSeekAndSwitch` | **是**（`primary`） | 真实解码、定位、步进、切换与实际显示尺寸，需设置 `NEXTFRAMEPLAYER_TEST_VIDEO` |
 | `CatalogTests` 四项 | 否 | 各自在临时目录里自建合成 SQLite 库与假视频文件，不读真实素材库 |
 | `ViewStateTests` 两项 | 否 | 独立测试菜单的动态标题、侧栏和胶片状态、播放列表去重及按序导航 |
+| `VideoWindowLayoutTests` 四项 | 否 | 常见与极端宽高比、面板尺寸、屏幕边界和窗口拖动算法 |
+| `testNativeWindowMatchesPresentationWithPanelsAndVideoSwitches` | **是**（`primary`，建议同时生成 `portrait` 和 `rotated`） | 真实 AppKit 窗口与 AVPlayerLayer 显示矩形比较，验证贴合影片、面板开关、调整窗口、播放和换片 |
 
-因此：**不设环境变量跑 `swift test` 会得到 9 通过 1 跳过**，那不是失败，但也不能当作完整解码验收证据。对外引用测试数字时，务必说明是否带夹具。
+不设环境变量跑 `swift test` 会得到 13 通过、2 跳过。原生窗口用例需要 macOS 显示服务，并自动查找与 `primary` 同目录的两个竖屏夹具；也可分别用 `NEXTFRAMEPLAYER_TEST_PORTRAIT`、`NEXTFRAMEPLAYER_TEST_ROTATED` 指定文件。若两者都缺少，用例仅覆盖横屏。完整验收执行默认的七夹具生成命令后再运行测试。
 
 ## 四、兼容矩阵
 
@@ -95,19 +99,21 @@ bash Scripts/check-compatibility.sh --out report.md    # 指定报告路径
 
 如在受限开发沙盒内执行，AVFoundation 可能无法访问系统媒体解码服务。应在正常的本机终端复跑并保留实际结果。
 
-## 五、最近一次实测（2026-12-24 22:47:57 CST）
+## 五、最近一次实测（2026-12-24 23:08:40 CST）
 
-macOS 27.3 · arm64 · Swift 6.4.2，检查成功定位回调和实际像素缓冲区后，夹具 5 个，0 个未通过：
+macOS 27.3 · arm64 · Swift 6.4.2，检查成功定位回调和实际像素缓冲区后，夹具 7 个，0 个未通过：
 
 | 文件 | 编码 | 分辨率 | 帧率 | 帧间隔 | 变帧率 | 定位误差 | 定位耗时 | 逐帧 | 缩略图 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `h264-640x360-30fps-12s.mp4` | avc1 | 640×360 | 30.00 | 33–33 ms | 否 | 0.0 ms | 4.8 ms | 支持 | 39.8 ms |
-| `h264-longgop-1280x720-30fps-20s.mp4` | avc1 | 1280×720 | 30.00 | 33–33 ms | 否 | 0.0 ms | 15.6 ms | 支持 | 11.4 ms |
-| `h264-uhd-3840x2160-30fps-4s.mp4` | avc1 | 3840×2160 | 30.00 | 33–33 ms | 否 | 0.0 ms | 37.0 ms | 支持 | 26.5 ms |
-| `h264-vfr-640x360-8s.mp4` | avc1 | 640×360 | 29.88 | 33–67 ms | 是 | 0.0 ms | 20.0 ms | 支持 | 34.3 ms |
-| `hevc-1280x720-30fps-8s.mp4` | hvc1 | 1280×720 | 30.00 | 33–33 ms | 否 | 0.0 ms | 4.3 ms | 支持 | 9.4 ms |
+| `h264-640x360-30fps-12s.mp4` | avc1 | 640×360 | 30.00 | 33–33 ms | 否 | 0.0 ms | 5.7 ms | 支持 | 39.0 ms |
+| `h264-longgop-1280x720-30fps-20s.mp4` | avc1 | 1280×720 | 30.00 | 33–33 ms | 否 | 0.0 ms | 14.5 ms | 支持 | 9.4 ms |
+| `h264-portrait-360x640-8s.mp4` | avc1 | 360×640 | 30.00 | 33–33 ms | 否 | 0.0 ms | 11.9 ms | 支持 | 26.3 ms |
+| `h264-rotation90-640x360-8s.mp4` | avc1 | 360×640 | 30.00 | 33–33 ms | 否 | 0.0 ms | 14.2 ms | 支持 | 36.9 ms |
+| `h264-uhd-3840x2160-30fps-4s.mp4` | avc1 | 3840×2160 | 30.00 | 33–33 ms | 否 | 0.0 ms | 42.2 ms | 支持 | 32.3 ms |
+| `h264-vfr-640x360-8s.mp4` | avc1 | 640×360 | 29.88 | 33–67 ms | 是 | 0.0 ms | 18.7 ms | 支持 | 24.4 ms |
+| `hevc-1280x720-30fps-8s.mp4` | hvc1 | 1280×720 | 30.00 | 33–33 ms | 否 | 0.0 ms | 3.6 ms | 支持 | 9.0 ms |
 
-首轮协作验收中，带 `primary` 夹具的 `swift test` 结果为 **8 项执行 / 8 项通过 / 0 跳过**，其中 `testNativePlaybackSeekAndSwitch` 用时 0.376s。之后增加两项 App 菜单和播放列表状态测试，最新带夹具测试为 **10 项执行 / 10 项通过 / 0 跳过**。
+本轮带全部夹具的 `swift test` 结果为 **15 项执行 / 15 项通过 / 0 跳过**。原生窗口用例实测横屏视频画面为 1080×607.5pt，窗口视频区域为 1080×608pt；横屏手动缩至 920×518pt，展开侧栏、隐藏胶片条时画面保持贴合。竖屏及 90° 旋转视频画面均为 416.8125×741pt，窗口视频区域为 417×741pt。所有差异均在 1pt 内。
 
 这些数字来自 Apple Silicon 与合成素材，只说明"格式能被正确解码与定位"，不代表真实码率、慢盘、Intel 实机或长时间连续浏览的表现。
 
@@ -138,7 +144,7 @@ shasum -a 256 dist/arm64/NextFramePlayer.app/Contents/MacOS/NextFramePlayer
 
 | 项 | 状态 |
 | --- | --- |
-| HEVC / VFR / 4K / 长 GOP 解码与定位 | 已在 Apple Silicon 上实测，见上表 |
+| HEVC / VFR / 4K / 长 GOP / 竖屏 / 旋转视频解码与定位 | 已在 Apple Silicon 上实测，见上表 |
 | Intel 实机 | 未验，矩阵脚本可直接在 Intel 上复跑 |
 | 慢盘（网络卷、外置机械盘） | 未验，需真实介质 |
 | 10bit / HDR / 杜比视界 | 未覆盖，夹具目前均为 8bit SDR |
