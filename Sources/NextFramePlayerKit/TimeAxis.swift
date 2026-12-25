@@ -56,6 +56,30 @@ struct TimeAxis: Hashable {
         return start + span * Double(min(1, max(0, x / width)))
     }
 
+    /// Advance an overlapping window rather than jumping the playhead back to its center.
+    /// Gesture movement remains relative to the current time across each window change.
+    func followAnchor(for time: Double, duration: Double, dragging: Bool) -> Double? {
+        guard time.isFinite, duration.isFinite, span > 0, duration > span else { return nil }
+        let stride = span * (dragging ? 0.25 : 0.5)
+        let center = start + span / 2
+        if start > 0, time <= start {
+            let steps = floor((start - max(0, time)) / stride) + 1
+            return max(span / 2, center - steps * stride)
+        }
+        if end < duration, time >= end {
+            let steps = floor((min(duration, time) - end) / stride) + 1
+            return min(duration - span / 2, center + steps * stride)
+        }
+        return nil
+    }
+
+    /// Apply a pointer delta to the playhead in the current time scale. It may
+    /// advance beyond the visible window; the caller bounds it to the whole media.
+    func dragTime(from time: Double, delta: CGFloat, width: CGFloat, fine: Bool) -> Double {
+        guard time.isFinite, delta.isFinite, width.isFinite, width > 0 else { return time }
+        return time + Double(delta / width) * span * (fine ? 0.2 : 1)
+    }
+
     func sampleTimes(count: Int) -> [Double] {
         guard span > 0, count > 0 else { return [] }
         return (0..<count).map { start + (Double($0) + 0.5) * span / Double(count) }

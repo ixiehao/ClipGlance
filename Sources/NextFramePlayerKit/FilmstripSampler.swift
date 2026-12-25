@@ -27,11 +27,15 @@ final class FilmstripSampler: ObservableObject {
     private var order: [SampleKey] = []
     private var bytes = 0
     private let budget: Int
+    private let maximumConcurrentDecoders: Int
     private var mediaID: UUID?
     private var requestID = UUID()
-    private var generator: AVAssetImageGenerator?
+    private var generators: [AVAssetImageGenerator] = []
 
-    init(budget: Int = 24 * 1024 * 1024) { self.budget = budget }
+    init(budget: Int = 24 * 1024 * 1024, maximumConcurrentDecoders: Int = 2) {
+        self.budget = budget
+        self.maximumConcurrentDecoders = min(2, max(1, maximumConcurrentDecoders))
+    }
 
     static func times(duration: Double, count: Int) -> [Double] {
         TimeAxis(duration: duration).sampleTimes(count: count)
@@ -40,8 +44,7 @@ final class FilmstripSampler: ObservableObject {
     func reset(for nextMedia: UUID) {
         guard mediaID != nextMedia else { return }
         requestID = UUID()
-        generator?.cancelAllCGImageGeneration()
-        generator = nil
+        cancelDecoders()
         mediaID = nextMedia
         cache = [:]
         order = []
@@ -73,17 +76,10 @@ final class FilmstripSampler: ObservableObject {
         reset(for: mediaID)
         let request = UUID()
         requestID = request
-        generator?.cancelAllCGImageGeneration()
-        generator = nil
+        cancelDecoders()
         let times = axis.sampleTimes(count: count)
         guard let asset, !times.isEmpty else { return }
-        let generator = AVAssetImageGenerator(asset: asset)
-        self.generator = generator
-        generator.appliesPreferredTrackTransform = true
-        generator.maximumSize = CGSize(width: 224, height: 144)
         let tolerance = min(0.15, axis.span / Double(count * 4))
-        generator.requestedTimeToleranceBefore = CMTime(seconds: tolerance, preferredTimescale: 60_000)
-        generator.requestedTimeToleranceAfter = generator.requestedTimeToleranceBefore
         let halfCell = axis.span / Double(count) / 2
         // Keep displayed fallback entries recent while fetching the new layout.
         for time in times {
@@ -91,21 +87,54 @@ final class FilmstripSampler: ObservableObject {
                 touch(SampleKey(mediaID: mediaID, time: sample.requestedTime))
             }
         }
-        defer { if requestID == request { self.generator = nil } }
-        await withTaskCancellationHandler {
-            for time in times.sorted(by: { abs($0 - priority) < abs($1 - priority) }) {
-                guard !Task.isCancelled, requestID == request else { return }
-                let key = SampleKey(mediaID: mediaID, time: time)
-                if let existing = cache[key], existing.tolerance <= tolerance + 0.0001 {
-                    touch(key)
-                    continue
-                }
-                guard let result = try? await generator.image(at: CMTime(seconds: time, preferredTimescale: 60_000)),
-                      !Task.isCancelled, requestID == request, result.actualTime.seconds.isFinite else { continue }
-                store(FilmstripSample(mediaID: mediaID, image: result.image, requestedTime: time,
-                                       actualTime: result.actualTime.seconds, tolerance: tolerance, coverage: halfCell), for: key)
+        let missing = times.sorted(by: { abs($0 - priority) < abs($1 - priority) }).filter { time in
+            let key = SampleKey(mediaID: mediaID, time: time)
+            if let existing = cache[key], existing.tolerance <= tolerance + 0.0001 {
+                touch(key)
+                return false
             }
-        } onCancel: { generator.cancelAllCGImageGeneration() }
+            return true
+        }
+        // A warm layout needs no decoder. Cold requests use at most two independent
+        // generators, one outstanding frame per generator.
+        let workerCount = min(maximumConcurrentDecoders, missing.count)
+        guard workerCount > 0 else { return }
+        let workers = (0..<workerCount).map { _ in
+            let generator = AVAssetImageGenerator(asset: asset)
+            generator.appliesPreferredTrackTransform = true
+            generator.maximumSize = CGSize(width: 224, height: 144)
+            generator.requestedTimeToleranceBefore = CMTime(seconds: tolerance, preferredTimescale: 60_000)
+            generator.requestedTimeToleranceAfter = generator.requestedTimeToleranceBefore
+            return generator
+        }
+        generators = workers
+        defer { if requestID == request { generators = [] } }
+        await withTaskCancellationHandler {
+            await withTaskGroup(of: Void.self) { group in
+                for (index, generator) in workers.enumerated() {
+                    // Start with the frames nearest the playhead, then publish each
+                    // result incrementally without waiting for the other decoder.
+                    group.addTask { @MainActor in
+                        for slot in stride(from: index, to: missing.count, by: workerCount) {
+                            guard !Task.isCancelled, self.requestID == request else { return }
+                            let time = missing[slot]
+                            let key = SampleKey(mediaID: mediaID, time: time)
+                            guard let result = try? await generator.image(at: CMTime(seconds: time, preferredTimescale: 60_000)),
+                                  !Task.isCancelled, self.requestID == request, result.actualTime.seconds.isFinite else { continue }
+                            self.store(FilmstripSample(mediaID: mediaID, image: result.image, requestedTime: time,
+                                                        actualTime: result.actualTime.seconds, tolerance: tolerance, coverage: halfCell), for: key)
+                        }
+                    }
+                }
+            }
+        } onCancel: {
+            for generator in workers { generator.cancelAllCGImageGeneration() }
+        }
+    }
+
+    private func cancelDecoders() {
+        for generator in generators { generator.cancelAllCGImageGeneration() }
+        generators = []
     }
 
     private func touch(_ key: SampleKey) {

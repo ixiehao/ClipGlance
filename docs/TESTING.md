@@ -71,10 +71,11 @@ bash Scripts/make-fixtures.sh --list         # 看名称与用途
 | `CatalogTests` 四项 | 否 | 各自在临时目录里自建合成 SQLite 库与假视频文件，不读真实素材库 |
 | `ViewStateTests` 七项 | 否 | 菜单动态标题与状态、侧栏切换和回退、播放列表去重及按序导航、时间轴标记显示偏好持久化及连接生命周期、胶片范围菜单 |
 | `VideoWindowLayoutTests` 四项 | 否 | 常见与极端宽高比、面板尺寸、屏幕边界和窗口拖动算法 |
-| `testNativeWindowMatchesPresentationWithPanelsAndVideoSwitches` | **是**（`primary`，建议同时生成 `portrait` 和 `rotated`） | 真实 AppKit 窗口与 AVPlayerLayer 显示矩形比较，验证贴合影片、面板开关、局部范围、调整窗口、播放和换片 |
-| `FilmstripTests` 六项 | 五项需要合成夹具，时间轴映射测试无需夹具 | 缓存重排与换片隔离、实际缩略图点击、悬停独立取帧、真实 VFR PTS、120s 短场景局部寻帧及长 GOP/4K 缓存实测 |
+| `testNativeWindowMatchesPresentationWithPanelsAndVideoSwitches` | **是**（`primary`，建议同时生成 `portrait` 和 `rotated`） | 真实 AppKit 窗口与 AVPlayerLayer 显示矩形比较，验证贴合影片、面板开关、局部范围、调整窗口、播放沉浸隐藏上下栏时尺寸稳定、暂停恢复和换片 |
+| `FilmstripTests` 七项 | 六项需要合成夹具，时间轴映射测试无需夹具 | 缓存重排与换片隔离、旧范围解码取消、实际缩略图点击、播放中悬停独立取帧、真实 VFR PTS、120s 短场景局部寻帧及长 GOP/4K 缓存实测 |
+| `TimelineInteractionTests` 六项 | 一项需要合成夹具 | 双向自然滚动、按范围调整灵敏度、Option 微调、主轴锁定、限制惯性、触边共享时间轴与真实 seek |
 
-不设环境变量跑 `swift test` 会得到 19 通过、7 跳过。原生窗口用例需要 macOS 显示服务，并自动查找与 `primary` 同目录的两个竖屏夹具；也可分别用 `NEXTFRAMEPLAYER_TEST_PORTRAIT`、`NEXTFRAMEPLAYER_TEST_ROTATED` 指定文件。若两者都缺少，用例仅覆盖横屏。完整验收执行默认的七种兼容夹具与独立 `flash` 夹具生成命令后，设置两个视频环境变量运行测试。
+不设环境变量跑 `swift test` 会跳过原生媒体集成用例。原生窗口用例需要 macOS 显示服务，并自动查找与 `primary` 同目录的两个竖屏夹具；也可分别用 `NEXTFRAMEPLAYER_TEST_PORTRAIT`、`NEXTFRAMEPLAYER_TEST_ROTATED` 指定文件。若两者都缺少，用例仅覆盖横屏。完整验收执行默认的七种兼容夹具与独立 `flash` 夹具生成命令后，设置两个视频环境变量运行测试。
 
 ## 四、兼容矩阵
 
@@ -103,7 +104,7 @@ bash Scripts/check-compatibility.sh --out report.md    # 指定报告路径
 
 如在受限开发沙盒内执行，AVFoundation 可能无法访问系统媒体解码服务。应在正常的本机终端复跑并保留实际结果。
 
-## 五、最近一次实测（2026-12-25 08:50–08:55 CST）
+## 五、Build 9 实测基线（2026-12-25 08:50–08:55 CST）
 
 macOS 27.3 · arm64 · Swift 6.4.2，检查成功定位回调和实际像素缓冲区后，夹具 7 个，0 个未通过：
 
@@ -138,6 +139,14 @@ macOS 27.3 · arm64 · Swift 6.4.2，检查成功定位回调和实际像素缓�
 下一轮性能验收目标为首张 ≤300ms、1080p 完整 16 张 ≤1.2s、4K 完整 16 张 ≤1.8s，同时保证播放和悬停的响应。此处 Release 冷抽帧多次超过目标；需要评估有上限的并发生成，完整画面确认精度和局部采样密度继续保留。
 
 这些数字来自 Apple Silicon 与合成素材，只说明"格式能被正确解码与定位"，不代表真实码率、慢盘、Intel 实机或长时间连续浏览的表现。
+
+### Build 10 并发取帧对照
+
+在同一次 Release XCTest 进程中交错执行单、双生成器，各素材每组运行三次并使用新胶片缓存。长 GOP 16 张中位数 673.0→528.8ms，4K 1019.5→571.7ms，全部 12 轮完成。两种设置的实际采样时间偏差上界分别保持 29.2ms 和 25.0ms；缓存复用 0.0–0.1ms。系统媒体缓存未强制清空。点击黄色场景仍确认在 42.3s，独立悬停和换片通过回归。
+
+Build 10 集成 Debug 测试带齐夹具 **33/33 通过、0 跳过**，兼容矩阵 7/7 通过、定位误差均 0.0ms。原生窗口测试在 920×518pt 视频区域验证播放沉浸、3s 隐藏标题和控制栏、外框不变以及暂停恢复。
+
+窗口与全屏 GUI 需检查连续播放闲置约 3s 后视频区域完整可见，活动恢复上下栏且外框稳定，暂停恢复停靠布局，控件、菜单、输入框、侧栏操作期间保持控制栏可用。体感评估应记录真实设备自然滚动开关、惯性、斜向手势、鼠标单格、Option 及 10/30 秒档位差异。
 
 ### 构建可复现性
 

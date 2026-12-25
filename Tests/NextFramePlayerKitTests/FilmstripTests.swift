@@ -58,6 +58,25 @@ final class FilmstripTests: XCTestCase {
     }
 
     @MainActor
+    func testNativeSupersededFilmstripRangeStopsOldDecoders() async throws {
+        let asset = AVURLAsset(url: try primaryFixture())
+        let duration = try await asset.load(.duration).seconds
+        let mediaID = UUID()
+        let sampler = FilmstripSampler()
+        let firstAxis = TimeAxis(duration: duration, window: duration / 2, center: 0)
+        let nextAxis = TimeAxis(duration: duration, window: duration / 2, center: duration)
+        let old = Task { await sampler.load(asset: asset, mediaID: mediaID, axis: firstAxis, count: 16, priority: 0) }
+        await waitFor { !sampler.cache.isEmpty }
+        let previousKeys = Set(sampler.cache.keys)
+        let nextKeys = Set(nextAxis.sampleTimes(count: 16).map { SampleKey(mediaID: mediaID, time: $0) })
+        await sampler.load(asset: asset, mediaID: mediaID, axis: nextAxis, count: 16, priority: duration)
+        await old.value
+        XCTAssertEqual(Set(sampler.cache.keys), previousKeys.union(nextKeys),
+                       "An obsolete decoder must not publish additional frames after the range changes")
+        XCTAssertEqual(sampler.displayedSamples(mediaID: mediaID, axis: nextAxis, count: 16).compactMap { $0 }.count, 16)
+    }
+
+    @MainActor
     func testNativeHoverPreviewDoesNotSeekPlayback() async throws {
         let session = PlaybackSession()
         defer { session.close() }
@@ -67,6 +86,9 @@ final class FilmstripTests: XCTestCase {
         await waitFor { !session.isSeeking }
         let originalCommit = session.lastCommit
         session.togglePlayback()
+        let filmstrip = FilmstripSampler()
+        let axis = TimeAxis(duration: session.duration)
+        let job = Task { await filmstrip.load(asset: session.asset, mediaID: session.mediaID, axis: axis, count: 16, priority: 1) }
         let hover = HoverFrameSampler()
         defer { hover.clear() }
         hover.request(asset: session.asset, mediaID: session.mediaID, time: 9)
@@ -77,6 +99,10 @@ final class FilmstripTests: XCTestCase {
         XCTAssertEqual(session.lastCommit, originalCommit)
         XCTAssertGreaterThan(session.position, 1)
         XCTAssertLessThan(session.position, 8, "Hover must not move the playing item to the preview frame")
+        await job.value
+        XCTAssertEqual(filmstrip.cache.count, 16)
+        XCTAssertTrue(session.isPlaying)
+        XCTAssertEqual(session.lastCommit, originalCommit)
         hover.clear()
         XCTAssertNil(hover.sample)
     }

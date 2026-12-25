@@ -83,7 +83,9 @@ final class PlayerTests: XCTestCase {
         XCTAssertTrue(session.isPlaying, "Rapid relative seeks must retain the original playback state")
         session.scrubByWheel(1, surface: .filmstripWheel)
         XCTAssertFalse(session.isPlaying)
+        XCTAssertTrue(session.hasPlaybackIntent, "Keep the playback layout during a gesture that will resume")
         session.finishScrub(.filmstripWheel)
+        XCTAssertTrue(session.hasPlaybackIntent, "Keep the playback layout through the final precise seek")
         await waitFor { !session.isSeeking }
         XCTAssertTrue(session.isPlaying)
 

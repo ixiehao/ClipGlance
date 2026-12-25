@@ -171,9 +171,11 @@ struct PlaybackKeyboard: NSViewRepresentable {
             super.viewDidMoveToWindow()
             stop()
             guard window != nil else { return }
-            monitor = NSEvent.addLocalMonitorForEvents(matching: .keyDown) { [weak self] event in
-                guard let self, self.enabled, let window = self.window, window.isKeyWindow, event.window === window,
-                      let session = self.session, session.isReady,
+            monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .mouseMoved, .leftMouseDown, .rightMouseDown, .otherMouseDown, .leftMouseDragged, .scrollWheel]) { [weak self] event in
+                guard let self, let window = self.window, event.window === window,
+                      let session = self.session, session.isReady else { return event }
+                self.onActivity()
+                guard event.type == .keyDown, self.enabled, window.isKeyWindow,
                       !(window.firstResponder is NSTextView),
                       !(window.firstResponder is NSControl),
                       event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return event }
@@ -185,7 +187,6 @@ struct PlaybackKeyboard: NSViewRepresentable {
                     session.step(by: event.keyCode == 123 ? -count : count)
                 default: return event
                 }
-                self.onActivity()
                 return nil
             }
         }

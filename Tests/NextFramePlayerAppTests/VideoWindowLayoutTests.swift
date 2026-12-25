@@ -29,7 +29,7 @@ final class VideoWindowLayoutTests: XCTestCase {
                    let layer = nativeLayer(in: window.contentView),
                    layer.videoRect.width > 0, layer.videoRect.height > 0,
                    let content = window.contentView?.bounds.size,
-                   abs(content.width - layer.bounds.width - (model.showSidebar ? RootView.sidebarWidth : 0)) <= 2,
+                   abs(content.width - layer.bounds.width - (model.showSidebar && !model.session.hasPlaybackIntent ? RootView.sidebarWidth : 0)) <= 2,
                    deckCondition(content.height - layer.bounds.height),
                    abs(layer.videoRect.width - layer.bounds.width) <= 2,
                    abs(layer.videoRect.height - layer.bounds.height) <= 2 {
@@ -64,7 +64,20 @@ final class VideoWindowLayoutTests: XCTestCase {
         let resized = try await checkFit("window resized", expectedAspect: 16.0 / 9)
         XCTAssertEqual(resized.width, restored.width - 160, accuracy: 2)
         model.session.togglePlayback()
-        _ = try await checkFit("playing", expectedAspect: 16.0 / 9)
+        let playing = try await checkFit("playing with overlay", expectedAspect: 16.0 / 9) { abs($0) <= 2 }
+        XCTAssertEqual(playing.width, resized.width, accuracy: 2)
+        XCTAssertTrue(window.styleMask.contains(.fullSizeContentView))
+        let playbackFrame = window.frame
+        // The overlay hides without resizing the video during playback.
+        try await Task.sleep(for: .seconds(3.4))
+        _ = try await checkFit("playing after idle", expectedAspect: 16.0 / 9) { abs($0) <= 2 }
+        XCTAssertEqual(window.frame, playbackFrame)
+        XCTAssertEqual(window.titleVisibility, .hidden)
+        XCTAssertTrue(window.standardWindowButton(.closeButton)?.isHidden == true)
+        model.session.togglePlayback()
+        _ = try await checkFit("paused", expectedAspect: 16.0 / 9) { abs($0 - fullDeck) <= 2 }
+        XCTAssertFalse(window.styleMask.contains(.fullSizeContentView))
+        XCTAssertEqual(window.titleVisibility, .visible)
 
         let fixtureDirectory = URL(fileURLWithPath: primary).deletingLastPathComponent()
         for (key, name) in [("NEXTFRAMEPLAYER_TEST_PORTRAIT", "h264-portrait-360x640-8s.mp4"),

@@ -21,6 +21,9 @@ public struct PlayerView: View {
     private let playlistVisible: Bool
     private let keyboardEnabled: Bool
     private let fullscreen: Bool
+    private let immersivePlayback: Bool
+    private let holdChromeVisible: Bool
+    private let onChromeVisibilityChange: ((Bool) -> Void)?
     private let onWindowedControlHeightChange: ((CGFloat) -> Void)?
     @StateObject private var filmstripSampler = FilmstripSampler()
     @State private var localFilmstrip = true
@@ -29,9 +32,9 @@ public struct PlayerView: View {
     @State private var showTimeEntry = false
     @State private var showVolume = false
     @State private var entry = ""
-    @State private var copied = false
     @State private var controlsVisible = true
     @State private var controlsHovered = false
+    @State private var menuTracking = false
     @State private var hideTask: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
@@ -44,7 +47,9 @@ public struct PlayerView: View {
                 previousEnabled: Bool = true,
                 nextEnabled: Bool = true, onTogglePlaylist: (() -> Void)? = nil,
                 playlistVisible: Bool = false, keyboardEnabled: Bool = true,
-                fullscreen: Bool = false, onWindowedControlHeightChange: ((CGFloat) -> Void)? = nil,
+                fullscreen: Bool = false, immersivePlayback: Bool = false, holdChromeVisible: Bool = false,
+                onChromeVisibilityChange: ((Bool) -> Void)? = nil,
+                onWindowedControlHeightChange: ((CGFloat) -> Void)? = nil,
                 onActivate: @escaping () -> Void = {}) {
         self.session = session
         self.markers = markers
@@ -60,6 +65,9 @@ public struct PlayerView: View {
         self.playlistVisible = playlistVisible
         self.keyboardEnabled = keyboardEnabled
         self.fullscreen = fullscreen
+        self.immersivePlayback = immersivePlayback
+        self.holdChromeVisible = holdChromeVisible
+        self.onChromeVisibilityChange = onChromeVisibilityChange
         self.onWindowedControlHeightChange = onWindowedControlHeightChange
         self.onActivate = onActivate
     }
@@ -70,25 +78,21 @@ public struct PlayerView: View {
         TimeAxis(duration: session.duration, window: filmstripVisibility.wrappedValue ? filmstripRange.wrappedValue.duration : nil,
                  center: timelineAnchor)
     }
+    private var overlaysControls: Bool { fullscreen || (immersivePlayback && session.hasPlaybackIntent) }
     private var showControls: Bool {
-        !fullscreen || controlsVisible || !session.isPlaying || session.isSeeking || session.activeScrub != nil || voiceOverEnabled
+        !overlaysControls || controlsVisible || !session.isPlaying || session.isSeeking || session.activeScrub != nil || holdChromeVisible || voiceOverEnabled
     }
 
     public var body: some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
                 monitor
-                if !fullscreen, session.url != nil {
-                    controlDeck.background {
-                        if let onWindowedControlHeightChange {
-                            ControlDeckMeasurement(onChange: onWindowedControlHeightChange)
-                                .allowsHitTesting(false)
-                        }
-                    }
+                if !overlaysControls, session.url != nil {
+                    measuredControlDeck
                 }
             }
-            if fullscreen, session.url != nil, showControls {
-                controlDeck
+            if overlaysControls, session.url != nil, showControls {
+                measuredControlDeck
                     .background(PlayerPalette.chrome.opacity(0.98))
                     .transition(.opacity)
             }
@@ -99,14 +103,37 @@ public struct PlayerView: View {
         .overlay { PlaybackKeyboard(session: session, enabled: keyboardEnabled, onActivity: revealControls).allowsHitTesting(false).accessibilityHidden(true) }
         .onChange(of: fullscreen) { _ in revealControls() }
         .onChange(of: session.isPlaying) { _ in revealControls() }
-        .onChange(of: session.activeScrub) { _ in revealControls() }
+        .onChange(of: session.isSeeking) { _ in revealControls() }
+        .onChange(of: session.activeScrub) { active in
+            if active == nil { followTimelinePosition(session.position) }
+            revealControls()
+        }
+        .onChange(of: showControls) { onChromeVisibilityChange?($0) }
+        .onChange(of: overlaysControls) { _ in
+            controlsHovered = false
+            revealControls()
+        }
+        .onChange(of: voiceOverEnabled) { _ in revealControls() }
+        .onChange(of: holdChromeVisible) { _ in revealControls() }
+        .onReceive(NotificationCenter.default.publisher(for: NSMenu.didBeginTrackingNotification)) { _ in
+            menuTracking = true
+            revealControls()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSMenu.didEndTrackingNotification)) { _ in
+            menuTracking = false
+            revealControls()
+        }
         .onChange(of: session.mediaID) { media in
             filmstripSampler.reset(for: media)
             timelineAnchor = session.position
             revealControls()
             showTimeEntry = false
         }
-        .onAppear { timelineAnchor = session.position }
+        .onAppear {
+            timelineAnchor = session.position
+            onChromeVisibilityChange?(showControls)
+            revealControls()
+        }
         .onChange(of: filmstripRange.wrappedValue) { _ in timelineAnchor = session.position; revealControls() }
         .onChange(of: filmstripVisibility.wrappedValue) { _ in timelineAnchor = session.position }
         .onChange(of: session.position) { position in followTimelinePosition(position) }
@@ -178,14 +205,24 @@ public struct PlayerView: View {
             case .second: session.togglePlayback()
             }
         })
-        .playbackWheelSeek(isEnabled: session.isReady,
+        .timelineWheelSeek(isEnabled: session.isReady, session: session, axis: timelineAxis,
+                           acceptsNewGesture: !holdChromeVisible && !controlsHovered,
                            onMove: { onActivate(); revealControls(); session.scrubByWheel($0, surface: .videoWheel) },
                            onEnd: { session.finishScrub(.videoWheel); revealControls() })
         .onContinuousHover { phase in
             if case .active = phase { revealControls() }
         }
         .id(session.mediaID)
-        .help(PlayerText.string("Scroll to browse, Option to fine-tune"))
+        .accessibilityHint(PlayerText.string("Scroll to browse, Option to fine-tune"))
+    }
+
+    private var measuredControlDeck: some View {
+        controlDeck.background {
+            if let onWindowedControlHeightChange, !fullscreen {
+                ControlDeckMeasurement(onChange: onWindowedControlHeightChange)
+                    .allowsHitTesting(false)
+            }
+        }
     }
 
     private var controlDeck: some View {
@@ -194,14 +231,14 @@ public struct PlayerView: View {
                 filmstripRangeRow
             }
             if !markers.isEmpty, session.isReady {
-                MarkerLane(markers: markers, axis: timelineAxis) { onActivate(); session.seek(to: $0) }
+                MarkerLane(markers: markers, axis: timelineAxis) { onActivate(); revealControls(); session.seek(to: $0) }
             }
             if filmstripVisibility.wrappedValue, session.isReady {
-                FilmstripView(session: session, sampler: filmstripSampler, axis: timelineAxis, onActivate: onActivate)
+                FilmstripView(session: session, sampler: filmstripSampler, axis: timelineAxis, onActivate: { onActivate(); revealControls() })
                     .id(session.mediaID)
                     .zIndex(1)
             }
-            ProgressTimeline(session: session, axis: timelineAxis, onActivate: onActivate).id(session.mediaID)
+            ProgressTimeline(session: session, axis: timelineAxis, onActivate: { onActivate(); revealControls() }).id(session.mediaID)
             controlRow
         }
         .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 9)
@@ -252,87 +289,47 @@ public struct PlayerView: View {
     private func followTimelinePosition(_ position: Double) {
         let axis = timelineAxis
         guard filmstripVisibility.wrappedValue, filmstripRange.wrappedValue != .whole, axis.span > 0 else { return }
-        // Hold the local window still until the playhead or an ongoing drag reaches an edge.
-        if (axis.start > 0 && position <= axis.start) || (axis.end < session.duration && position >= axis.end) {
-            timelineAnchor = position
+        if let anchor = axis.followAnchor(for: position, duration: session.duration, dragging: session.activeScrub != nil) {
+            timelineAnchor = anchor
         }
     }
 
     private var controlRow: some View {
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 10) {
-                timeDisplay(showCopy: true).frame(maxWidth: .infinity, alignment: .leading)
-                transport(full: true)
+                timeDisplay.frame(maxWidth: .infinity, alignment: .leading)
+                transport
                 settings(full: true).frame(maxWidth: .infinity, alignment: .trailing)
             }
             HStack(spacing: 8) {
-                timeDisplay(showCopy: false).frame(maxWidth: .infinity, alignment: .leading)
-                transport(full: false)
+                timeDisplay.frame(maxWidth: .infinity, alignment: .leading)
+                transport
                 settings(full: false).frame(maxWidth: .infinity, alignment: .trailing)
             }
             VStack(spacing: 3) {
-                transport(full: true)
+                transport
                 HStack(spacing: 5) {
-                    timeDisplay(showCopy: false)
+                    timeDisplay
                     Spacer(minLength: 4)
                     settings(full: false)
                 }
             }
             VStack(spacing: 3) {
-                transport(full: false)
-                timeDisplay(showCopy: false)
+                transport
+                timeDisplay
                 settings(full: false)
             }
         }
         .frame(minHeight: 40)
     }
 
-    private func transport(full: Bool) -> some View {
-        HStack(spacing: full ? 4 : 2) {
-            if full, let onPrevious {
-                PlayerControl(icon: "player-skip-back", title: "Previous video") { onActivate(); onPrevious() }
-                    .disabled(!previousEnabled)
-            }
-            if full {
-                PlayerControl(icon: "chevron-left", title: "Previous frame") { onActivate(); session.step(by: -1) }
-                    .disabled(!session.canStep)
-            }
-            skipButton(-5)
-            PlayerControl(icon: session.isPlaying ? "player-pause" : "player-play", title: session.isPlaying ? "Pause" : "Play", prominent: true) {
-                onActivate(); session.togglePlayback()
-            }
-            .accessibilityIdentifier("player-play")
-            .disabled(!session.isReady || session.isSeeking || session.activeScrub != nil)
-            skipButton(5)
-            if full {
-                PlayerControl(icon: "chevron-right", title: "Next frame") { onActivate(); session.step(by: 1) }
-                    .disabled(!session.canStep)
-            }
-            if full, let onNext {
-                PlayerControl(icon: "player-skip-forward", title: "Next video") { onActivate(); onNext() }
-                    .disabled(!nextEnabled)
-            }
+    private var transport: some View {
+        PlayerControl(icon: session.isPlaying ? "player-pause" : "player-play", title: session.isPlaying ? "Pause" : "Play", prominent: true) {
+            onActivate(); revealControls(); session.togglePlayback()
         }
+        .accessibilityIdentifier("player-play")
+        .disabled(!session.isReady || session.isSeeking || session.activeScrub != nil)
         .fixedSize()
-    }
-
-    private func skipButton(_ seconds: Double) -> some View {
-        Button { skip(seconds) } label: {
-            Text(seconds < 0 ? "−5" : "+5")
-                .font(.system(size: 12, weight: .medium, design: .monospaced))
-                .foregroundStyle(PlayerPalette.primary)
-                .frame(width: 28, height: 32)
-                .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-        .disabled(!session.isReady)
-        .help(PlayerText.string(seconds < 0 ? "Back 5 seconds" : "Forward 5 seconds"))
-        .accessibilityLabel(PlayerText.string(seconds < 0 ? "Back 5 seconds" : "Forward 5 seconds"))
-    }
-
-    private func skip(_ seconds: Double) {
-        onActivate()
-        session.skip(by: seconds)
     }
 
     private func settings(full: Bool) -> some View {
@@ -344,6 +341,7 @@ public struct PlayerView: View {
                 PlayerControl(icon: "movie", title: filmstripVisibility.wrappedValue ? "Hide filmstrip" : "Show filmstrip", selected: filmstripVisibility.wrappedValue) {
                     filmstripVisibility.wrappedValue.toggle()
                 }
+                if !immersivePlayback { moreMenu }
             } else {
                 PlayerControl(icon: volumeIcon, title: "Volume") { showVolume.toggle() }
                     .popover(isPresented: $showVolume) {
@@ -374,21 +372,25 @@ public struct PlayerView: View {
 
     private var moreMenu: some View {
         Menu {
-            Button(PlayerText.string("Previous frame")) { session.step(by: -1) }.disabled(!session.canStep)
-            Button(PlayerText.string("Next frame")) { session.step(by: 1) }.disabled(!session.canStep)
-            if let onPrevious { Button(PlayerText.string("Previous video"), action: onPrevious).disabled(!previousEnabled) }
-            if let onNext { Button(PlayerText.string("Next video"), action: onNext).disabled(!nextEnabled) }
-            Divider()
             Picker(PlayerText.string("Playback speed"), selection: Binding(get: { session.rate }, set: { session.setRate($0) })) { speeds }
-            Button(PlayerText.string("Copy confirmed time"), action: copyTime).disabled(!canCopyTime)
             Toggle(PlayerText.string("Show filmstrip"), isOn: filmstripVisibility)
+            if !immersivePlayback {
+                Divider()
+                Button(PlayerText.string("Back 5 seconds")) { session.skip(by: -5) }.disabled(!session.isReady)
+                Button(PlayerText.string("Forward 5 seconds")) { session.skip(by: 5) }.disabled(!session.isReady)
+                Button(PlayerText.string("Previous frame")) { session.step(by: -1) }.disabled(!session.canStep)
+                Button(PlayerText.string("Next frame")) { session.step(by: 1) }.disabled(!session.canStep)
+                if let onPrevious { Button(PlayerText.string("Previous video"), action: onPrevious).disabled(!previousEnabled) }
+                if let onNext { Button(PlayerText.string("Next video"), action: onNext).disabled(!nextEnabled) }
+                Button(PlayerText.string("Copy confirmed time"), action: copyTime).disabled(!canCopyTime)
+            }
         } label: { PlayerIcon("dots", size: 19).frame(width: 30, height: 32) }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel(PlayerText.string("More playback controls"))
         .help(PlayerText.string("More playback controls"))
     }
 
-    private func timeDisplay(showCopy: Bool) -> some View {
+    private var timeDisplay: some View {
         HStack(spacing: 5) {
             Button {
                 entry = PlayerTime.code(session.position)
@@ -412,10 +414,6 @@ public struct PlayerView: View {
             }
             Text("/ \(PlayerTime.code(session.duration).dropLast(4))")
                 .font(.system(size: 11, design: .monospaced)).foregroundStyle(PlayerPalette.secondary).lineLimit(1)
-            if showCopy {
-                PlayerControl(icon: copied ? "check" : "copy", title: copied ? "Copied" : "Copy confirmed time") { copyTime() }
-                    .disabled(!canCopyTime)
-            }
         }
         .fixedSize(horizontal: true, vertical: false)
     }
@@ -460,24 +458,18 @@ public struct PlayerView: View {
         guard canCopyTime else { return }
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(PlayerTime.code(session.confirmedTime), forType: .string)
-        copied = true
-        Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 900_000_000)
-            copied = false
-        }
     }
 
     private func revealControls() {
-        guard fullscreen else { return }
         controlsVisible = true
         hideTask?.cancel()
         hideTask = nil
-        guard session.isPlaying, !controlsHovered, session.activeScrub == nil, !session.isSeeking,
-              !showTimeEntry, !showVolume, !voiceOverEnabled else { return }
+        guard overlaysControls, session.isPlaying, !controlsHovered, session.activeScrub == nil, !session.isSeeking,
+              !showTimeEntry, !showVolume, !menuTracking, !holdChromeVisible, !voiceOverEnabled else { return }
         hideTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 2_500_000_000)
-            guard !Task.isCancelled, fullscreen, session.isPlaying, !controlsHovered,
-                  session.activeScrub == nil, !session.isSeeking, !showTimeEntry, !showVolume else { return }
+            try? await Task.sleep(nanoseconds: 3_000_000_000)
+            guard !Task.isCancelled, overlaysControls, session.isPlaying, !controlsHovered,
+                  session.activeScrub == nil, !session.isSeeking, !showTimeEntry, !showVolume, !menuTracking, !holdChromeVisible, !voiceOverEnabled else { return }
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { controlsVisible = false }
         }
     }
@@ -550,14 +542,13 @@ private struct ProgressTimeline: View {
             .gesture(DragGesture(minimumDistance: 0).updating($tracking) { _, tracking, _ in tracking = true }.onChanged { value in
                 guard session.isReady else { return }
                 onActivate()
-                let x = value.location.x
+                let translation = value.translation.width
                 let fine = NSEvent.modifierFlags.contains(.option)
                 let next = lastX.map { previous in
-                    let scale = fine ? 0.2 : 1.0
-                    return session.position + Double(x - previous) / Double(width) * axis.span * scale
-                } ?? (fine ? session.position + Double(value.translation.width) / Double(width) * axis.span * 0.2
-                           : axis.time(at: x, width: width))
-                lastX = x
+                    axis.dragTime(from: session.position, delta: translation - previous, width: width, fine: fine)
+                } ?? (fine ? axis.dragTime(from: session.position, delta: translation, width: width, fine: true)
+                           : axis.time(at: value.location.x, width: width))
+                lastX = translation
                 session.scrub(to: next, surface: .timelineDrag)
             }.onEnded { _ in finishDrag() })
             .onChange(of: tracking) { active in
@@ -569,7 +560,7 @@ private struct ProgressTimeline: View {
                 case .ended: hoverX = nil
                 }
             }
-            .playbackWheelSeek(isEnabled: session.isReady,
+            .timelineWheelSeek(isEnabled: session.isReady, session: session, axis: axis, priority: 1,
                 onMove: { onActivate(); session.scrubByWheel($0, surface: .timelineWheel) },
                 onEnd: { session.finishScrub(.timelineWheel) })
             .accessibilityRepresentation {

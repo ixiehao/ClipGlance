@@ -10,7 +10,7 @@ struct FilmstripView: View {
     var onActivate: () -> Void
     @StateObject private var hoverSampler = HoverFrameSampler()
     @State private var hover: CGFloat?
-    @State private var lastDragX: CGFloat?
+    @State private var lastDragTranslation: CGFloat?
     @State private var clickTarget: Double?
     @State private var dragging = false
     @GestureState private var tracking = false
@@ -52,14 +52,16 @@ struct FilmstripView: View {
                         .offset(x: max(0, min(width - 2, offset - 1)))
                         .allowsHitTesting(false)
                     if let hover {
+                        let browsing = dragging || session.activeScrub != nil
+                        let guide = browsing ? offset : hover
                         Rectangle().fill(.white.opacity(0.7)).frame(width: 1)
-                            .offset(x: max(0, min(width - 1, hover))).allowsHitTesting(false)
-                        Text(PlayerTime.code(dragging ? session.position : axis.time(at: hover, width: width)))
+                            .offset(x: max(0, min(width - 1, guide))).allowsHitTesting(false)
+                        Text(PlayerTime.code(browsing ? session.position : axis.time(at: hover, width: width)))
                             .font(.system(.caption2, design: .monospaced).weight(.medium))
                             .padding(.horizontal, 5).padding(.vertical, 3)
                             .foregroundStyle(.white)
                             .background(.black.opacity(0.83), in: RoundedRectangle(cornerRadius: 4))
-                            .position(x: min(width - 50, max(50, hover)), y: height - 11)
+                            .position(x: min(width - 50, max(50, guide)), y: height - 11)
                             .allowsHitTesting(false)
                     }
                 }
@@ -71,16 +73,17 @@ struct FilmstripView: View {
                 .onChanged { value in
                     guard session.isReady else { return }
                     let x = value.location.x
-                    if lastDragX == nil {
+                    let translation = value.translation.width
+                    if lastDragTranslation == nil {
                         clickTarget = FilmstripSampler.clickTime(at: x, width: width, axis: axis, displayed: displayed)
                     }
-                    if dragging || abs(value.translation.width) >= 3 {
-                        let scale = NSEvent.modifierFlags.contains(.option) ? 0.2 : 1.0
+                    if dragging || abs(translation) >= 3 {
+                        let fine = NSEvent.modifierFlags.contains(.option)
                         let target: Double
-                        if dragging, let previous = lastDragX {
-                            target = session.position + Double(x - previous) / Double(width) * axis.span * scale
-                        } else if scale < 1 {
-                            target = session.position + Double(value.translation.width) / Double(width) * axis.span * scale
+                        if dragging, let previous = lastDragTranslation {
+                            target = axis.dragTime(from: session.position, delta: translation - previous, width: width, fine: fine)
+                        } else if fine {
+                            target = axis.dragTime(from: session.position, delta: translation, width: width, fine: true)
                         } else {
                             target = axis.time(at: x, width: width)
                         }
@@ -89,7 +92,7 @@ struct FilmstripView: View {
                         session.scrub(to: target, surface: .filmstripDrag)
                         requestPreview(at: x, width: width, dragging: true)
                     }
-                    lastDragX = x
+                    lastDragTranslation = translation
                 }
                 .onEnded { _ in
                     if !dragging, let clickTarget, session.isReady {
@@ -108,7 +111,11 @@ struct FilmstripView: View {
                 }
             }
             .onChange(of: axis) { _ in
-                if let hover { hoverSampler.clear(); requestPreview(at: hover, width: width, dragging: dragging) }
+                if let hover, !dragging { hoverSampler.clear(); requestPreview(at: hover, width: width) }
+            }
+            .onChange(of: session.activeScrub) { surface in
+                if surface == nil, let hover, !dragging { requestPreview(at: hover, width: width) }
+                else if surface != .filmstripDrag { hoverSampler.clear() }
             }
             .overlay(alignment: .topLeading) {
                 if let hover, let sample = hoverSampler.sample, sample.mediaID == session.mediaID, axis.contains(sample.actualTime) {
@@ -129,7 +136,7 @@ struct FilmstripView: View {
                     .accessibilityHidden(true)
                 }
             }
-            .playbackWheelSeek(isEnabled: session.isReady,
+            .timelineWheelSeek(isEnabled: session.isReady, session: session, axis: axis, priority: 1,
                                onMove: { onActivate(); session.scrubByWheel($0, surface: .filmstripWheel) },
                                onEnd: { session.finishScrub(.filmstripWheel) })
             .task(id: request) {
@@ -152,12 +159,15 @@ struct FilmstripView: View {
     private func requestPreview(at x: CGFloat, width: CGFloat, dragging: Bool = false) {
         guard session.isReady else { return }
         hover = min(width, max(0, x))
+        // The player is already decoding the browsed frame during scrolling.
+        // Avoid competing hover requests until the wheel gesture has settled.
+        if let surface = session.activeScrub, surface != .filmstripDrag { return }
         hoverSampler.request(asset: session.asset, mediaID: session.mediaID,
                              time: dragging ? session.position : axis.time(at: x, width: width), dragging: dragging)
     }
 
     private func finishDrag() {
-        lastDragX = nil
+        lastDragTranslation = nil
         clickTarget = nil
         dragging = false
         session.finishScrub(.filmstripDrag)

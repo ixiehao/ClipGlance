@@ -26,6 +26,8 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private var preferredLongEdge: CGFloat = 1080
     private var applyingWindowFit = false
     private var transitioningFullscreen = false
+    private var playbackPresentation = false
+    private var chromeVisible = true
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
 
     init(model: PlayerModel) {
@@ -46,12 +48,14 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
     func makeWindow() -> NSWindow {
         let view = RootView(model: model, session: model.session, onFullscreen: { [weak self] in self?.fullscreen() },
-                            onControlHeightChange: { [weak self] height in self?.controlHeightChanged(height) })
+                            onControlHeightChange: { [weak self] height in self?.controlHeightChanged(height) },
+                            onPresentationChange: { [weak self] playing, visible in self?.presentationChanged(playing: playing, visible: visible) })
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 680),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
         window.title = model.session.url?.lastPathComponent ?? name
         window.contentView = NSHostingView(rootView: view)
         window.backgroundColor = .black
+        window.acceptsMouseMovedEvents = true
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.fullScreenPrimary]
         window.delegate = self
@@ -85,8 +89,33 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private func videoLayout(for window: NSWindow) -> VideoWindowLayout? {
         guard model.session.isReady, let size = model.session.presentationSize,
               let screen = window.screen ?? NSScreen.main else { return nil }
-        return VideoWindowLayout(videoSize: size, sidebarWidth: model.showSidebar ? RootView.sidebarWidth : 0,
-                                 controlsHeight: controlHeight, available: window.contentRect(forFrameRect: screen.visibleFrame).size)
+        return VideoWindowLayout(videoSize: size, sidebarWidth: !playbackPresentation && model.showSidebar ? RootView.sidebarWidth : 0,
+                                 controlsHeight: playbackPresentation ? 0 : controlHeight, available: window.contentRect(forFrameRect: screen.visibleFrame).size)
+    }
+
+    private func presentationChanged(playing: Bool, visible: Bool) {
+        playbackPresentation = playing
+        chromeVisible = visible
+        applyWindowChrome()
+    }
+
+    private func applyWindowChrome() {
+        guard let window, !transitioningFullscreen, !window.styleMask.contains(.fullScreen) else { return }
+        let wasOverlay = window.styleMask.contains(.fullSizeContentView)
+        if wasOverlay != playbackPresentation {
+            applyingWindowFit = true
+            if playbackPresentation { window.styleMask.insert(.fullSizeContentView) }
+            else { window.styleMask.remove(.fullSizeContentView) }
+            applyingWindowFit = false
+            scheduleWindowFit()
+        }
+        window.titlebarAppearsTransparent = playbackPresentation
+        window.titlebarSeparatorStyle = playbackPresentation ? .none : .automatic
+        let showTitle = !playbackPresentation || chromeVisible
+        window.titleVisibility = showTitle ? .visible : .hidden
+        for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
+            window.standardWindowButton(button)?.isHidden = !showTitle
+        }
     }
 
     private func controlHeightChanged(_ height: CGFloat) {
@@ -150,7 +179,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     func windowWillEnterFullScreen(_ notification: Notification) { transitioningFullscreen = true }
     func windowDidEnterFullScreen(_ notification: Notification) { transitioningFullscreen = false; model.fullscreen = true }
     func windowWillExitFullScreen(_ notification: Notification) { transitioningFullscreen = true }
-    func windowDidExitFullScreen(_ notification: Notification) { transitioningFullscreen = false; model.fullscreen = false; scheduleWindowFit() }
+    func windowDidExitFullScreen(_ notification: Notification) { transitioningFullscreen = false; model.fullscreen = false; applyWindowChrome(); scheduleWindowFit() }
     func windowDidFailToEnterFullScreen(_ window: NSWindow) { transitioningFullscreen = false; scheduleWindowFit() }
     func windowDidFailToExitFullScreen(_ window: NSWindow) { transitioningFullscreen = false }
 

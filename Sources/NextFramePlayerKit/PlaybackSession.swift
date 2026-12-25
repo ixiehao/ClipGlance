@@ -76,6 +76,10 @@ public final class PlaybackSession: ObservableObject {
     }
     public var isReady: Bool { state == .ready }
     public var canStep: Bool { isReady && activeScrub == nil && !isSeeking }
+    /// Keep playback presentation stable during a gesture or seek that resumes playing.
+    public var hasPlaybackIntent: Bool {
+        isPlaying || (activeScrub != nil && resumeAfterScrub && resumesPlaybackAfterScrub) || (isSeeking && pendingPlaybackResume)
+    }
 
     public func open(_ file: URL, at seconds: Double = 0) {
         close()

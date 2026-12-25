@@ -9,7 +9,13 @@ struct RootView: View {
     @ObservedObject var session: PlaybackSession
     let onFullscreen: () -> Void
     let onControlHeightChange: (CGFloat) -> Void
+    let onPresentationChange: (Bool, Bool) -> Void
     @State private var dropTargeted = false
+    @State private var chromeVisible = true
+    @State private var sidebarHovered = false
+    @State private var deckHeight: CGFloat = 165
+
+    private var overlaysChrome: Bool { model.fullscreen || session.hasPlaybackIntent }
 
     var body: some View {
         HStack(spacing: 0) {
@@ -19,7 +25,12 @@ struct RootView: View {
                        onFullscreen: onFullscreen, filmstripVisibility: $model.showFilmstrip, filmstripRange: $model.filmstripRange,
                        previousEnabled: model.canNavigate(-1), nextEnabled: model.canNavigate(1),
                        onTogglePlaylist: model.togglePlaylist, playlistVisible: model.isPlaylistVisible,
-                       fullscreen: model.fullscreen, onWindowedControlHeightChange: onControlHeightChange)
+                       fullscreen: model.fullscreen, immersivePlayback: true, holdChromeVisible: sidebarHovered,
+                       onChromeVisibilityChange: { chromeVisible = $0 },
+                       onWindowedControlHeightChange: { height in
+                           deckHeight = height
+                           onControlHeightChange(height)
+                       })
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .overlay(alignment: .topLeading) {
                     if let status = model.fileStatus {
@@ -30,11 +41,51 @@ struct RootView: View {
                             .padding(12).allowsHitTesting(false)
                     }
                 }
-            if model.showSidebar {
+            if model.showSidebar, !overlaysChrome {
                 Rectangle().fill(PlayerPalette.separator).frame(width: 1)
                 sidebar.frame(width: Self.sidebarWidth - 1)
             }
         }
+        .overlay(alignment: .top) {
+            if overlaysChrome, chromeVisible, session.isReady {
+                ZStack {
+                    Color.black.opacity(0.68)
+                    if model.fullscreen {
+                        Text(session.url?.lastPathComponent ?? "NextFramePlayer")
+                            .font(.system(size: 13, weight: .medium))
+                            .foregroundStyle(PlayerPalette.primary)
+                            .lineLimit(1).truncationMode(.middle)
+                            .padding(.horizontal, 80)
+                    }
+                }
+                .frame(height: 32)
+                .allowsHitTesting(false)
+            }
+        }
+        .overlay {
+            if overlaysChrome, chromeVisible, model.showSidebar {
+                GeometryReader { geometry in
+                    sidebar
+                        .frame(width: min(Self.sidebarWidth, geometry.size.width * 0.75),
+                               height: max(1, geometry.size.height - 32 - deckHeight))
+                        .onHover { sidebarHovered = $0 }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
+                        .padding(.top, 32)
+                }
+            }
+        }
+        .ignoresSafeArea(.container, edges: overlaysChrome ? .top : [])
+        .onChange(of: overlaysChrome) { _ in
+            sidebarHovered = false
+            onPresentationChange(session.hasPlaybackIntent, chromeVisible)
+        }
+        .onChange(of: session.hasPlaybackIntent) { _ in onPresentationChange(session.hasPlaybackIntent, chromeVisible) }
+        .onChange(of: chromeVisible) { visible in
+            if !visible { sidebarHovered = false }
+            onPresentationChange(session.hasPlaybackIntent, visible)
+        }
+        .onChange(of: model.showSidebar) { visible in if !visible { sidebarHovered = false } }
+        .onAppear { onPresentationChange(session.hasPlaybackIntent, chromeVisible) }
         .background(PlayerPalette.canvas)
         .environment(\.colorScheme, .dark)
         .environment(\.locale, model.language.locale)
