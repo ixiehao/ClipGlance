@@ -9,7 +9,9 @@
 | `VideoLocatorBridge` | 当前视频的本地主库只读验证和时间标记查询。 |
 | `NextFramePlayerApp` | 独立窗口、播放列表、视图及语言菜单、数据库连接和标签筛选。 |
 
-正常播放与胶片预览通过系统框架实现。缩略图按窗口宽度生成约 6–16 张，单张最长边限制在 224×144 请求范围，逐步显示，随换片关闭取消。播放器会话区分请求时间、原生已确认播放时间和当前源身份，最终精确 seek 成功后才提交宿主回调。原生逐帧可用性由 `AVPlayerItem` 决定。
+正常播放与胶片预览通过系统框架实现。缩略图按窗口宽度生成约 6–16 张，单张最长边限制在 224×144 请求范围，优先生成播放头附近画面，容差最多 0.15 秒。以当前素材 UUID 与原始请求时间索引图像缓存，预算 24 MiB；重新布局时复用可显示缓存，随后增量替换并淘汰旧项。换片取消旧解码并清空缓存。单击缩略图提交显示图像的实际采样时间。独立悬停解码器经过 80ms 调度，使用零容差取帧，单张请求最大 480×270；解码超过 200ms 时可降至 240×135。播放器会话区分请求时间、原生已确认播放时间和当前源身份，最终精确 seek 成功后才提交宿主回调。原生逐帧可用性由 `AVPlayerItem` 决定。
+
+三种预览范围（全片、当前时间附近 10/30s）由共同的 `TimeAxis` 映射到胶片、标记带与细进度轨。局部范围保持稳定，播放或拖动达到边缘时重定位范围中心；标记带只显示当前范围内的标签。隐藏胶片条时进度轨可浏览全片。
 
 播放会话提供可观察的 `presentationSize`（AVFoundation 实际显示尺寸，包含旋转等显示信息），关闭或换片时清空。独立 App 根据此尺寸、实际控制栏高度与侧栏宽度计算窗口尺寸，普通窗口拖动、换片和视图开关均遵守显示比例与屏幕可用范围。宿主可按自身布局消费该属性，`PlayerView` 保持等比完整显示，也可通过可选 `onWindowedControlHeightChange` 接收窗口模式的实际控制栏高度。
 
@@ -41,13 +43,15 @@ struct HostPreview: View {
 }
 ```
 
-独立播放应用默认手势结束后恢复原播放状态，宿主根据任务选择是否恢复。`PlaybackSession(openTimeout:)` 支持指定本地文件打开超时（默认 30 秒，传入 nil 可取消截止时间）。逐帧操作仅在确认实际位置变化时提交 `lastCommit`，超时给出明确反馈。`PlayerView` 的可选文件打开、上一下一个视频和全屏动作按宿主窗口提供；可向 `filmstripVisibility` 传入宿主的 Binding，以共享菜单状态。宿主传入自定义 `PlaybackMarker` 标签，可监听 `lastCommit` 获取精确定位完成事件。源/代理/合成时间轴的映射和高精度取帧仍需要由对应宿主适配。
+独立播放应用默认手势结束后恢复原播放状态，宿主根据任务选择是否恢复。`PlaybackSession(openTimeout:)` 支持指定本地文件打开超时（默认 30 秒，传入 nil 可取消截止时间）。逐帧操作仅在确认实际位置变化时提交 `lastCommit`，超时给出明确反馈。`PlayerView` 的可选文件打开、上一下一个视频和全屏动作按宿主窗口提供；可向 `filmstripVisibility`、`filmstripRange` 传入宿主的 Binding，以共享菜单及预览范围状态。宿主传入自定义 `PlaybackMarker` 标签，可监听 `lastCommit` 获取精确定位完成事件。源/代理/合成时间轴的映射和高精度取帧仍需要由对应宿主适配。
 
 ## 验证
 
 ```sh
 bash Scripts/make-fixtures.sh
-NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" swift test --disable-sandbox
+bash Scripts/make-fixtures.sh --out .build/seek-fixtures flash
+NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" \
+NEXTFRAMEPLAYER_TEST_FLASH_VIDEO="$PWD/.build/seek-fixtures/h264-flash-320x180-120s.mp4" swift test --disable-sandbox
 bash Scripts/check-compatibility.sh
 ```
 
@@ -57,4 +61,4 @@ bash Scripts/check-compatibility.sh
 
 ## 后续路线
 
-先验证独立浏览器的实际定位效率，再逐步接入 ShotMap、VideoLocator 和 MP4Flow。重点是可替换的原生会话、画面和预览条，宿主保留专有静帧、剪辑、代理与索引逻辑。局部缩放时间轴、悬停单帧预览、更多格式的可选兼容提供者、跨应用文件时间交接及长期书签属于后续产品决策。
+先验证独立浏览器的实际定位效率，再逐步接入 ShotMap、VideoLocator 和 MP4Flow。重点是可替换的原生会话、画面和预览条，宿主保留专有静帧、剪辑、代理与索引逻辑。实体滚轮和触控板手势优化、更多格式的可选兼容提供者、跨应用文件时间交接及长期书签属于后续产品决策。

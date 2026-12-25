@@ -29,13 +29,13 @@ struct FilmstripView: View {
             let count = min(16, max(6, Int(width / 82)))
             let cellWidth = max(1, (width - CGFloat(count - 1)) / CGFloat(count))
             let request = Request(media: session.mediaID, axis: axis, count: count, ready: session.isReady)
-            let times = axis.sampleTimes(count: count)
+            let displayed = sampler.displayedSamples(mediaID: session.mediaID, axis: axis, count: count)
             ZStack(alignment: .leading) {
                 HStack(spacing: 1) {
                     ForEach(0..<count, id: \.self) { index in
                         ZStack {
                             Rectangle().fill(PlayerPalette.raised)
-                            if times.indices.contains(index), let sample = displayedSample(at: times[index], count: count) {
+                            if displayed.indices.contains(index), let sample = displayed[index] {
                                 Image(decorative: sample.image, scale: 1).resizable().scaledToFit()
                             } else if session.isReady {
                                 Rectangle().fill(.secondary.opacity(0.1))
@@ -54,7 +54,7 @@ struct FilmstripView: View {
                     if let hover {
                         Rectangle().fill(.white.opacity(0.7)).frame(width: 1)
                             .offset(x: max(0, min(width - 1, hover))).allowsHitTesting(false)
-                        Text(PlayerTime.code(axis.time(at: hover, width: width)))
+                        Text(PlayerTime.code(dragging ? session.position : axis.time(at: hover, width: width)))
                             .font(.system(.caption2, design: .monospaced).weight(.medium))
                             .padding(.horizontal, 5).padding(.vertical, 3)
                             .foregroundStyle(.white)
@@ -72,7 +72,7 @@ struct FilmstripView: View {
                     guard session.isReady else { return }
                     let x = value.location.x
                     if lastDragX == nil {
-                        clickTarget = sampler.clickTime(at: x, width: width, mediaID: session.mediaID, axis: axis, count: count)
+                        clickTarget = FilmstripSampler.clickTime(at: x, width: width, axis: axis, displayed: displayed)
                     }
                     if dragging || abs(value.translation.width) >= 3 {
                         let scale = NSEvent.modifierFlags.contains(.option) ? 0.2 : 1.0
@@ -103,7 +103,7 @@ struct FilmstripView: View {
             }
             .onContinuousHover { phase in
                 switch phase {
-                case .active(let point): requestPreview(at: point.x, width: width)
+                case .active(let point): requestPreview(at: point.x, width: width, dragging: dragging)
                 case .ended: hover = nil; hoverSampler.clear()
                 }
             }
@@ -149,15 +149,11 @@ struct FilmstripView: View {
         .onDisappear { finishDrag(); session.finishScrub(.filmstripWheel); hoverSampler.clear() }
     }
 
-    private func displayedSample(at time: Double, count: Int) -> FilmstripSample? {
-        sampler.sample(at: time, mediaID: session.mediaID, axis: axis, count: count)
-    }
-
     private func requestPreview(at x: CGFloat, width: CGFloat, dragging: Bool = false) {
         guard session.isReady else { return }
         hover = min(width, max(0, x))
         hoverSampler.request(asset: session.asset, mediaID: session.mediaID,
-                             time: axis.time(at: x, width: width), dragging: dragging)
+                             time: dragging ? session.position : axis.time(at: x, width: width), dragging: dragging)
     }
 
     private func finishDrag() {
@@ -171,7 +167,7 @@ struct FilmstripView: View {
 @MainActor
 struct MarkerLane: View {
     let markers: [PlaybackMarker]
-    let duration: Double
+    let axis: TimeAxis
     let seek: (Double) -> Void
 
     private struct Group: Identifiable {
@@ -181,10 +177,10 @@ struct MarkerLane: View {
     }
 
     private func groups(width: Double) -> [Group] {
-        guard duration.isFinite, duration > 0 else { return [] }
+        guard axis.span > 0 else { return [] }
         var result: [Group] = []
-        for marker in markers.filter({ $0.time.isFinite && $0.time >= 0 && $0.time <= duration }).sorted(by: { $0.time < $1.time }) {
-            let x = max(6, min(width - 6, marker.time / duration * width))
+        for marker in markers.filter({ axis.contains($0.time) }).sorted(by: { $0.time < $1.time }) {
+            let x = axis.fraction(for: marker.time) * width
             if let last = result.last, x - last.x < 15 {
                 result[result.count - 1].markers.append(marker)
             } else {

@@ -58,11 +58,14 @@ final class FilmstripSampler: ObservableObject {
         }.min { abs($0.actualTime - target) < abs($1.actualTime - target) }
     }
 
-    func clickTime(at x: CGFloat, width: CGFloat, mediaID: UUID, axis: TimeAxis, count: Int) -> Double {
-        let times = axis.sampleTimes(count: count)
-        let index = axis.slot(at: x, width: width, count: count, spacing: 1)
-        guard times.indices.contains(index) else { return axis.time(at: x, width: width) }
-        return sample(at: times[index], mediaID: mediaID, axis: axis, count: count)?.actualTime ?? axis.time(at: x, width: width)
+    func displayedSamples(mediaID: UUID, axis: TimeAxis, count: Int) -> [FilmstripSample?] {
+        axis.sampleTimes(count: count).map { sample(at: $0, mediaID: mediaID, axis: axis, count: count) }
+    }
+
+    static func clickTime(at x: CGFloat, width: CGFloat, axis: TimeAxis, displayed: [FilmstripSample?]) -> Double {
+        let index = axis.slot(at: x, width: width, count: displayed.count, spacing: 1)
+        guard displayed.indices.contains(index) else { return axis.time(at: x, width: width) }
+        return displayed[index]?.actualTime ?? axis.time(at: x, width: width)
     }
 
     func load(asset: AVURLAsset?, mediaID: UUID, axis: TimeAxis, count: Int, priority: Double) async {

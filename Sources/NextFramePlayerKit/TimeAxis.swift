@@ -1,6 +1,34 @@
 import CoreGraphics
 import Foundation
 
+public enum FilmstripRange: String, CaseIterable {
+    case whole, tenSeconds, thirtySeconds
+
+    public var titleKey: String {
+        switch self {
+        case .whole: return "Full Video"
+        case .tenSeconds: return "10 Seconds"
+        case .thirtySeconds: return "30 Seconds"
+        }
+    }
+
+    var shortTitleKey: String {
+        switch self {
+        case .whole: return "Full Video"
+        case .tenSeconds: return "10s"
+        case .thirtySeconds: return "30s"
+        }
+    }
+
+    var duration: Double? {
+        switch self {
+        case .whole: return nil
+        case .tenSeconds: return 10
+        case .thirtySeconds: return 30
+        }
+    }
+}
+
 /// The same visible media interval is used by the filmstrip, marker lane and progress track.
 struct TimeAxis: Hashable {
     let start: Double

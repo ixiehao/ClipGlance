@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
 # 生成 NextFramePlayer 本地 QA 夹具：全部为 FFmpeg 合成的无声画面，不含任何用户素材。
 #
-#   bash Scripts/make-fixtures.sh                 # 生成全部夹具到 .build/qa-fixtures
+#   bash Scripts/make-fixtures.sh                 # 生成七种兼容夹具到 .build/qa-fixtures
 #   bash Scripts/make-fixtures.sh primary vfr     # 只生成指定夹具
 #   bash Scripts/make-fixtures.sh --force         # 覆盖已存在的夹具
-#   bash Scripts/make-fixtures.sh --out /tmp/qa   # 指定输出目录
+#   bash Scripts/make-fixtures.sh --out .build/seek-fixtures flash # 生成寻帧短场景夹具
 #   bash Scripts/make-fixtures.sh --list          # 列出可用夹具
 #
 # 输出目录默认在 .build/ 下（已被 .gitignore 忽略），夹具不进版本库。
@@ -23,6 +23,7 @@ fixture_file() {
         uhd)      echo "h264-uhd-3840x2160-30fps-4s.mp4" ;;
         portrait) echo "h264-portrait-360x640-8s.mp4" ;;
         rotated)  echo "h264-rotation90-640x360-8s.mp4" ;;
+        flash)    echo "h264-flash-320x180-120s.mp4" ;;
         *)        return 1 ;;
     esac
 }
@@ -36,6 +37,7 @@ fixture_note() {
         uhd)     echo "4K 30fps，检验大画面解码、胶片条缩略图耗时与内存峰值" ;;
         portrait) echo "360×640 竖屏，检验窗口贴合和窄窗口控件" ;;
         rotated)  echo "640×360 编码、90° 显示旋转，检验实际显示比例" ;;
+        flash)    echo "可选寻帧夹具：120 秒中只有 42.2–43.2 秒出现黄色画面" ;;
     esac
 }
 
@@ -52,12 +54,12 @@ while (( $# )); do
             out_dir="$2"; shift 2 ;;
         --force) force=1; shift ;;
         --list)
-            for name in $fixture_order; do printf '%-8s %s\n' "$name" "$(fixture_note "$name")"; done
+            for name in $fixture_order flash; do printf '%-8s %s\n' "$name" "$(fixture_note "$name")"; done
             exit 0 ;;
         -h|--help) usage; exit 0 ;;
         -*) echo "未知选项: $1" >&2; exit 2 ;;
         *)
-            fixture_file "$1" >/dev/null || { echo "未知夹具: $1（可用: $fixture_order）" >&2; exit 2; }
+            fixture_file "$1" >/dev/null || { echo "未知夹具: $1（可用: $fixture_order flash）" >&2; exit 2; }
             requested="$requested $1"; shift ;;
     esac
 done
@@ -139,6 +141,11 @@ generate() {
                 -display_rotation:v:0 90 -noautorotate \
                 -f lavfi -i "testsrc2=size=640x360:rate=30:duration=8" -an \
                 -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -movflags +faststart "$stage" || status=$? ;;
+        flash)
+            ffmpeg -n -hide_banner -loglevel error \
+                -f lavfi -i 'color=c=0x24354f:s=320x180:r=30:d=120' \
+                -vf "drawbox=x=0:y=0:w=iw:h=ih:color=0xffcc00:t=fill:enable='between(t,42.2,43.2)'" -an \
+                -c:v libx264 -preset ultrafast -crf 28 -pix_fmt yuv420p -movflags +faststart "$stage" || status=$? ;;
     esac
     if (( status != 0 )) || [[ ! -s "$stage" ]]; then
         rm -f "$stage"

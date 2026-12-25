@@ -184,4 +184,24 @@ final class ViewStateTests: XCTestCase {
         model.showTimelineMarkers = true
         XCTAssertTrue(PlayerModel(defaults: defaults).showTimelineMarkers)
     }
+
+    @MainActor
+    func testFilmstripRangeMenuUsesSharedState() {
+        let domain = "NextFramePlayer.ViewTests.\(UUID())"
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let model = PlayerModel(defaults: defaults)
+        let delegate = PlayerAppDelegate(model: model)
+        let selector = NSSelectorFromString("setFilmstripRange:")
+        let item = NSMenuItem(title: "", action: selector, keyEquivalent: "")
+        item.representedObject = FilmstripRange.tenSeconds.rawValue
+        XCTAssertFalse(delegate.validateMenuItem(item))
+        XCTAssertEqual(item.state, .off)
+        model.showFilmstrip = false
+        _ = delegate.perform(selector, with: item)
+        XCTAssertTrue(model.showFilmstrip)
+        XCTAssertEqual(model.filmstripRange, .tenSeconds)
+        _ = delegate.validateMenuItem(item)
+        XCTAssertEqual(item.state, .on)
+    }
 }

@@ -26,6 +26,7 @@ final class PlayerModel: ObservableObject {
     @Published var showFilmstrip: Bool {
         didSet { defaults.set(showFilmstrip, forKey: "view.filmstrip") }
     }
+    @Published var filmstripRange: FilmstripRange = .whole
     @Published var sidebarPage: SidebarPage {
         didSet { defaults.set(sidebarPage.rawValue, forKey: "view.sidebarPage") }
     }

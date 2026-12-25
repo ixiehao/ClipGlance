@@ -54,6 +54,10 @@ final class VideoWindowLayoutTests: XCTestCase {
         model.showFilmstrip = true
         let restored = try await checkFit("panels restored", expectedAspect: 16.0 / 9) { abs($0 - fullDeck) <= 2 }
         XCTAssertEqual(landscape.width, restored.width, accuracy: 2)
+        model.filmstripRange = .tenSeconds
+        let localRange = try await checkFit("local filmstrip range", expectedAspect: 16.0 / 9) { abs($0 - fullDeck) <= 2 }
+        XCTAssertEqual(localRange.width, restored.width, accuracy: 2)
+        model.filmstripRange = .whole
         let smaller = delegate.windowWillResize(window, to: CGSize(width: window.frame.width - 160, height: window.frame.height))
         window.setFrame(NSRect(origin: window.frame.origin, size: smaller), display: true)
         delegate.windowDidEndLiveResize(Notification(name: NSWindow.didEndLiveResizeNotification, object: window))

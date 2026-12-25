@@ -15,6 +15,7 @@ public struct PlayerView: View {
     private let onTogglePlaylist: (() -> Void)?
     private let onActivate: () -> Void
     private let externalFilmstrip: Binding<Bool>?
+    private let externalFilmstripRange: Binding<FilmstripRange>?
     private let previousEnabled: Bool
     private let nextEnabled: Bool
     private let playlistVisible: Bool
@@ -23,6 +24,8 @@ public struct PlayerView: View {
     private let onWindowedControlHeightChange: ((CGFloat) -> Void)?
     @StateObject private var filmstripSampler = FilmstripSampler()
     @State private var localFilmstrip = true
+    @State private var localFilmstripRange: FilmstripRange = .whole
+    @State private var timelineAnchor = 0.0
     @State private var showTimeEntry = false
     @State private var showVolume = false
     @State private var entry = ""
@@ -37,7 +40,8 @@ public struct PlayerView: View {
     public init(session: PlaybackSession, markers: [PlaybackMarker] = [],
                 onOpen: (() -> Void)? = nil, onPrevious: (() -> Void)? = nil,
                 onNext: (() -> Void)? = nil, onFullscreen: (() -> Void)? = nil,
-                filmstripVisibility: Binding<Bool>? = nil, previousEnabled: Bool = true,
+                filmstripVisibility: Binding<Bool>? = nil, filmstripRange: Binding<FilmstripRange>? = nil,
+                previousEnabled: Bool = true,
                 nextEnabled: Bool = true, onTogglePlaylist: (() -> Void)? = nil,
                 playlistVisible: Bool = false, keyboardEnabled: Bool = true,
                 fullscreen: Bool = false, onWindowedControlHeightChange: ((CGFloat) -> Void)? = nil,
@@ -49,6 +53,7 @@ public struct PlayerView: View {
         self.onNext = onNext
         self.onFullscreen = onFullscreen
         self.externalFilmstrip = filmstripVisibility
+        self.externalFilmstripRange = filmstripRange
         self.previousEnabled = previousEnabled
         self.nextEnabled = nextEnabled
         self.onTogglePlaylist = onTogglePlaylist
@@ -60,6 +65,11 @@ public struct PlayerView: View {
     }
 
     private var filmstripVisibility: Binding<Bool> { externalFilmstrip ?? $localFilmstrip }
+    private var filmstripRange: Binding<FilmstripRange> { externalFilmstripRange ?? $localFilmstripRange }
+    private var timelineAxis: TimeAxis {
+        TimeAxis(duration: session.duration, window: filmstripVisibility.wrappedValue ? filmstripRange.wrappedValue.duration : nil,
+                 center: timelineAnchor)
+    }
     private var showControls: Bool {
         !fullscreen || controlsVisible || !session.isPlaying || session.isSeeking || session.activeScrub != nil || voiceOverEnabled
     }
@@ -92,9 +102,14 @@ public struct PlayerView: View {
         .onChange(of: session.activeScrub) { _ in revealControls() }
         .onChange(of: session.mediaID) { media in
             filmstripSampler.reset(for: media)
+            timelineAnchor = session.position
             revealControls()
             showTimeEntry = false
         }
+        .onAppear { timelineAnchor = session.position }
+        .onChange(of: filmstripRange.wrappedValue) { _ in timelineAnchor = session.position; revealControls() }
+        .onChange(of: filmstripVisibility.wrappedValue) { _ in timelineAnchor = session.position }
+        .onChange(of: session.position) { position in followTimelinePosition(position) }
         .onChange(of: showTimeEntry) { _ in revealControls() }
         .onChange(of: showVolume) { _ in revealControls() }
         .onDisappear { hideTask?.cancel() }
@@ -175,15 +190,18 @@ public struct PlayerView: View {
 
     private var controlDeck: some View {
         VStack(spacing: 5) {
+            if filmstripVisibility.wrappedValue, session.isReady {
+                filmstripRangeRow
+            }
             if !markers.isEmpty, session.isReady {
-                MarkerLane(markers: markers, duration: session.duration) { onActivate(); session.seek(to: $0) }
+                MarkerLane(markers: markers, axis: timelineAxis) { onActivate(); session.seek(to: $0) }
             }
             if filmstripVisibility.wrappedValue, session.isReady {
-                FilmstripView(session: session, sampler: filmstripSampler, axis: TimeAxis(duration: session.duration), onActivate: onActivate)
+                FilmstripView(session: session, sampler: filmstripSampler, axis: timelineAxis, onActivate: onActivate)
                     .id(session.mediaID)
                     .zIndex(1)
             }
-            ProgressTimeline(session: session, onActivate: onActivate).id(session.mediaID)
+            ProgressTimeline(session: session, axis: timelineAxis, onActivate: onActivate).id(session.mediaID)
             controlRow
         }
         .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 9)
@@ -192,6 +210,51 @@ public struct PlayerView: View {
         .onHover { hovered in
             controlsHovered = hovered
             revealControls()
+        }
+    }
+
+    private var filmstripRangeRow: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(spacing: 8) {
+                rangePicker
+                Spacer(minLength: 0)
+                rangeLabel
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                rangePicker
+                rangeLabel
+            }
+        }
+        .controlSize(.small)
+    }
+
+    private var rangePicker: some View {
+        Picker(PlayerText.string("Filmstrip Range"), selection: filmstripRange) {
+            ForEach(FilmstripRange.allCases, id: \.self) { range in
+                Text(PlayerText.string(range.shortTitleKey)).tag(range)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .frame(width: 160)
+        .help(PlayerText.string("Filmstrip Range"))
+        .accessibilityIdentifier("filmstrip-range")
+    }
+
+    private var rangeLabel: some View {
+        Text("\(PlayerTime.code(timelineAxis.start).dropLast(4)) – \(PlayerTime.code(timelineAxis.end).dropLast(4))")
+            .font(.system(.caption2, design: .monospaced))
+            .foregroundStyle(PlayerPalette.secondary)
+            .fixedSize()
+            .accessibilityIdentifier("filmstrip-range-time")
+    }
+
+    private func followTimelinePosition(_ position: Double) {
+        let axis = timelineAxis
+        guard filmstripVisibility.wrappedValue, filmstripRange.wrappedValue != .whole, axis.span > 0 else { return }
+        // Hold the local window still until the playhead or an ongoing drag reaches an edge.
+        if (axis.start > 0 && position <= axis.start) || (axis.end < session.duration && position >= axis.end) {
+            timelineAnchor = position
         }
     }
 
@@ -463,6 +526,7 @@ private struct ControlDeckMeasurement: NSViewRepresentable {
 @MainActor
 private struct ProgressTimeline: View {
     @ObservedObject var session: PlaybackSession
+    let axis: TimeAxis
     var onActivate: () -> Void
     @State private var lastX: CGFloat?
     @State private var hoverX: CGFloat?
@@ -471,12 +535,12 @@ private struct ProgressTimeline: View {
     var body: some View {
         GeometryReader { geometry in
             let width = max(1, geometry.size.width)
-            let fraction = session.duration > 0 ? session.position / session.duration : 0
+            let fraction = axis.fraction(for: session.position)
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.17)).frame(height: 4)
                 Capsule().fill(Color.accentColor).frame(width: width * CGFloat(fraction), height: 4)
                 Circle().fill(PlayerPalette.primary).frame(width: 9, height: 9)
-                    .offset(x: min(width - 9, max(0, width * CGFloat(fraction) - 4.5)))
+                    .offset(x: width * CGFloat(fraction) - 4.5)
                 if let hoverX, session.isReady {
                     Circle().fill(PlayerPalette.secondary).frame(width: 5, height: 5)
                         .offset(x: min(width - 5, max(0, hoverX - 2.5))).allowsHitTesting(false)
@@ -487,10 +551,12 @@ private struct ProgressTimeline: View {
                 guard session.isReady else { return }
                 onActivate()
                 let x = value.location.x
+                let fine = NSEvent.modifierFlags.contains(.option)
                 let next = lastX.map { previous in
-                    let scale = NSEvent.modifierFlags.contains(.option) ? 0.2 : 1.0
-                    return session.position + Double(x - previous) / Double(width) * session.duration * scale
-                } ?? PlayerTime.time(at: x, width: width, duration: session.duration)
+                    let scale = fine ? 0.2 : 1.0
+                    return session.position + Double(x - previous) / Double(width) * axis.span * scale
+                } ?? (fine ? session.position + Double(value.translation.width) / Double(width) * axis.span * 0.2
+                           : axis.time(at: x, width: width))
                 lastX = x
                 session.scrub(to: next, surface: .timelineDrag)
             }.onEnded { _ in finishDrag() })
@@ -507,7 +573,8 @@ private struct ProgressTimeline: View {
                 onMove: { onActivate(); session.scrubByWheel($0, surface: .timelineWheel) },
                 onEnd: { session.finishScrub(.timelineWheel) })
             .accessibilityRepresentation {
-                Slider(value: Binding(get: { session.position }, set: { session.seek(to: $0) }), in: 0...max(0.001, session.duration)) {
+                Slider(value: Binding(get: { min(axis.end, max(axis.start, session.position)) }, set: { session.seek(to: $0) }),
+                       in: axis.start...max(axis.start + 0.001, axis.end)) {
                     Text(PlayerText.string("Video timeline"))
                 }
                 .accessibilityValue(PlayerTime.code(session.position))

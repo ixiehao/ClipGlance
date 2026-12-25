@@ -209,6 +209,13 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         let view = NSMenu(title: PlayerText.string("View"))
         view.addItem(item(PlayerText.string("Show Sidebar"), action: #selector(toggleSidebar), key: "s", modifiers: [.command, .option]))
         view.addItem(item(PlayerText.string("Show Filmstrip"), action: #selector(toggleFilmstrip), key: "f", modifiers: [.command, .option]))
+        let rangeMenu = NSMenu(title: PlayerText.string("Filmstrip Range"))
+        for range in FilmstripRange.allCases {
+            let entry = item(PlayerText.string(range.titleKey), action: #selector(setFilmstripRange(_:)))
+            entry.representedObject = range.rawValue
+            rangeMenu.addItem(entry)
+        }
+        addMenu(rangeMenu, to: view)
         view.addItem(item(PlayerText.string("Show Playlist"), action: #selector(togglePlaylist), key: "l", modifiers: [.command, .option]))
         view.addItem(item(PlayerText.string("Show Marker Pane"), action: #selector(showMarkerPane)))
         view.addItem(.separator())
@@ -252,6 +259,9 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             menuItem.title = PlayerText.string(model.showSidebar ? "Hide Sidebar" : "Show Sidebar")
         case #selector(toggleFilmstrip):
             menuItem.title = PlayerText.string(model.showFilmstrip ? "Hide Filmstrip" : "Show Filmstrip")
+        case #selector(setFilmstripRange(_:)):
+            menuItem.state = (menuItem.representedObject as? String) == model.filmstripRange.rawValue ? .on : .off
+            return model.session.isReady
         case #selector(togglePlaylist):
             menuItem.title = PlayerText.string(model.isPlaylistVisible ? "Hide Playlist" : "Show Playlist")
         case #selector(toggleTimelineMarkers):
@@ -294,6 +304,11 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     @objc private func fitVideoWindow() { fitWindowToVideo() }
     @objc private func toggleSidebar() { model.toggleSidebar() }
     @objc private func toggleFilmstrip() { model.showFilmstrip.toggle() }
+    @objc private func setFilmstripRange(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let range = FilmstripRange(rawValue: raw) else { return }
+        model.filmstripRange = range
+        model.showFilmstrip = true
+    }
     @objc private func togglePlaylist() { model.togglePlaylist() }
     @objc private func showMarkerPane() { model.toggleMarkerPane() }
     @objc private func toggleTimelineMarkers() { model.showTimelineMarkers.toggle() }

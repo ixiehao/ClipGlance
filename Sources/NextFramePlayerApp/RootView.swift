@@ -16,7 +16,7 @@ struct RootView: View {
             PlayerView(session: session, markers: model.timelineMarkers,
                        onOpen: model.chooseVideo,
                        onPrevious: { model.navigate(-1) }, onNext: { model.navigate(1) },
-                       onFullscreen: onFullscreen, filmstripVisibility: $model.showFilmstrip,
+                       onFullscreen: onFullscreen, filmstripVisibility: $model.showFilmstrip, filmstripRange: $model.filmstripRange,
                        previousEnabled: model.canNavigate(-1), nextEnabled: model.canNavigate(1),
                        onTogglePlaylist: model.togglePlaylist, playlistVisible: model.isPlaylistVisible,
                        fullscreen: model.fullscreen, onWindowedControlHeightChange: onControlHeightChange)

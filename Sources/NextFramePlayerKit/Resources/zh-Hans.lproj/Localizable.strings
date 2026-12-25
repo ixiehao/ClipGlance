@@ -84,6 +84,12 @@
 "Hide Sidebar" = "隐藏侧栏";
 "Show Filmstrip" = "显示胶片预览条";
 "Hide Filmstrip" = "隐藏胶片预览条";
+"Filmstrip Range" = "胶片预览范围";
+"Full Video" = "全片";
+"10 Seconds" = "10 秒";
+"30 Seconds" = "30 秒";
+"10s" = "10秒";
+"30s" = "30秒";
 "Show Playlist" = "显示播放列表";
 "Hide Playlist" = "隐藏播放列表";
 "Show Marker Pane" = "显示标记面板";
