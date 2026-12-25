@@ -64,7 +64,7 @@ struct TimelineWheelGesture {
 extension View {
     @MainActor
     func timelineWheelSeek(isEnabled: Bool, session: PlaybackSession, axis: TimeAxis, priority: Int = 0,
-                           acceptsNewGesture: Bool = true,
+                           acceptsNewGesture: @escaping () -> Bool = { true },
                            onMove: @escaping (Double) -> Void, onEnd: @escaping () -> Void) -> some View {
         let identity = session.mediaID
         return overlay {
@@ -82,7 +82,7 @@ private struct TimelineWheelBridge: NSViewRepresentable {
     let mediaID: UUID
     let span: Double
     let priority: Int
-    let acceptsNewGesture: Bool
+    let acceptsNewGesture: () -> Bool
     let isCurrentMedia: () -> Bool
     let onMove: (Double) -> Void
     let onEnd: () -> Void
@@ -105,7 +105,7 @@ private final class TimelineWheelView: NSView {
     private var mediaID: UUID?
     private(set) var span = 0.0
     private(set) var priority = 0
-    private var acceptsNewGesture = true
+    private var acceptsNewGesture: () -> Bool = { true }
     private(set) var isCurrentMedia: () -> Bool = { false }
     private(set) var onMove: (Double) -> Void = { _ in }
     private(set) var onEnd: () -> Void = {}
@@ -119,7 +119,7 @@ private final class TimelineWheelView: NSView {
     }
 
     func configure(enabled: Bool, mediaID: UUID, span: Double, priority: Int,
-                   acceptsNewGesture: Bool, isCurrentMedia: @escaping () -> Bool,
+                   acceptsNewGesture: @escaping () -> Bool, isCurrentMedia: @escaping () -> Bool,
                    onMove: @escaping (Double) -> Void, onEnd: @escaping () -> Void) {
         if self.mediaID != mediaID || !enabled {
             TimelineWheelRouter.shared.unregister(self, commit: self.mediaID == mediaID)
@@ -136,7 +136,7 @@ private final class TimelineWheelView: NSView {
     }
 
     func contains(_ location: NSPoint, in window: NSWindow) -> Bool {
-        enabled && acceptsNewGesture && isCurrentMedia() && span > 0 && self.window === window && !isHiddenOrHasHiddenAncestor &&
+        enabled && acceptsNewGesture() && isCurrentMedia() && span > 0 && self.window === window && !isHiddenOrHasHiddenAncestor &&
             visibleRect.contains(convert(location, from: nil))
     }
 }

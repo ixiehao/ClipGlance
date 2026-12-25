@@ -69,11 +69,21 @@ final class VideoWindowLayoutTests: XCTestCase {
         XCTAssertTrue(window.styleMask.contains(.fullSizeContentView))
         let playbackFrame = window.frame
         // The overlay hides without resizing the video during playback.
-        try await Task.sleep(for: .seconds(3.4))
+        for _ in 0..<180 where window.titleVisibility != .hidden { try await Task.sleep(for: .milliseconds(30)) }
         _ = try await checkFit("playing after idle", expectedAspect: 16.0 / 9) { abs($0) <= 2 }
         XCTAssertEqual(window.frame, playbackFrame)
         XCTAssertEqual(window.titleVisibility, .hidden)
         XCTAssertTrue(window.standardWindowButton(.closeButton)?.isHidden == true)
+
+        let move = try XCTUnwrap(NSEvent.mouseEvent(with: .mouseMoved,
+            location: NSPoint(x: playing.width / 2, y: playing.height / 2), modifierFlags: [],
+            timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, eventNumber: 1, clickCount: 0, pressure: 0))
+        NSApp.sendEvent(move)
+        for _ in 0..<30 where window.titleVisibility == .hidden { try await Task.sleep(for: .milliseconds(30)) }
+        XCTAssertEqual(window.titleVisibility, .visible, "Pointer activity should reveal the playback chrome")
+        XCTAssertEqual(window.frame, playbackFrame)
+        XCTAssertTrue(model.session.isPlaying)
         model.session.togglePlayback()
         _ = try await checkFit("paused", expectedAspect: 16.0 / 9) { abs($0 - fullDeck) <= 2 }
         XCTAssertFalse(window.styleMask.contains(.fullSizeContentView))

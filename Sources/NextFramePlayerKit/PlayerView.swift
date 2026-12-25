@@ -33,7 +33,7 @@ public struct PlayerView: View {
     @State private var showVolume = false
     @State private var entry = ""
     @State private var controlsVisible = true
-    @State private var controlsHovered = false
+    @State private var controlHoverRegion = ControlHoverRegion()
     @State private var menuTracking = false
     @State private var hideTask: Task<Void, Never>?
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
@@ -110,7 +110,6 @@ public struct PlayerView: View {
         }
         .onChange(of: showControls) { onChromeVisibilityChange?($0) }
         .onChange(of: overlaysControls) { _ in
-            controlsHovered = false
             revealControls()
         }
         .onChange(of: voiceOverEnabled) { _ in revealControls() }
@@ -206,7 +205,7 @@ public struct PlayerView: View {
             }
         })
         .timelineWheelSeek(isEnabled: session.isReady, session: session, axis: timelineAxis,
-                           acceptsNewGesture: !holdChromeVisible && !controlsHovered,
+                           acceptsNewGesture: { !holdChromeVisible && !controlHoverRegion.containsPointer },
                            onMove: { onActivate(); revealControls(); session.scrubByWheel($0, surface: .videoWheel) },
                            onEnd: { session.finishScrub(.videoWheel); revealControls() })
         .onContinuousHover { phase in
@@ -218,10 +217,9 @@ public struct PlayerView: View {
 
     private var measuredControlDeck: some View {
         controlDeck.background {
-            if let onWindowedControlHeightChange, !fullscreen {
-                ControlDeckMeasurement(onChange: onWindowedControlHeightChange)
-                    .allowsHitTesting(false)
-            }
+            ControlDeckMeasurement(hoverRegion: controlHoverRegion,
+                                   onChange: fullscreen ? nil : onWindowedControlHeightChange)
+                .allowsHitTesting(false)
         }
     }
 
@@ -244,10 +242,7 @@ public struct PlayerView: View {
         .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 9)
         .background(PlayerPalette.chrome)
         .overlay(alignment: .top) { Rectangle().fill(PlayerPalette.separator).frame(height: 1 / (NSScreen.main?.backingScaleFactor ?? 2)) }
-        .onHover { hovered in
-            controlsHovered = hovered
-            revealControls()
-        }
+        .onHover { _ in revealControls() }
     }
 
     private var filmstripRangeRow: some View {
@@ -464,11 +459,13 @@ public struct PlayerView: View {
         controlsVisible = true
         hideTask?.cancel()
         hideTask = nil
-        guard overlaysControls, session.isPlaying, !controlsHovered, session.activeScrub == nil, !session.isSeeking,
+        guard overlaysControls, session.isPlaying, session.activeScrub == nil, !session.isSeeking,
               !showTimeEntry, !showVolume, !menuTracking, !holdChromeVisible, !voiceOverEnabled else { return }
         hideTask = Task { @MainActor in
             try? await Task.sleep(nanoseconds: 3_000_000_000)
-            guard !Task.isCancelled, overlaysControls, session.isPlaying, !controlsHovered,
+            // Layout changes can leave SwiftUI's hover state stale. Check the
+            // actual pointer against the current deck in its hosting window.
+            guard !Task.isCancelled, overlaysControls, session.isPlaying, !controlHoverRegion.containsPointer,
                   session.activeScrub == nil, !session.isSeeking, !showTimeEntry, !showVolume, !menuTracking, !holdChromeVisible, !voiceOverEnabled else { return }
             withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { controlsVisible = false }
         }
@@ -476,12 +473,29 @@ public struct PlayerView: View {
 }
 
 @MainActor
-private struct ControlDeckMeasurement: NSViewRepresentable {
-    let onChange: (CGFloat) -> Void
+private final class ControlHoverRegion {
+    weak var view: NSView?
 
-    func makeNSView(context: Context) -> MeasuringView { MeasuringView() }
+    var containsPointer: Bool {
+        guard let view, let window = view.window, window.isKeyWindow, !view.isHiddenOrHasHiddenAncestor else { return false }
+        let location = window.convertPoint(fromScreen: NSEvent.mouseLocation)
+        return view.visibleRect.contains(view.convert(location, from: nil))
+    }
+}
+
+@MainActor
+private struct ControlDeckMeasurement: NSViewRepresentable {
+    let hoverRegion: ControlHoverRegion
+    let onChange: ((CGFloat) -> Void)?
+
+    func makeNSView(context: Context) -> MeasuringView {
+        let view = MeasuringView()
+        hoverRegion.view = view
+        return view
+    }
 
     func updateNSView(_ view: MeasuringView, context: Context) {
+        hoverRegion.view = view
         view.onChange = onChange
         view.reportHeight()
     }

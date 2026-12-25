@@ -110,6 +110,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             scheduleWindowFit()
         }
         window.titlebarAppearsTransparent = playbackPresentation
+        window.appearance = playbackPresentation ? NSAppearance(named: .darkAqua) : nil
         window.titlebarSeparatorStyle = playbackPresentation ? .none : .automatic
         let showTitle = !playbackPresentation || chromeVisible
         window.titleVisibility = showTitle ? .visible : .hidden
