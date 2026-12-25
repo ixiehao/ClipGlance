@@ -262,6 +262,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         case #selector(fitVideoWindow):
             return model.session.isReady && model.session.presentationSize != nil && !model.fullscreen
         case #selector(showMarkerPane):
+            menuItem.title = PlayerText.string(model.isMarkerPaneVisible ? "Hide Marker Pane" : "Show Marker Pane")
             menuItem.state = model.isMarkerPaneVisible ? .on : .off
         case #selector(refreshDatabase), #selector(disconnectDatabase): return model.catalogURL != nil
         case #selector(previous): return model.canNavigate(-1)
@@ -294,7 +295,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     @objc private func toggleSidebar() { model.toggleSidebar() }
     @objc private func toggleFilmstrip() { model.showFilmstrip.toggle() }
     @objc private func togglePlaylist() { model.togglePlaylist() }
-    @objc private func showMarkerPane() { model.show(.markers) }
+    @objc private func showMarkerPane() { model.toggleMarkerPane() }
     @objc private func toggleTimelineMarkers() { model.showTimelineMarkers.toggle() }
     @objc private func togglePlayback() { model.session.togglePlayback() }
     @objc private func backFive() { model.session.skip(by: -5) }

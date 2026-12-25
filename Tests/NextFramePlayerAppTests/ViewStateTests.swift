@@ -83,4 +83,81 @@ final class ViewStateTests: XCTestCase {
         XCTAssertEqual(model.playlist.count, 2)
         XCTAssertEqual(model.currentPlaylistIndex, 1)
     }
+    @MainActor
+    func testMarkerPaneMenuTogglesInsteadOfOnlyShowing() {
+        let domain = "NextFramePlayer.ViewTests.\(UUID())"
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let model = PlayerModel(defaults: defaults)
+
+        // 从隐藏状态进入，再点一次应关闭
+        model.toggleMarkerPane()
+        XCTAssertTrue(model.isMarkerPaneVisible)
+        model.toggleMarkerPane()
+        XCTAssertFalse(model.showSidebar)
+        XCTAssertFalse(model.isMarkerPaneVisible)
+
+        // 从播放列表进入，退出必须回到播放列表，而不是直接收起侧栏
+        model.show(.playlist)
+        model.toggleMarkerPane()
+        XCTAssertTrue(model.isMarkerPaneVisible)
+        model.toggleMarkerPane()
+        XCTAssertTrue(model.isPlaylistVisible)
+
+        // Switching the segmented sidebar picker can invalidate a remembered page.
+        model.show(.markers)
+        model.togglePlaylist()
+        model.sidebarPage = .markers
+        model.toggleMarkerPane()
+        XCTAssertFalse(model.showSidebar)
+
+        model.show(.playlist)
+        model.toggleMarkerPane()
+        model.sidebarPage = .playlist
+        model.togglePlaylist()
+        XCTAssertFalse(model.showSidebar)
+    }
+
+    @MainActor
+    func testTimelineMarkersPersist() {
+        let domain = "NextFramePlayer.ViewTests.\(UUID())"
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let model = PlayerModel(defaults: defaults)
+        XCTAssertTrue(model.showTimelineMarkers)
+
+        model.showTimelineMarkers = false
+        XCTAssertFalse(PlayerModel(defaults: defaults).showTimelineMarkers)
+        model.showTimelineMarkers = true
+        XCTAssertTrue(PlayerModel(defaults: defaults).showTimelineMarkers)
+    }
+
+    @MainActor
+    func testMarkerPaneMenuTitleFollowsState() {
+        let originalLanguage = PlayerText.language
+        defer { PlayerText.setLanguage(originalLanguage) }
+        let domain = "NextFramePlayer.ViewTests.\(UUID())"
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let model = PlayerModel(defaults: defaults)
+        let delegate = PlayerAppDelegate(model: model)
+        let item = NSMenuItem(title: "", action: NSSelectorFromString("showMarkerPane"), keyEquivalent: "")
+
+        XCTAssertTrue(delegate.validateMenuItem(item))
+        XCTAssertEqual(item.title, PlayerText.string("Show Marker Pane"))
+        XCTAssertEqual(item.state, .off)
+
+        model.toggleMarkerPane()
+        XCTAssertTrue(delegate.validateMenuItem(item))
+        XCTAssertEqual(item.title, PlayerText.string("Hide Marker Pane"))
+        XCTAssertEqual(item.state, .on)
+
+        // 菜单标题只在菜单将要打开时重取，切语言后必须再 validate 一次
+        model.language = .simplifiedChinese
+        XCTAssertTrue(delegate.validateMenuItem(item))
+        XCTAssertEqual(item.title, "隐藏标记面板")
+        model.language = .english
+        XCTAssertTrue(delegate.validateMenuItem(item))
+        XCTAssertEqual(item.title, "Hide Marker Pane")
+    }
 }

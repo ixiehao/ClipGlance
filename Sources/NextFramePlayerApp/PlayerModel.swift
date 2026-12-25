@@ -17,7 +17,9 @@ final class PlayerModel: ObservableObject {
     @Published private(set) var markers: [PlaybackMarker] = []
     @Published private(set) var catalogStatus = ""
     @Published private(set) var hiddenLabels: Set<String> = []
-    @Published var showTimelineMarkers = true
+    @Published var showTimelineMarkers: Bool {
+        didSet { defaults.set(showTimelineMarkers, forKey: "view.timelineMarkers") }
+    }
     @Published var showSidebar: Bool {
         didSet { defaults.set(showSidebar, forKey: "view.sidebar") }
     }
@@ -47,6 +49,7 @@ final class PlayerModel: ObservableObject {
         self.defaults = defaults
         showSidebar = defaults.bool(forKey: "view.sidebar")
         showFilmstrip = defaults.object(forKey: "view.filmstrip") as? Bool ?? true
+        showTimelineMarkers = defaults.object(forKey: "view.timelineMarkers") as? Bool ?? true
         sidebarPage = SidebarPage(rawValue: defaults.string(forKey: "view.sidebarPage") ?? "") ?? .playlist
         playerState = session.$state.sink { [weak self] state in
             Task { @MainActor [weak self] in
@@ -77,13 +80,22 @@ final class PlayerModel: ObservableObject {
         if !showSidebar { priorSidebarPage = nil }
     }
 
-    func togglePlaylist() {
-        if isPlaylistVisible {
-            if let priorSidebarPage { sidebarPage = priorSidebarPage; self.priorSidebarPage = nil }
-            else { showSidebar = false }
+    func togglePlaylist() { togglePane(.playlist) }
+
+    func toggleMarkerPane() { togglePane(.markers) }
+
+    private func togglePane(_ page: SidebarPage) {
+        if showSidebar, sidebarPage == page {
+            let previous = priorSidebarPage
+            priorSidebarPage = nil
+            if let previous, previous != page {
+                sidebarPage = previous
+            } else {
+                showSidebar = false
+            }
         } else {
             priorSidebarPage = showSidebar ? sidebarPage : nil
-            sidebarPage = .playlist
+            sidebarPage = page
             showSidebar = true
         }
     }
