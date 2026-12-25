@@ -106,11 +106,26 @@ final class PlaybackModeAndRangeTests: XCTestCase {
 
         // Picture in Picture suspends the loop and restores the user's intent afterwards.
         session.setRangeLoopSuppressed(true)
+        XCTAssertTrue(session.isRangeLoopSuppressed)
         XCTAssertFalse(session.isRangeLoopActive)
         XCTAssertEqual(session.notice, "Range loop is unavailable in Picture in Picture.")
+
+        // The suspension cannot be bypassed from the menu or by editing A/B during PiP.
+        session.setRangeLoopActive(true)
+        XCTAssertFalse(session.isRangeLoopActive)
+        XCTAssertEqual(session.notice, "Range loop is unavailable in Picture in Picture.")
+        XCTAssertTrue(session.setRangeEnd(at: 2.6))
+        XCTAssertEqual(session.playbackRange, PlaybackRange(start: 2.0, end: 2.6))
+        XCTAssertFalse(session.isRangeLoopActive)
+        XCTAssertEqual(session.notice, "Range loop is unavailable in Picture in Picture.")
+        XCTAssertTrue(CMTIME_IS_INVALID(item.forwardPlaybackEndTime))
+
+        // Leaving PiP honors the remembered intent with the latest interval.
         session.setRangeLoopSuppressed(false)
+        XCTAssertFalse(session.isRangeLoopSuppressed)
         XCTAssertTrue(session.isRangeLoopActive)
         XCTAssertNil(session.notice)
+        XCTAssertEqual(item.forwardPlaybackEndTime.seconds, 2.6, accuracy: 0.001)
 
         // Clearing restores natural end-of-item playback.
         session.clearPlaybackRange()

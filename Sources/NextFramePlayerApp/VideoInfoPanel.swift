@@ -102,6 +102,9 @@ final class VideoInfoState: ObservableObject {
     @Published var url: URL?
     @Published var info: MediaInfo?
     @Published var isLoading = false
+    /// Bumped when the interface language changes so the open panel re-renders
+    /// all localized row titles and units, not only the window title.
+    @Published var revision = 0
 }
 
 /// Non-modal inspector panel. It reads metadata asynchronously, cancels a stale
@@ -117,6 +120,9 @@ final class VideoInfoPanelController: NSObject, NSWindowDelegate {
     var currentURL: URL? { state.url }
     var displayedInfo: MediaInfo? { state.info }
     var isLoading: Bool { state.isLoading }
+    /// Rows formatted in the currently active language; used by tests.
+    var displayedRows: [MediaInfoRow] { state.info.map { MediaInfoFormatter.rows(for: $0) } ?? [] }
+    var displayRevision: Int { state.revision }
 
     func show(for url: URL) {
         let panel = makePanelIfNeeded()
@@ -141,8 +147,10 @@ final class VideoInfoPanelController: NSObject, NSWindowDelegate {
         panel?.orderOut(nil)
     }
 
+    /// Refreshes both the window title and the panel body after a language switch.
     func refreshTitle() {
         panel?.title = PlayerText.string("Video Info")
+        state.revision &+= 1
     }
 
     func cancelLoading() {
@@ -216,6 +224,8 @@ private struct VideoInfoView: View {
     @State private var copyReset: Task<Void, Never>?
 
     var body: some View {
+        // Touching the revision re-evaluates the body after a language switch.
+        let _ = state.revision
         VStack(alignment: .leading, spacing: 0) {
             header
             Divider().overlay(PlayerPalette.separator)

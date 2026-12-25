@@ -515,6 +515,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         case #selector(toggleRangeLoop):
             menuItem.state = model.session.isRangeLoopActive ? .on : .off
             return model.session.isReady && model.session.playbackRange != nil
+                && !model.session.isRangeLoopSuppressed
         case #selector(clearRangeLoop):
             return model.session.rangeStart != nil || model.session.rangeEnd != nil
         case #selector(toggleVideoInfo):
@@ -721,10 +722,11 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         let alert = NSAlert()
         alert.messageText = url.lastPathComponent
         alert.informativeText = PlayerText.string(reason)
-        alert.addButton(withTitle: PlayerText.string("Remove from Recent Videos"))
+        // OK is the first (default) button so Return never deletes the record by accident.
         alert.addButton(withTitle: PlayerText.string("OK"))
+        alert.addButton(withTitle: PlayerText.string("Remove from Recent Videos"))
         alert.beginSheetModal(for: window) { [weak self] response in
-            guard response == .alertFirstButtonReturn else { return }
+            guard response == .alertSecondButtonReturn else { return }
             Task { @MainActor [weak self] in self?.model.removeRecent(url) }
         }
     }

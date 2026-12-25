@@ -377,6 +377,20 @@ final class Build14AppTests: XCTestCase {
         XCTAssertEqual(controller.displayedInfo?.encodedResolution, CGSize(width: 640, height: 360))
         XCTAssertNil(controller.displayedInfo?.error)
 
+        // Switching the language re-renders the open panel, not only its window title.
+        let originalLanguage = PlayerText.language
+        defer { PlayerText.setLanguage(originalLanguage) }
+        PlayerText.setLanguage(.english)
+        controller.refreshTitle()
+        let englishRevision = controller.displayRevision
+        XCTAssertEqual(controller.displayedRows.first { $0.key == "Duration" }?.title, "Duration")
+        PlayerText.setLanguage(.simplifiedChinese)
+        controller.refreshTitle()
+        XCTAssertGreaterThan(controller.displayRevision, englishRevision)
+        XCTAssertEqual(controller.displayedRows.first { $0.key == "Duration" }?.title, "时长")
+        XCTAssertEqual(controller.displayedRows.first { $0.key == "Audio Codec" }?.value, PlayerText.string("None"))
+        PlayerText.setLanguage(originalLanguage)
+
         // Switching the video replaces the old information instead of mixing files.
         controller.update(url: flash)
         XCTAssertEqual(controller.currentURL, flash.standardizedFileURL)

@@ -161,6 +161,9 @@ public final class PlaybackSession: ObservableObject {
         guard let start = rangeStart, let end = rangeEnd, end > start else { return nil }
         return PlaybackRange(start: start, end: end)
     }
+    /// True while an external transport such as Picture in Picture owns playback;
+    /// range looping is suspended and cannot be activated until it ends.
+    public var isRangeLoopSuppressed: Bool { rangeLoopSuppressed }
     public var displaySize: CGSize? {
         guard let size = presentationSize else { return nil }
         return rotationQuarterTurns.isMultiple(of: 2) ? size : CGSize(width: size.height, height: size.width)
@@ -618,6 +621,12 @@ public final class PlaybackSession: ObservableObject {
             return
         }
         guard playbackRange != nil, isReady else { return }
+        guard !rangeLoopSuppressed else {
+            // Remember the user's intent so leaving Picture in Picture enables it.
+            rangeLoopResumeAfterSuppression = true
+            notice = "Range loop is unavailable in Picture in Picture."
+            return
+        }
         notice = nil
         activateRangeLoop()
     }
@@ -656,6 +665,12 @@ public final class PlaybackSession: ObservableObject {
 
     private func activateRangeLoop() {
         guard let range = playbackRange, isReady, player.currentItem != nil else { return }
+        guard !rangeLoopSuppressed else {
+            // Setting A/B during Picture in Picture must not bypass the suspension.
+            rangeLoopResumeAfterSuppression = true
+            notice = "Range loop is unavailable in Picture in Picture."
+            return
+        }
         notice = nil
         isRangeLoopActive = true
         rangeLoopResumeAfterSuppression = false

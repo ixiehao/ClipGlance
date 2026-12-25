@@ -150,6 +150,7 @@
 "Remove Unavailable Items" = "移除失效条目";
 "Clear Recent Videos" = "清除最近打开";
 "Remove from Recent Videos" = "从最近打开中移除";
+"OK" = "好";
 "The file has been moved or deleted." = "文件已被移动或删除。";
 "The selected location is a folder, not a video." = "所选位置是文件夹，不是视频。";
 "The file cannot be read." = "文件无法读取。";
