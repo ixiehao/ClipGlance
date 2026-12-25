@@ -129,6 +129,9 @@ public final class PlaybackSession: ObservableObject {
     public private(set) var asset: AVURLAsset?
     public let resumesPlaybackAfterScrub: Bool
     public let openTimeout: TimeInterval?
+    /// Hosts with their own preview layer may opt out of automatically matching
+    /// sidecar subtitles while keeping explicit subtitle selection available.
+    public let automaticallyLoadsExternalSubtitles: Bool
 
     private var frameDuration = 1.0 / 30
     private var rangeBoundaryObserver: Any?
@@ -161,9 +164,11 @@ public final class PlaybackSession: ObservableObject {
     private var subtitleRequest = UUID()
     private var explicitSubtitleChoice = false
 
-    public init(resumesPlaybackAfterScrub: Bool = true, openTimeout: TimeInterval? = 30) {
+    public init(resumesPlaybackAfterScrub: Bool = true, openTimeout: TimeInterval? = 30,
+                automaticallyLoadsExternalSubtitles: Bool = true) {
         self.resumesPlaybackAfterScrub = resumesPlaybackAfterScrub
         self.openTimeout = openTimeout.map { $0.isFinite && $0 > 0 ? $0 : 30 }
+        self.automaticallyLoadsExternalSubtitles = automaticallyLoadsExternalSubtitles
         player.actionAtItemEnd = .pause
     }
     public var isReady: Bool { state == .ready }
@@ -545,7 +550,7 @@ public final class PlaybackSession: ObservableObject {
                     self.updateNativeSubtitleSelection()
                 }
             }
-            guard !self.explicitSubtitleChoice, let url = self.url else { return }
+            guard self.automaticallyLoadsExternalSubtitles, !self.explicitSubtitleChoice, let url = self.url else { return }
             let matching = await Task.detached(priority: .utility) {
                 SubtitleDocument.extensions.map { url.deletingPathExtension().appendingPathExtension($0) }
                     .first { FileManager.default.fileExists(atPath: $0.path) }

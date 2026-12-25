@@ -2,7 +2,7 @@ import AppKit
 import AVFoundation
 import XCTest
 @testable import NextFramePlayerKit
-@testable import NextFrameMediaPlayback
+@testable import NextFrameMediaPlaybackWheelTestSupport
 
 final class PlayerTests: XCTestCase {
     func testTimelineBoundsAndTimeParser() {

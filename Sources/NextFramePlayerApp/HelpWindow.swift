@@ -26,9 +26,13 @@ private struct PlaybackHelpView: View {
     private let shortcuts: [(String, String)] = [
         ("Open Video…", "⌘O"), ("Play / Pause", "Space"),
         ("Previous frame", "←"), ("Next frame", "→"),
+        ("Previous 5 Frames", "⇧←"), ("Next 5 Frames", "⇧→"),
         ("Back 5 seconds", "J"), ("Forward 5 seconds", "L"),
         ("Go to Start", "⌥←"), ("Go to End", "⌥→"),
         ("Jump to Time…", "⌘J"),
+        ("Previous video", "⌘["), ("Next video", "⌘]"),
+        ("Increase Volume", "↑"), ("Decrease Volume", "↓"), ("Mute", "M"),
+        ("Show Sidebar", "⌥⌘S"), ("Show Filmstrip", "⌥⌘F"), ("Show Playlist", "⌥⌘L"),
         ("Full Screen", "⌃⌘F"), ("Save Current Frame…", "⇧⌘S"),
         ("Show Video Info…", "⌘I"), ("Settings…", "⌘,")
     ]
@@ -43,7 +47,7 @@ private struct PlaybackHelpView: View {
                     Text(PlayerText.string("Double-click the video to toggle full screen. Move the pointer to show controls while playing."))
                 }
                 VStack(alignment: .leading, spacing: 9) {
-                    Text(PlayerText.string("Keyboard Shortcuts")).font(.headline)
+                    Text(PlayerText.string("Common Keyboard Shortcuts")).font(.headline)
                     ForEach(shortcuts, id: \.0) { title, shortcut in
                         HStack {
                             Text(PlayerText.string(title))

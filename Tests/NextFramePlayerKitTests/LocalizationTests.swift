@@ -38,7 +38,7 @@ final class LocalizationTests: XCTestCase {
                     "Version %@", "Version %@ (%@)", "Version unavailable", "Developed by",
                     "Licenses & Acknowledgements", "License text unavailable", "Privacy", "Save History", "Clear History",
                     "History is off by default. Turning it on saves history on this Mac. Turning it off immediately clears recent videos and playback positions.",
-                    "History is disabled", "Help", "NextFramePlayer Help", "Keyboard Shortcuts", "Find a frame", "Hide %@", "Quit %@"] {
+                    "History is disabled", "Help", "NextFramePlayer Help", "Common Keyboard Shortcuts", "Find a frame", "Hide %@", "Quit %@"] {
             XCTAssertNotNil(chinese[key], "Missing Chinese localization for \(key)")
             XCTAssertEqual(english[key], key)
             XCTAssertNotEqual(chinese[key], key, "\(key) is not translated")

@@ -4,7 +4,7 @@
 
 | SwiftPM target | 职责 |
 | --- | --- |
-| `NextFrameMediaPlayback` | 私有供应商 target，现有共享滚轮、时间边界、时间码、AVPlayer seek。复制自工作区 MediaPlayback 目录，源码保持一致。使用专属 target 名称，宿主可以继续保留自己的 MediaPlayback 模块。 |
+| `NextFrameMediaPlayback` | 私有供应商 target，现有共享时间边界、时间码、AVPlayer seek。复制自工作区 MediaPlayback 目录，源码保持一致。使用专属 target 名称，宿主可以继续保留自己的 MediaPlayback 模块。旧版公开 View 滚轮扩展仅由测试支持 target 编译，Kit 的运行依赖采用自己的范围感知滚轮逻辑。 |
 | `NextFramePlayerKit` | 播放会话、原生画面、胶片条、播放控制、输入、标记显示、双语界面。 |
 | `VideoLocatorBridge` | 当前视频的本地主库只读验证和时间标记查询。 |
 | `NextFramePlayerApp` | 独立窗口、播放列表、视图及语言菜单、数据库连接和标签筛选、关于窗口。 |
@@ -19,7 +19,7 @@
 
 播放会话提供可观察的 `presentationSize`（AVFoundation 实际显示尺寸，包含旋转等显示信息），关闭或换片时清空。独立 App 按画面显示比例拟合窗口，暂停与播放都使用覆盖式控制栏、标题及侧栏，控制栏向下滑出及唤醒时保持画面和外框稳定。原生窗口不设置文件代理 URL，避免沉浸时残留代理图标。宿主可按自身布局消费 `presentationSize`，`PlayerView` 保持等比完整显示，也可通过可选 `onWindowedControlHeightChange` 接收实际控制栏高度；`immersivePlayback` 可选开启覆盖式沉浸控件，`onChromeVisibilityChange` 将显隐同步给宿主窗口。`allowsWindowDrag` 可选允许从视频画面拖动窗口，宿主通过 `windowDragExclusion` 排除额外交互区域，胶片、进度轨与侧栏保留各自的输入。
 
-`PlaybackSession.rotateVideo(by:)` 以四分之一圈为单位改变显示方向，`displaySize` 为旋转后的窗口布局尺寸。使用 AVPlayerLayer 显示变换，胶片及悬停预览对已缓存图像应用相同方向，不重新解码或提交 seek。换片复位。独立 App 的视频信息面板随 `displaySize` 刷新「显示分辨率」与宽高比（640×360 右转 90° 后显示 360×640、9:16），「编码分辨率」始终为素材原始值，复制纯文本与面板使用同一份数据源。`loadSubtitleFile(_:)` 支持当前影片的 SRT、WebVTT、ASS/SSA 文本，按原生 `confirmedTime`、外置字幕偏移读取活动 cue；原生 AVMediaSelectionGroup 提供内嵌轨选择。具体内嵌格式由系统支持，ASS/SSA 外置轨使用纯文本统一样式。本地精确同名字幕自动匹配，手动选择优先，异步结果通过素材及请求身份防串片。
+`PlaybackSession.rotateVideo(by:)` 以四分之一圈为单位改变显示方向，`displaySize` 为旋转后的窗口布局尺寸。使用 AVPlayerLayer 显示变换，胶片及悬停预览对已缓存图像应用相同方向，不重新解码或提交 seek。换片复位。独立 App 的视频信息面板随 `displaySize` 刷新「显示分辨率」与宽高比（640×360 右转 90° 后显示 360×640、9:16），「编码分辨率」始终为素材原始值，复制纯文本与面板使用同一份数据源。`loadSubtitleFile(_:)` 支持当前影片的 SRT、WebVTT、ASS/SSA 文本，按原生 `confirmedTime`、外置字幕偏移读取活动 cue；原生 AVMediaSelectionGroup 提供内嵌轨选择。具体内嵌格式由系统支持，ASS/SSA 外置轨使用纯文本统一样式。本地精确同名字幕默认自动匹配，手动选择优先，异步结果通过素材及请求身份防串片。自有 AVPlayerLayer 的嵌入宿主可使用 `PlaybackSession(automaticallyLoadsExternalSubtitles: false)` 禁止自动同名字幕匹配，仍可显式选择字幕轨或加载字幕文件。
 
 `PlaybackSession.captureCurrentFrame()` 使用独立零容差解码器返回 `CapturedVideoFrame`（含真实采样时刻、全分辨率图像及 `pngData()`），可由宿主自行保存或复制；播放器叠加的字幕与窗口控件不参与图像。独立应用通过本地播放位置记录恢复影片，宿主可继续显式使用 `open(_:at:)`。`audioTracks` 和 `selectedAudioTrackID` 提供原生音轨可观察状态，`selectAudioTrack(_:)` 切换当前媒体的音轨。画中画由宿主持有 `PlaybackPictureInPicture(session:)`，可将其作为 `PlayerView` 的可选参数 `pictureInPicture` 传入；实际视频层提供 AVKit 内容源，系统播放控制同步至同一会话，关闭时调用 `stop()`。手动旋转须先恢复方向才能进入画中画，系统画中画不包含外置字幕。
 

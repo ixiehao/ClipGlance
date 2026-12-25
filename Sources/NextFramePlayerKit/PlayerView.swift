@@ -1,5 +1,4 @@
 import AppKit
-import NextFrameMediaPlayback
 import SwiftUI
 
 /// Reusable native player. Optional presentation bindings let a host own its
@@ -43,7 +42,6 @@ public struct PlayerView: View {
     @State private var showTimeEntry = false
     @State private var showVolume = false
     @State private var entry = ""
-    @FocusState private var timeEntryFocused: Bool
     @State private var controlsVisible = true
     @State private var controlHoverRegion = ControlHoverRegion()
     @State private var measuredDeckHeight: CGFloat = 140
@@ -457,13 +455,10 @@ public struct PlayerView: View {
             .popover(isPresented: $showTimeEntry) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        TextField("00:00:00.000", text: $entry)
-                            .frame(width: 124)
-                            .focused($timeEntryFocused)
-                            .accessibilityIdentifier("player-time-entry")
-                            .onAppear { timeEntryFocused = true }
-                            .onSubmit(goToEntry)
-                        Button(text("Go"), action: goToEntry)
+                        TimeEntryField(value: $entry, label: text("Go to time"),
+                                       onSubmit: { goToEntry($0) }, onCancel: { showTimeEntry = false })
+                            .frame(width: 132, height: 22)
+                        Button(text("Go")) { goToEntry(entry) }
                             .disabled(Self.validatedTime(entry, duration: session.duration) == nil)
                     }
                     if let hint = timeEntryHint {
@@ -596,8 +591,8 @@ public struct PlayerView: View {
 
     private func speedLabel(_ speed: Float) -> String { "\(speed.formatted(.number.precision(.fractionLength(0...2)).locale(interfaceLocale)))×" }
 
-    private func goToEntry() {
-        guard let time = Self.validatedTime(entry, duration: session.duration) else { return }
+    private func goToEntry(_ input: String) {
+        guard let time = Self.validatedTime(input, duration: session.duration) else { return }
         showTimeEntry = false
         session.seek(to: time)
     }

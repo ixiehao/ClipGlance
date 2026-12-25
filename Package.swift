@@ -11,12 +11,17 @@ let package = Package(
         .executable(name: "NextFramePlayer", targets: ["NextFramePlayerApp"])
     ],
     targets: [
-        .target(name: "NextFrameMediaPlayback", path: "Vendor/MediaPlayback/Sources"),
+        // Kit uses its own timeline-wheel routing. Exclude the vendor View
+        // extension from the runtime dependency so hosts can keep their own
+        // MediaPlayback.playbackWheelSeek without an ambiguous overload.
+        .target(name: "NextFrameMediaPlayback", path: "Vendor/MediaPlayback/Sources", exclude: ["PlaybackWheel.swift"]),
+        .target(name: "NextFrameMediaPlaybackWheelTestSupport", path: "Vendor/MediaPlayback/Sources",
+                exclude: ["PlaybackSeek.swift", "PlaybackTime.swift"]),
         .target(name: "NextFramePlayerKit", dependencies: ["NextFrameMediaPlayback"],
                 resources: [.copy("Resources/Tabler"), .process("Resources/en.lproj"), .process("Resources/zh-Hans.lproj")]),
         .target(name: "VideoLocatorBridge", dependencies: ["NextFramePlayerKit"], linkerSettings: [.linkedLibrary("sqlite3")]),
         .executableTarget(name: "NextFramePlayerApp", dependencies: ["NextFramePlayerKit", "VideoLocatorBridge"]),
-        .testTarget(name: "NextFramePlayerKitTests", dependencies: ["NextFramePlayerKit", "NextFrameMediaPlayback"]),
+        .testTarget(name: "NextFramePlayerKitTests", dependencies: ["NextFramePlayerKit", "NextFrameMediaPlaybackWheelTestSupport"]),
         .testTarget(name: "VideoLocatorBridgeTests", dependencies: ["VideoLocatorBridge"]),
         .testTarget(name: "NextFramePlayerAppTests", dependencies: ["NextFramePlayerApp", "NextFramePlayerKit"])
     ]

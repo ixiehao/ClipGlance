@@ -98,6 +98,35 @@ final class SubtitleTests: XCTestCase {
     }
 
     @MainActor
+    func testHostCanOptOutOfAutomaticSidecarWithoutDisablingExplicitSubtitles() async throws {
+        guard let path = ProcessInfo.processInfo.environment["NEXTFRAMEPLAYER_TEST_SUBTITLE_VIDEO"] else {
+            throw XCTSkip("Set the subtitle synthetic fixture.")
+        }
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("nfp-host-subtitle-\(UUID())")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let video = folder.appendingPathComponent("preview.mp4")
+        let sidecar = folder.appendingPathComponent("preview.srt")
+        try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: video)
+        try "1\n00:00:01,000 --> 00:00:02,000\nHost caption".write(to: sidecar, atomically: true, encoding: .utf8)
+
+        let session = PlaybackSession(automaticallyLoadsExternalSubtitles: false)
+        defer { session.close() }
+        session.open(video, at: 1.5)
+        try await waitFor { session.isReady && !session.isSeeking && !session.subtitleTracks.isEmpty }
+        // Wait beyond the automatic matching task used by the default policy.
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertNil(session.externalSubtitleURL)
+        XCTAssertNil(session.externalSubtitleText)
+        let track = try XCTUnwrap(session.subtitleTracks.first)
+        session.selectEmbeddedSubtitle(track.id)
+        XCTAssertEqual(session.subtitleSelection, .embedded(track.id))
+        session.loadSubtitleFile(sidecar)
+        try await waitFor { session.subtitleSelection == .external }
+        XCTAssertEqual(session.externalSubtitleText, "Host caption")
+    }
+
+    @MainActor
     private func waitFor(_ condition: () -> Bool) async throws {
         for _ in 0..<200 {
             if condition() { return }

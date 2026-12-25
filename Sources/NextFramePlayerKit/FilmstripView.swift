@@ -1,5 +1,4 @@
 import AppKit
-import NextFrameMediaPlayback
 import SwiftUI
 
 @MainActor
