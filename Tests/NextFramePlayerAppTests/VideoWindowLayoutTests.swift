@@ -83,6 +83,9 @@ final class VideoWindowLayoutTests: XCTestCase {
         let controlPoint = NSPoint(x: start.x, y: 26)
         let controlsHit = content.hitTest(content.superview?.convert(controlPoint, from: nil) ?? controlPoint)
         XCTAssertFalse(controlsHit === pointer, "The control deck must receive its own clicks and drags")
+        let formerRangeRow = NSPoint(x: start.x, y: 158)
+        XCTAssertTrue(content.hitTest(content.superview?.convert(formerRangeRow, from: nil) ?? formerRangeRow) === pointer,
+                      "Removing the range row should return that area to the video")
         let dragOrigin = window.frame.origin
         func mouse(_ type: NSEvent.EventType, at point: NSPoint, clicks: Int = 1) throws -> NSEvent {
             try XCTUnwrap(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
@@ -124,8 +127,31 @@ final class VideoWindowLayoutTests: XCTestCase {
         XCTAssertTrue(window.standardWindowButton(.closeButton)?.isHidden == false, "Pointer activity should reveal the playback chrome")
         XCTAssertEqual(window.frame, playbackFrame)
         XCTAssertTrue(model.session.isPlaying)
+
+        let tracker = try XCTUnwrap(pointerTracker(in: window.contentView))
+        let exit = try XCTUnwrap(NSEvent.enterExitEvent(with: .mouseExited, location: NSPoint(x: -10, y: -10),
+            modifierFlags: [], timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+            context: nil, eventNumber: 2, trackingNumber: 0, userData: nil))
+        let exitStart = ContinuousClock.now
+        tracker.mouseExited(with: exit)
+        for _ in 0..<32 where window.standardWindowButton(.closeButton)?.isHidden != true { try await Task.sleep(for: .milliseconds(30)) }
+        XCTAssertTrue(window.standardWindowButton(.closeButton)?.isHidden == true, "Controls should hide after the pointer exits")
+        print("Playback chrome hidden after pointer exit: \(exitStart.duration(to: .now))")
+        XCTAssertLessThan(exitStart.duration(to: .now), .seconds(1))
+        XCTAssertEqual(window.frame, playbackFrame)
+
+        NSApp.sendEvent(move)
+        for _ in 0..<30 where window.standardWindowButton(.closeButton)?.isHidden == true { try await Task.sleep(for: .milliseconds(30)) }
+        XCTAssertTrue(window.standardWindowButton(.closeButton)?.isHidden == false)
+        let idleStart = ContinuousClock.now
+        for _ in 0..<32 where window.standardWindowButton(.closeButton)?.isHidden != true { try await Task.sleep(for: .milliseconds(30)) }
+        XCTAssertTrue(window.standardWindowButton(.closeButton)?.isHidden == true)
+        print("Playback chrome hidden after renewed activity: \(idleStart.duration(to: .now))")
+        XCTAssertLessThan(idleStart.duration(to: .now), .seconds(1))
+
         model.session.togglePlayback()
         _ = try await checkFit("paused", expectedAspect: 16.0 / 9)
+        for _ in 0..<30 where window.standardWindowButton(.closeButton)?.isHidden == true { try await Task.sleep(for: .milliseconds(30)) }
         XCTAssertTrue(window.styleMask.contains(.fullSizeContentView))
         XCTAssertEqual(window.frame, playbackFrame)
         XCTAssertEqual(window.titleVisibility, .hidden)
@@ -150,6 +176,16 @@ final class VideoWindowLayoutTests: XCTestCase {
         if let pointer = view as? VideoWindowPointer.PointerView { return pointer }
         for subview in view.subviews {
             if let pointer = videoPointer(in: subview) { return pointer }
+        }
+        return nil
+    }
+
+    @MainActor
+    private func pointerTracker(in view: NSView?) -> PlaybackKeyboard.KeyView? {
+        guard let view else { return nil }
+        if let tracker = view as? PlaybackKeyboard.KeyView { return tracker }
+        for subview in view.subviews {
+            if let tracker = pointerTracker(in: subview) { return tracker }
         }
         return nil
     }

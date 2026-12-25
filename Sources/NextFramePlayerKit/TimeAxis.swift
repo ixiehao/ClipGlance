@@ -12,14 +12,6 @@ public enum FilmstripRange: String, CaseIterable {
         }
     }
 
-    var shortTitleKey: String {
-        switch self {
-        case .whole: return "Full Video"
-        case .tenSeconds: return "10s"
-        case .thirtySeconds: return "30s"
-        }
-    }
-
     var duration: Double? {
         switch self {
         case .whole: return nil

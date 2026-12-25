@@ -26,6 +26,7 @@ public struct PlayerView: View {
     private let allowsWindowDrag: Bool
     private let windowDragExclusion: (NSPoint, NSWindow) -> Bool
     private let onChromeVisibilityChange: ((Bool) -> Void)?
+    private let onWindowPointerExit: () -> Void
     private let onWindowedControlHeightChange: ((CGFloat) -> Void)?
     @StateObject private var filmstripSampler = FilmstripSampler()
     @State private var localFilmstrip = true
@@ -53,6 +54,7 @@ public struct PlayerView: View {
                 fullscreen: Bool = false, immersivePlayback: Bool = false, holdChromeVisible: Bool = false, allowsWindowDrag: Bool = false,
                 windowDragExclusion: @escaping (NSPoint, NSWindow) -> Bool = { _, _ in false },
                 onChromeVisibilityChange: ((Bool) -> Void)? = nil,
+                onWindowPointerExit: @escaping () -> Void = {},
                 onWindowedControlHeightChange: ((CGFloat) -> Void)? = nil,
                 onActivate: @escaping () -> Void = {}) {
         self.session = session
@@ -74,6 +76,7 @@ public struct PlayerView: View {
         self.allowsWindowDrag = allowsWindowDrag
         self.windowDragExclusion = windowDragExclusion
         self.onChromeVisibilityChange = onChromeVisibilityChange
+        self.onWindowPointerExit = onWindowPointerExit
         self.onWindowedControlHeightChange = onWindowedControlHeightChange
         self.onActivate = onActivate
     }
@@ -99,7 +102,6 @@ public struct PlayerView: View {
             }
             if overlaysControls, session.url != nil, showControls {
                 measuredControlDeck
-                    .background(PlayerPalette.chrome.opacity(0.98))
                     .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
@@ -108,7 +110,13 @@ public struct PlayerView: View {
         .background(PlayerPalette.canvas)
         .environment(\.colorScheme, .dark)
         .environment(\.locale, locale)
-        .overlay { PlaybackKeyboard(session: session, enabled: keyboardEnabled, onActivity: revealControls).allowsHitTesting(false).accessibilityHidden(true) }
+        .overlay {
+            PlaybackKeyboard(session: session, enabled: keyboardEnabled, onActivity: revealControls, onPointerExit: {
+                onWindowPointerExit()
+                if controlsVisible { revealControls() }
+            })
+            .allowsHitTesting(false).accessibilityHidden(true)
+        }
         .onChange(of: fullscreen) { _ in revealControls() }
         .onChange(of: session.isPlaying) { playing in
             hideTask?.cancel()
@@ -248,9 +256,6 @@ public struct PlayerView: View {
 
     private var controlDeck: some View {
         VStack(spacing: 5) {
-            if filmstripVisibility.wrappedValue, session.isReady {
-                filmstripRangeRow
-            }
             if !markers.isEmpty, session.isReady {
                 MarkerLane(markers: markers, axis: timelineAxis) { onActivate(); revealControls(); session.seek(to: $0) }
             }
@@ -263,45 +268,9 @@ public struct PlayerView: View {
             controlRow
         }
         .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 9)
-        .background(PlayerPalette.chrome)
+        .background(overlaysControls ? PlayerPalette.controlsOverlay : PlayerPalette.chrome)
         .overlay(alignment: .top) { Rectangle().fill(PlayerPalette.separator).frame(height: 1 / (NSScreen.main?.backingScaleFactor ?? 2)) }
         .onHover { hovered in if hovered || controlsVisible { revealControls() } }
-    }
-
-    private var filmstripRangeRow: some View {
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 8) {
-                rangePicker
-                Spacer(minLength: 0)
-                rangeLabel
-            }
-            VStack(alignment: .leading, spacing: 3) {
-                rangePicker
-                rangeLabel
-            }
-        }
-        .controlSize(.small)
-    }
-
-    private var rangePicker: some View {
-        Picker(PlayerText.string("Filmstrip Range"), selection: filmstripRange) {
-            ForEach(FilmstripRange.allCases, id: \.self) { range in
-                Text(PlayerText.string(range.shortTitleKey)).tag(range)
-            }
-        }
-        .pickerStyle(.segmented)
-        .labelsHidden()
-        .frame(width: 160)
-        .help(PlayerText.string("Filmstrip Range"))
-        .accessibilityIdentifier("filmstrip-range")
-    }
-
-    private var rangeLabel: some View {
-        Text("\(PlayerTime.code(timelineAxis.start).dropLast(4)) – \(PlayerTime.code(timelineAxis.end).dropLast(4))")
-            .font(.system(.caption2, design: .monospaced))
-            .foregroundStyle(PlayerPalette.secondary)
-            .fixedSize()
-            .accessibilityIdentifier("filmstrip-range-time")
     }
 
     private func followTimelinePosition(_ position: Double) {
@@ -389,6 +358,15 @@ public struct PlayerView: View {
 
     private var moreMenu: some View {
         Menu {
+            Menu(PlayerText.string("Filmstrip Range")) {
+                ForEach(FilmstripRange.allCases, id: \.self) { range in
+                    Button(PlayerText.string(range.titleKey)) {
+                        filmstripRange.wrappedValue = range
+                        filmstripVisibility.wrappedValue = true
+                    }
+                }
+            }
+            Divider()
             Button(PlayerText.string("Back 5 seconds")) { session.skip(by: -5) }.disabled(!session.isReady)
             Button(PlayerText.string("Forward 5 seconds")) { session.skip(by: 5) }.disabled(!session.isReady)
             Button(PlayerText.string("Previous frame")) { session.step(by: -1) }.disabled(!session.canStep)
@@ -496,11 +474,12 @@ public struct PlayerView: View {
         hideTask?.cancel()
         let initial = firstPlaybackHide
         hideTask = Task { @MainActor in
-            try? await Task.sleep(for: initial ? .milliseconds(650) : .seconds(2.5))
+            try? await Task.sleep(for: .milliseconds(650))
             guard !Task.isCancelled else { return }
             hideTask = nil
             firstPlaybackHide = false
-            guard overlaysControls, session.isPlaying, initial || !controlHoverRegion.containsPointer,
+            let pointerOverChrome = controlHoverRegion.containsPointer || (allowsWindowDrag && controlHoverRegion.pointerOverTitleBar)
+            guard overlaysControls, session.isPlaying, initial || !pointerOverChrome,
                   session.activeScrub == nil, !session.isSeeking, !showTimeEntry, !showVolume, !menuTracking, !holdChromeVisible, !voiceOverEnabled else { return }
             controlsVisible = false
         }
@@ -522,6 +501,13 @@ private final class ControlHoverRegion {
         guard let window = view?.window, window.isKeyWindow else { return false }
         let location = window.convertPoint(fromScreen: NSEvent.mouseLocation)
         return contains(location, in: window)
+    }
+
+    var pointerOverTitleBar: Bool {
+        guard let window = view?.window, window.isKeyWindow else { return false }
+        let point = window.convertPoint(fromScreen: NSEvent.mouseLocation)
+        let size = window.frame.size
+        return NSRect(x: 0, y: size.height - 32, width: size.width, height: 32).contains(point)
     }
 }
 

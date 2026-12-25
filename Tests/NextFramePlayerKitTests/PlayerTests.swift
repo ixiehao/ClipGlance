@@ -45,6 +45,12 @@ final class PlayerTests: XCTestCase {
     }
 
     @MainActor
+    func testImmersiveChromeUsesTranslucentBackgrounds() {
+        XCTAssertEqual(NSColor(PlayerPalette.titleOverlay).alphaComponent, 0.56, accuracy: 0.001)
+        XCTAssertEqual(NSColor(PlayerPalette.controlsOverlay).alphaComponent, 0.64, accuracy: 0.001)
+    }
+
+    @MainActor
     func testNativePlaybackSeekAndSwitch() async throws {
         guard let path = ProcessInfo.processInfo.environment["NEXTFRAMEPLAYER_TEST_VIDEO"] else {
             throw XCTSkip("Set NEXTFRAMEPLAYER_TEST_VIDEO to a silent locally generated H.264 sample.")

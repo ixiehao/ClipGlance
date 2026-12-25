@@ -197,7 +197,7 @@ done
 
 if [[ -n "$skipped" ]]; then
     echo
-    echo "未生成:$skipped（缺少编码器或生成失败，其余夹具不受影响）"
+    echo "未生成:${skipped}（缺少编码器或生成失败，其余夹具不受影响）"
 fi
 
 primary="$out_dir/$(fixture_file primary)"

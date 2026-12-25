@@ -28,6 +28,7 @@ struct RootView: View {
                        return point.x >= size.width - width && point.y >= deckHeight && point.y <= size.height - 32
                    },
                    onChromeVisibilityChange: { chromeVisible = $0 },
+                   onWindowPointerExit: { sidebarHovered = false },
                    onWindowedControlHeightChange: { deckHeight = $0 })
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topLeading) {
@@ -42,7 +43,7 @@ struct RootView: View {
         .overlay(alignment: .top) {
             if chromeVisible {
                 ZStack {
-                    Color.black.opacity(0.68)
+                    PlayerPalette.titleOverlay
                     Text(session.url?.lastPathComponent ?? "NextFramePlayer")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(PlayerPalette.primary)

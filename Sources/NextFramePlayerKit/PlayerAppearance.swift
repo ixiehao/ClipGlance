@@ -5,6 +5,8 @@ import SwiftUI
 public enum PlayerPalette {
     public static let canvas = Color.black
     public static let chrome = Color(red: 27 / 255, green: 28 / 255, blue: 30 / 255)
+    public static let titleOverlay = Color.black.opacity(0.56)
+    public static let controlsOverlay = Color.black.opacity(0.64)
     public static let panel = Color(red: 35 / 255, green: 36 / 255, blue: 39 / 255)
     public static let raised = Color(red: 45 / 255, green: 47 / 255, blue: 51 / 255)
     public static let separator = Color.white.opacity(0.10)
@@ -235,6 +237,7 @@ struct PlaybackKeyboard: NSViewRepresentable {
     let session: PlaybackSession
     var enabled = true
     var onActivity: () -> Void = {}
+    var onPointerExit: () -> Void = {}
 
     func makeNSView(context: Context) -> KeyView { KeyView() }
 
@@ -242,6 +245,7 @@ struct PlaybackKeyboard: NSViewRepresentable {
         view.session = session
         view.enabled = enabled
         view.onActivity = onActivity
+        view.onPointerExit = onPointerExit
     }
 
     static func dismantleNSView(_ view: KeyView, coordinator: ()) { view.stop() }
@@ -250,9 +254,25 @@ struct PlaybackKeyboard: NSViewRepresentable {
         weak var session: PlaybackSession?
         var enabled = true
         var onActivity: () -> Void = {}
+        var onPointerExit: () -> Void = {}
         private var monitor: Any?
+        private var pointerTrackingArea: NSTrackingArea?
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
+        override func updateTrackingAreas() {
+            super.updateTrackingAreas()
+            if let pointerTrackingArea { removeTrackingArea(pointerTrackingArea) }
+            let area = NSTrackingArea(rect: .zero, options: [.mouseEnteredAndExited, .activeAlways, .inVisibleRect], owner: self, userInfo: nil)
+            addTrackingArea(area)
+            pointerTrackingArea = area
+        }
+
+        override func mouseExited(with event: NSEvent) {
+            guard let window, session?.isReady == true,
+                  !NSRect(origin: .zero, size: window.frame.size).contains(event.locationInWindow) else { return }
+            onPointerExit()
+        }
 
         override func viewDidMoveToWindow() {
             super.viewDidMoveToWindow()
