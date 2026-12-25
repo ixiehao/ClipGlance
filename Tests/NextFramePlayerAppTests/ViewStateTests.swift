@@ -160,4 +160,28 @@ final class ViewStateTests: XCTestCase {
         XCTAssertTrue(delegate.validateMenuItem(item))
         XCTAssertEqual(item.title, "Hide Marker Pane")
     }
+    @MainActor
+    func testCatalogLifecycleKeepsTimelinePreference() {
+        let domain = "NextFramePlayer.ViewTests.\(UUID())"
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let model = PlayerModel(defaults: defaults)
+        model.showTimelineMarkers = false
+        XCTAssertFalse(PlayerModel(defaults: defaults).showTimelineMarkers)
+
+        // 断开数据库不得改动全局显示偏好
+        model.disconnectCatalog()
+        XCTAssertFalse(model.showTimelineMarkers)
+        XCTAssertFalse(PlayerModel(defaults: defaults).showTimelineMarkers)
+
+        // 重新连接（含打开新库）同样不得改动，也不得把 true 写回 defaults
+        let absent = URL(fileURLWithPath: "/tmp/nfp-absent-\(UUID().uuidString).sqlite")
+        model.connectCatalog(absent)
+        XCTAssertFalse(model.showTimelineMarkers)
+        XCTAssertFalse(PlayerModel(defaults: defaults).showTimelineMarkers)
+
+        // 用户主动打开仍然生效，且能跨实例读回
+        model.showTimelineMarkers = true
+        XCTAssertTrue(PlayerModel(defaults: defaults).showTimelineMarkers)
+    }
 }

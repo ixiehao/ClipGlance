@@ -221,7 +221,6 @@ final class PlayerModel: ObservableObject {
         clearMarkers()
         catalogURL = url
         hiddenLabels = []
-        showTimelineMarkers = true
         show(.markers)
         refreshMarkers()
     }
@@ -231,7 +230,6 @@ final class PlayerModel: ObservableObject {
         catalogURL = nil
         hiddenLabels = []
         catalogStatus = ""
-        showTimelineMarkers = true
     }
 
     func setLabel(_ label: String, visible: Bool) {
