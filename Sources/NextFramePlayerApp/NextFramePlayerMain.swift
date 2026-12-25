@@ -40,6 +40,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private var infoDisplaySize: AnyCancellable?
     private var settingsWindow: NSWindow?
     private var aboutWindow: AboutWindow?
+    private var helpWindow: HelpWindow?
     private var recentObserver: AnyCancellable?
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
 
@@ -238,6 +239,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         infoPanel?.close()
         settingsWindow?.close()
         aboutWindow?.close()
+        helpWindow?.close()
         model.close()
     }
     func applicationWillTerminate(_ notification: Notification) {
@@ -275,8 +277,9 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         app.addItem(settingsItem)
         openSettingsItem = settingsItem
         app.addItem(.separator())
-        app.addItem(NSMenuItem(title: PlayerText.string("Hide"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
-        app.addItem(NSMenuItem(title: PlayerText.string("Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
+        app.addItem(NSMenuItem(title: String(format: PlayerText.string("Hide %@"), name), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
+        app.addItem(.separator())
+        app.addItem(NSMenuItem(title: String(format: PlayerText.string("Quit %@"), name), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         addMenu(app, to: menu)
 
         let file = NSMenu(title: PlayerText.string("File"))
@@ -418,8 +421,12 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         window.addItem(.separator())
         window.addItem(item(PlayerText.string("Show Video Info…"), action: #selector(toggleVideoInfo), key: "i"))
         addMenu(window, to: menu)
-        NSApp.windowsMenu = window
+        let help = NSMenu(title: PlayerText.string("Help"))
+        help.addItem(item(PlayerText.string("NextFramePlayer Help"), action: #selector(openHelp)))
+        addMenu(help, to: menu)
         NSApp.mainMenu = menu
+        NSApp.windowsMenu = window
+        NSApp.helpMenu = help
     }
 
     private func titleWithKey(_ key: String, _ shortcut: String) -> String {
@@ -724,6 +731,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         model.language = choice
         settingsWindow?.title = PlayerText.string("Settings")
         aboutWindow?.refreshTitle()
+        helpWindow?.refreshTitle()
         infoPanel?.refreshTitle()
         buildMenu()
     }
@@ -841,6 +849,13 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     @objc private func copyTime() {
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(PlayerTime.code(model.session.confirmedTime), forType: .string)
+    }
+
+    @objc private func openHelp() {
+        let panel = helpWindow ?? HelpWindow(model: model)
+        helpWindow = panel
+        panel.refreshTitle()
+        panel.makeKeyAndOrderFront(nil)
     }
 
     @objc private func about() {

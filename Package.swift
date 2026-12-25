@@ -11,12 +11,12 @@ let package = Package(
         .executable(name: "NextFramePlayer", targets: ["NextFramePlayerApp"])
     ],
     targets: [
-        .target(name: "MediaPlayback", path: "Vendor/MediaPlayback/Sources"),
-        .target(name: "NextFramePlayerKit", dependencies: ["MediaPlayback"],
+        .target(name: "NextFrameMediaPlayback", path: "Vendor/MediaPlayback/Sources"),
+        .target(name: "NextFramePlayerKit", dependencies: ["NextFrameMediaPlayback"],
                 resources: [.copy("Resources/Tabler"), .process("Resources/en.lproj"), .process("Resources/zh-Hans.lproj")]),
         .target(name: "VideoLocatorBridge", dependencies: ["NextFramePlayerKit"], linkerSettings: [.linkedLibrary("sqlite3")]),
         .executableTarget(name: "NextFramePlayerApp", dependencies: ["NextFramePlayerKit", "VideoLocatorBridge"]),
-        .testTarget(name: "NextFramePlayerKitTests", dependencies: ["NextFramePlayerKit", "MediaPlayback"]),
+        .testTarget(name: "NextFramePlayerKitTests", dependencies: ["NextFramePlayerKit", "NextFrameMediaPlayback"]),
         .testTarget(name: "VideoLocatorBridgeTests", dependencies: ["VideoLocatorBridge"]),
         .testTarget(name: "NextFramePlayerAppTests", dependencies: ["NextFramePlayerApp", "NextFramePlayerKit"])
     ]

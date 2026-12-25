@@ -1,5 +1,5 @@
 import AppKit
-import MediaPlayback
+import NextFrameMediaPlayback
 import SwiftUI
 
 /// Reusable native player. Optional presentation bindings let a host own its
@@ -43,6 +43,7 @@ public struct PlayerView: View {
     @State private var showTimeEntry = false
     @State private var showVolume = false
     @State private var entry = ""
+    @FocusState private var timeEntryFocused: Bool
     @State private var controlsVisible = true
     @State private var controlHoverRegion = ControlHoverRegion()
     @State private var measuredDeckHeight: CGFloat = 140
@@ -96,6 +97,10 @@ public struct PlayerView: View {
         self.language = language
     }
 
+    private var resolvedLanguage: PlayerLanguage { language ?? PlayerText.language }
+    private var interfaceLocale: Locale { language?.locale ?? locale }
+    private func text(_ key: String) -> String { PlayerText.string(key, language: resolvedLanguage) }
+
     private var filmstripVisibility: Binding<Bool> { externalFilmstrip ?? $localFilmstrip }
     private var filmstripRange: Binding<FilmstripRange> { externalFilmstripRange ?? $localFilmstripRange }
     private var timeDisplayMode: Binding<TimeDisplayMode> { externalTimeDisplay ?? $localTimeDisplay }
@@ -109,9 +114,6 @@ public struct PlayerView: View {
     }
 
     public var body: some View {
-        // Reading the stored language invalidates the whole deck, including leaf
-        // controls whose only input is a stable localization key.
-        let _ = language
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
                 monitor
@@ -128,8 +130,8 @@ public struct PlayerView: View {
         .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: showControls)
         .background(PlayerPalette.canvas)
         .environment(\.colorScheme, .dark)
-        .environment(\.locale, locale)
-        .environment(\.playerLanguage, language ?? PlayerText.language)
+        .environment(\.locale, interfaceLocale)
+        .environment(\.playerLanguage, resolvedLanguage)
         .overlay {
             PlaybackKeyboard(session: session, enabled: keyboardEnabled, onActivity: revealControls, onPointerExit: {
                 onWindowPointerExit()
@@ -188,7 +190,7 @@ public struct PlayerView: View {
         ZStack {
             PlayerPalette.canvas
             NativePlayerSurface(player: session.player, rotationQuarterTurns: session.rotationQuarterTurns, pictureInPicture: pictureInPicture)
-                .accessibilityLabel(PlayerText.string("Video"))
+                .accessibilityLabel(text("Video"))
 
             switch session.state {
             case .empty:
@@ -196,7 +198,7 @@ public struct PlayerView: View {
                     PlayerIcon("movie", size: 54).foregroundStyle(PlayerPalette.secondary)
                     if let onOpen {
                         Button(action: onOpen) {
-                            Text(PlayerText.string("Open Video…"))
+                            Text(text("Open Video…"))
                                 .font(.system(size: 14, weight: .medium))
                                 .padding(.horizontal, 18).padding(.vertical, 10)
                                 .foregroundStyle(.white)
@@ -206,19 +208,19 @@ public struct PlayerView: View {
                         .keyboardShortcut("o", modifiers: .command)
                         .accessibilityIdentifier("open-video")
                     }
-                    Text(PlayerText.string("Drop a video here to start browsing"))
+                    Text(text("Drop a video here to start browsing"))
                         .font(.callout).foregroundStyle(PlayerPalette.secondary)
                 }
             case .loading:
                 VStack(spacing: 10) {
                     ProgressView().controlSize(.regular).tint(.white)
-                    Text(PlayerText.string("Opening video…")).font(.callout).foregroundStyle(PlayerPalette.secondary)
+                    Text(text("Opening video…")).font(.callout).foregroundStyle(PlayerPalette.secondary)
                 }
             case .failed(let reason):
                 VStack(spacing: 12) {
                     PlayerIcon("info-circle", size: 30).foregroundStyle(PlayerPalette.secondary)
-                    Text(PlayerText.string(reason)).font(.headline).foregroundStyle(PlayerPalette.primary).multilineTextAlignment(.center)
-                    if let onOpen { Button(PlayerText.string("Open Another Video…"), action: onOpen) }
+                    Text(text(reason)).font(.headline).foregroundStyle(PlayerPalette.primary).multilineTextAlignment(.center)
+                    if let onOpen { Button(text("Open Another Video…"), action: onOpen) }
                 }
                 .padding(22)
             case .ready:
@@ -231,7 +233,7 @@ public struct PlayerView: View {
         .overlay { externalSubtitleOverlay }
         .overlay(alignment: fullscreen ? .topLeading : .bottomLeading) {
             if let notice = session.notice {
-                Text(PlayerText.string(notice))
+                Text(text(notice))
                     .font(.caption).foregroundStyle(PlayerPalette.primary)
                     .padding(.horizontal, 9).padding(.vertical, 6)
                     .background(.black.opacity(0.8), in: RoundedRectangle(cornerRadius: 5))
@@ -265,7 +267,7 @@ public struct PlayerView: View {
             if !allowsWindowDrag, case .active = phase { revealControls() }
         }
         .id(session.mediaID)
-        .accessibilityHint(PlayerText.string("Scroll to browse, Option to fine-tune"))
+        .accessibilityHint(text("Scroll to browse, Option to fine-tune"))
     }
 
     private var measuredControlDeck: some View {
@@ -411,31 +413,31 @@ public struct PlayerView: View {
     private var volumeIcon: String { session.isMuted || session.volume == 0 ? "volume-off" : "volume" }
     private var volumeSlider: some View {
         Slider(value: Binding(get: { Double(session.volume) }, set: { session.setVolume(Float($0)) }), in: 0...1)
-            .accessibilityLabel(PlayerText.string("Volume"))
+            .accessibilityLabel(text("Volume"))
     }
 
     private var moreMenu: some View {
         Menu {
-            Menu(PlayerText.string("Filmstrip Range")) {
+            Menu(text("Filmstrip Range")) {
                 ForEach(FilmstripRange.allCases, id: \.self) { range in
-                    Button(PlayerText.string(range.titleKey)) {
+                    Button(text(range.titleKey)) {
                         filmstripRange.wrappedValue = range
                         filmstripVisibility.wrappedValue = true
                     }
                 }
             }
             Divider()
-            Button(PlayerText.string("Back 5 seconds")) { session.skip(by: -5) }.disabled(!session.isReady)
-            Button(PlayerText.string("Forward 5 seconds")) { session.skip(by: 5) }.disabled(!session.isReady)
-            Button(PlayerText.string("Previous frame")) { session.step(by: -1) }.disabled(!session.canStep)
-            Button(PlayerText.string("Next frame")) { session.step(by: 1) }.disabled(!session.canStep)
-            if let onPrevious { Button(PlayerText.string("Previous video"), action: onPrevious).disabled(!previousEnabled) }
-            if let onNext { Button(PlayerText.string("Next video"), action: onNext).disabled(!nextEnabled) }
-            Button(PlayerText.string("Copy confirmed time"), action: copyTime).disabled(!canCopyTime)
+            Button(text("Back 5 seconds")) { session.skip(by: -5) }.disabled(!session.isReady)
+            Button(text("Forward 5 seconds")) { session.skip(by: 5) }.disabled(!session.isReady)
+            Button(text("Previous frame")) { session.step(by: -1) }.disabled(!session.canStep)
+            Button(text("Next frame")) { session.step(by: 1) }.disabled(!session.canStep)
+            if let onPrevious { Button(text("Previous video"), action: onPrevious).disabled(!previousEnabled) }
+            if let onNext { Button(text("Next video"), action: onNext).disabled(!nextEnabled) }
+            Button(text("Copy confirmed time"), action: copyTime).disabled(!canCopyTime)
         } label: { PlayerIcon("dots", size: 19).frame(width: 30, height: 32) }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-        .accessibilityLabel(PlayerText.string("More playback controls"))
-        .help(PlayerText.string("More playback controls"))
+        .accessibilityLabel(text("More playback controls"))
+        .help(text("More playback controls"))
     }
 
     private var timeDisplay: some View {
@@ -450,17 +452,22 @@ public struct PlayerView: View {
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("player-time")
-            .help(PlayerText.string("Go to time"))
+            .help(text("Go to time"))
             .disabled(!session.isReady)
             .popover(isPresented: $showTimeEntry) {
                 VStack(alignment: .leading, spacing: 6) {
                     HStack {
-                        TextField("00:00:00.000", text: $entry).frame(width: 124).onSubmit(goToEntry)
-                        Button(PlayerText.string("Go"), action: goToEntry)
+                        TextField("00:00:00.000", text: $entry)
+                            .frame(width: 124)
+                            .focused($timeEntryFocused)
+                            .accessibilityIdentifier("player-time-entry")
+                            .onAppear { timeEntryFocused = true }
+                            .onSubmit(goToEntry)
+                        Button(text("Go"), action: goToEntry)
                             .disabled(Self.validatedTime(entry, duration: session.duration) == nil)
                     }
                     if let hint = timeEntryHint {
-                        Text(PlayerText.string(hint))
+                        Text(text(hint))
                             .font(.caption).foregroundStyle(.red)
                             .fixedSize(horizontal: false, vertical: true)
                             .frame(maxWidth: 220, alignment: .leading)
@@ -477,9 +484,9 @@ public struct PlayerView: View {
             .buttonStyle(.plain)
             .disabled(!session.isReady)
             .accessibilityIdentifier("player-time-display-toggle")
-            .accessibilityLabel(PlayerText.string("Time Display"))
-            .accessibilityValue(PlayerText.string(timeDisplayMode.wrappedValue.titleKey))
-            .help(PlayerText.string("Click to switch between total and remaining time"))
+            .accessibilityLabel(text("Time Display"))
+            .accessibilityValue(text(timeDisplayMode.wrappedValue.titleKey))
+            .help(text("Click to switch between total and remaining time"))
         }
         .fixedSize(horizontal: true, vertical: false)
     }
@@ -542,15 +549,15 @@ public struct PlayerView: View {
             .fixedSize()
         }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
-        .help(PlayerText.string("Playback speed"))
-        .accessibilityLabel(PlayerText.string("Playback speed"))
+        .help(text("Playback speed"))
+        .accessibilityLabel(text("Playback speed"))
         .accessibilityValue(speedLabel(session.rate))
     }
 
     private var subtitleMenu: some View {
         Menu {
             Button { session.disableSubtitles() } label: {
-                subtitleChoice(PlayerText.string("Disable Subtitles"), selected: session.subtitleSelection == .off)
+                subtitleChoice(text("Disable Subtitles"), selected: session.subtitleSelection == .off)
             }
             ForEach(session.subtitleTracks) { track in
                 Button { session.selectEmbeddedSubtitle(track.id) } label: {
@@ -563,12 +570,12 @@ public struct PlayerView: View {
                 }
             }
             Divider()
-            Button(PlayerText.string("Add Subtitle File…"), action: session.chooseSubtitleFile)
+            Button(text("Add Subtitle File…")) { session.chooseSubtitleFile(language: resolvedLanguage) }
             if session.subtitleSelection == .external {
                 Divider()
-                Button(PlayerText.string("Advance Subtitles by 0.1s")) { session.adjustSubtitleDelay(by: -0.1) }
-                Button(PlayerText.string("Delay Subtitles by 0.1s")) { session.adjustSubtitleDelay(by: 0.1) }
-                Button(PlayerText.string("Reset Subtitle Sync"), action: session.resetSubtitleDelay)
+                Button(text("Advance Subtitles by 0.1s")) { session.adjustSubtitleDelay(by: -0.1) }
+                Button(text("Delay Subtitles by 0.1s")) { session.adjustSubtitleDelay(by: 0.1) }
+                Button(text("Reset Subtitle Sync"), action: session.resetSubtitleDelay)
             }
         } label: {
             PlayerIcon("badge-cc", size: 19)
@@ -578,8 +585,8 @@ public struct PlayerView: View {
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         .disabled(!session.isReady)
         .accessibilityIdentifier("player-subtitles")
-        .accessibilityLabel(PlayerText.string("Subtitles"))
-        .help(PlayerText.string("Subtitles"))
+        .accessibilityLabel(text("Subtitles"))
+        .help(text("Subtitles"))
     }
 
     @ViewBuilder private func subtitleChoice(_ name: String, selected: Bool) -> some View {
@@ -587,7 +594,7 @@ public struct PlayerView: View {
         else { Text(name) }
     }
 
-    private func speedLabel(_ speed: Float) -> String { "\(speed.formatted(.number.precision(.fractionLength(0...2)).locale(locale)))×" }
+    private func speedLabel(_ speed: Float) -> String { "\(speed.formatted(.number.precision(.fractionLength(0...2)).locale(interfaceLocale)))×" }
 
     private func goToEntry() {
         guard let time = Self.validatedTime(entry, duration: session.duration) else { return }
@@ -721,7 +728,6 @@ private struct ProgressTimeline: View {
     @Environment(\.playerLanguage) private var language
 
     var body: some View {
-        let _ = language
         GeometryReader { geometry in
             let width = max(1, geometry.size.width)
             let fraction = axis.fraction(for: session.position)
@@ -776,13 +782,13 @@ private struct ProgressTimeline: View {
             .accessibilityRepresentation {
                 Slider(value: Binding(get: { min(axis.end, max(axis.start, session.position)) }, set: { session.seek(to: $0) }),
                        in: axis.start...max(axis.start + 0.001, axis.end)) {
-                    Text(PlayerText.string("Video timeline"))
+                    Text(PlayerText.string("Video timeline", language: language))
                 }
                 .accessibilityValue(PlayerTime.code(session.position))
                 .accessibilityIdentifier("player-progress")
                 .disabled(!session.isReady)
             }
-            .help(PlayerText.string("Click, drag or scroll to seek. Hold Option for finer movement."))
+            .help(PlayerText.string("Click, drag or scroll to seek. Hold Option for finer movement.", language: language))
         }
         .frame(height: 16)
         .onDisappear { finishDrag(); session.finishScrub(.timelineWheel) }
@@ -809,11 +815,10 @@ private struct PictureInPictureButton: View {
     @Environment(\.playerLanguage) private var language
 
     var body: some View {
-        let _ = language
         PlayerControl(icon: "picture-in-picture", title: controller.isActive ? "Exit Picture in Picture" : "Picture in Picture",
                       selected: controller.isActive, action: { controller.toggle() })
             .disabled(!controller.canToggle)
-            .help(PlayerText.string(controller.isActive ? "Exit Picture in Picture" : (controller.unavailabilityReason ?? controller.subtitleNotice ?? "Picture in Picture")))
+            .help(PlayerText.string(controller.isActive ? "Exit Picture in Picture" : (controller.unavailabilityReason ?? controller.subtitleNotice ?? "Picture in Picture"), language: language))
             .accessibilityIdentifier("player-picture-in-picture")
     }
 }

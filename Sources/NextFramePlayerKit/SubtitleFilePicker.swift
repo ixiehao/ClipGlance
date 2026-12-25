@@ -2,10 +2,12 @@ import AppKit
 import UniformTypeIdentifiers
 
 public extension PlaybackSession {
-    func chooseSubtitleFile() {
+    func chooseSubtitleFile() { chooseSubtitleFile(language: PlayerText.language) }
+
+    func chooseSubtitleFile(language: PlayerLanguage) {
         guard isReady else { return }
         let panel = NSOpenPanel()
-        panel.title = PlayerText.string("Add Subtitle File…")
+        panel.title = PlayerText.string("Add Subtitle File…", language: language)
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = false
         panel.allowedContentTypes = SubtitleDocument.extensions.compactMap { UTType(filenameExtension: $0) }

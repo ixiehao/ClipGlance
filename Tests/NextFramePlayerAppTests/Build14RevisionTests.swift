@@ -245,6 +245,7 @@ final class Build14RevisionTests: XCTestCase {
         let (_, domain) = try makeModel("Recent")
         defer { UserDefaults().removePersistentDomain(forName: domain) }
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defaults.set(true, forKey: PlayerModel.savesHistoryKey)
         do {
             let model = PlayerModel(defaults: defaults)
             defer { model.close() }

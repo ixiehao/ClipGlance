@@ -1,7 +1,7 @@
 import AVFoundation
 import Combine
 import Foundation
-import MediaPlayback
+import NextFrameMediaPlayback
 
 public struct PlaybackMarker: Identifiable, Hashable, Sendable {
     public let id: String

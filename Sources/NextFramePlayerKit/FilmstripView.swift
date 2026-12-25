@@ -1,5 +1,5 @@
 import AppKit
-import MediaPlayback
+import NextFrameMediaPlayback
 import SwiftUI
 
 @MainActor
@@ -14,6 +14,7 @@ struct FilmstripView: View {
     @State private var clickTarget: Double?
     @State private var dragging = false
     @GestureState private var tracking = false
+    @Environment(\.playerLanguage) private var language
 
     private struct Request: Hashable {
         let media: UUID
@@ -145,12 +146,12 @@ struct FilmstripView: View {
             }
             .accessibilityRepresentation {
                 Slider(value: Binding(get: { min(axis.end, max(axis.start, session.position)) }, set: { session.seek(to: $0) }),
-                       in: axis.start...max(axis.start + 0.001, axis.end)) { Text(PlayerText.string("Video timeline")) }
+                       in: axis.start...max(axis.start + 0.001, axis.end)) { Text(PlayerText.string("Video timeline", language: language)) }
                     .accessibilityValue(PlayerTime.code(session.position))
                     .accessibilityIdentifier("player-filmstrip")
                     .disabled(!session.isReady)
             }
-            .help(PlayerText.string("Click a thumbnail to seek to its frame. Drag or scroll to browse."))
+            .help(PlayerText.string("Click a thumbnail to seek to its frame. Drag or scroll to browse.", language: language))
         }
         .frame(height: 62)
         .onDisappear { finishDrag(); session.finishScrub(.filmstripWheel); hoverSampler.clear() }
@@ -184,6 +185,7 @@ struct FilmstripView: View {
 
 @MainActor
 struct MarkerLane: View {
+    @Environment(\.playerLanguage) private var language
     let markers: [PlaybackMarker]
     let axis: TimeAxis
     let seek: (Double) -> Void
@@ -226,7 +228,7 @@ struct MarkerLane: View {
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
                     .fixedSize()
-                    .accessibilityLabel(PlayerText.string("Nearby markers"))
+                    .accessibilityLabel(PlayerText.string("Nearby markers", language: language))
                     .position(x: group.x, y: 9)
                 }
             }

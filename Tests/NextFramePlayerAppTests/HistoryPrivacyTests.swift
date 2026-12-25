@@ -26,6 +26,42 @@ final class HistoryPrivacyTests: XCTestCase {
     }
 
     @MainActor
+    func testFreshOrUpgradedWithoutExplicitConsentDoesNotKeepHistory() async throws {
+        let (defaults, domain, first, second, folder) = try fixturePair()
+        defer {
+            defaults.removePersistentDomain(forName: domain)
+            try? FileManager.default.removeItem(at: folder)
+        }
+        XCTAssertNil(defaults.object(forKey: PlayerModel.savesHistoryKey))
+        // Old versions could have saved these without an explicit opt-in.
+        RecentVideosStore(defaults: defaults).add(first)
+        let identity = try XCTUnwrap(PlaybackPositionIdentity(first))
+        PlaybackPositionStore(defaults: defaults).save(identity: identity, duration: 12, position: 3.5)
+        let model = PlayerModel(defaults: defaults)
+        defer { model.close() }
+        XCTAssertFalse(model.savesHistory)
+        assertEmptyHistory(model, defaults)
+        model.open([first, second])
+        try await waitFor { model.session.isReady && !model.session.isSeeking }
+        XCTAssertEqual(model.session.confirmedTime, 0, accuracy: 0.04)
+        model.session.seek(to: 2.0)
+        try await waitFor { !model.session.isSeeking && abs(model.session.confirmedTime - 2.0) < 0.04 }
+        model.restoreDefaultPreferences()
+        XCTAssertFalse(model.savesHistory)
+        assertEmptyHistory(model, defaults)
+        model.savesHistory = true
+        model.selectVideo(second)
+        try await waitFor { model.session.isReady && model.recentVideos == [second] }
+        model.session.seek(to: 2.0)
+        try await waitFor { !model.session.isSeeking && defaults.data(forKey: recordsKey) != nil }
+        model.close()
+        let reopened = PlayerModel(defaults: defaults)
+        defer { reopened.close() }
+        XCTAssertTrue(reopened.savesHistory)
+        XCTAssertEqual(reopened.recentVideos, [second])
+    }
+
+    @MainActor
     func testDisableDuringPlaybackClearsBothStoresAndBlocksAllWritePaths() async throws {
         let (defaults, domain, first, second, folder) = try fixturePair()
         defer {
@@ -34,6 +70,7 @@ final class HistoryPrivacyTests: XCTestCase {
         }
         let model = PlayerModel(defaults: defaults)
         defer { model.close() }
+        model.savesHistory = true
         model.open([first, second])
         try await waitFor { model.session.isReady && model.recentVideos == [first] }
         model.session.seek(to: 1.0)
@@ -84,6 +121,7 @@ final class HistoryPrivacyTests: XCTestCase {
             defaults.removePersistentDomain(forName: domain)
             try? FileManager.default.removeItem(at: folder)
         }
+        defaults.set(true, forKey: PlayerModel.savesHistoryKey)
         let identity = try XCTUnwrap(PlaybackPositionIdentity(first))
         PlaybackPositionStore(defaults: defaults).save(identity: identity, duration: 12, position: 3.5)
         RecentVideosStore(defaults: defaults).add(first)
@@ -125,16 +163,19 @@ final class HistoryPrivacyTests: XCTestCase {
         let app = NSApplication.shared
         let previousMenu = app.mainMenu
         let previousWindowsMenu = app.windowsMenu
+        let previousHelpMenu = app.helpMenu
         let language = PlayerText.language
         let languageRaw = UserDefaults.standard.string(forKey: "player.language")
         let domain = "NextFramePlayer.HistoryPrivacy.\(UUID())"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        defaults.set(true, forKey: PlayerModel.savesHistoryKey)
         defaults.set(["/tmp/private-title.mp4"], forKey: RecentVideosStore.storageKey)
         let model = PlayerModel(defaults: defaults)
         let delegate = PlayerAppDelegate(model: model)
         defer {
             app.mainMenu = previousMenu
             app.windowsMenu = previousWindowsMenu
+            app.helpMenu = previousHelpMenu
             PlayerText.setLanguage(language)
             if languageRaw == nil { UserDefaults.standard.removeObject(forKey: "player.language") }
             model.close()

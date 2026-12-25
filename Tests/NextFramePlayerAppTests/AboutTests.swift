@@ -34,6 +34,7 @@ final class AboutTests: XCTestCase {
         let app = NSApplication.shared
         let previousMenu = app.mainMenu
         let previousWindowsMenu = app.windowsMenu
+        let previousHelpMenu = app.helpMenu
         let previousLanguage = PlayerText.language
         let previousRaw = UserDefaults.standard.string(forKey: "player.language")
         let domain = "NextFramePlayer.AboutTests.\(UUID().uuidString)"
@@ -44,6 +45,7 @@ final class AboutTests: XCTestCase {
             for window in app.windows where window is AboutWindow { window.close() }
             app.mainMenu = previousMenu
             app.windowsMenu = previousWindowsMenu
+            app.helpMenu = previousHelpMenu
             PlayerText.setLanguage(previousLanguage)
             if previousRaw == nil { UserDefaults.standard.removeObject(forKey: "player.language") }
             defaults.removePersistentDomain(forName: domain)
@@ -84,5 +86,47 @@ final class AboutTests: XCTestCase {
                        "版本 0.1.0 (14)")
         XCTAssertTrue(app.sendAction(try XCTUnwrap(chinese.action), to: chinese.target, from: chinese))
         XCTAssertEqual(app.windows.filter { $0 is AboutWindow && $0.isVisible }.count, 1)
+    }
+    @MainActor
+    func testHelpMenuUsesNativeRoleAndWindowFollowsLanguage() throws {
+        let app = NSApplication.shared
+        let previousMenu = app.mainMenu
+        let previousWindowsMenu = app.windowsMenu
+        let previousHelpMenu = app.helpMenu
+        let previousLanguage = PlayerText.language
+        let previousRaw = UserDefaults.standard.string(forKey: "player.language")
+        let domain = "NextFramePlayer.HelpTests.\(UUID().uuidString)"
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
+        let model = PlayerModel(defaults: defaults)
+        let delegate = PlayerAppDelegate(model: model)
+        defer {
+            for window in app.windows where window is HelpWindow { window.close() }
+            app.mainMenu = previousMenu
+            app.windowsMenu = previousWindowsMenu
+            app.helpMenu = previousHelpMenu
+            PlayerText.setLanguage(previousLanguage)
+            if previousRaw == nil { UserDefaults.standard.removeObject(forKey: "player.language") }
+            model.close()
+            defaults.removePersistentDomain(forName: domain)
+        }
+
+        func choose(_ language: PlayerLanguage) {
+            let entry = NSMenuItem()
+            entry.representedObject = language.rawValue
+            delegate.perform(NSSelectorFromString("changeLanguage:"), with: entry)
+        }
+        choose(.english)
+        let english = try XCTUnwrap(app.helpMenu)
+        XCTAssertTrue(app.mainMenu?.items.last?.submenu === english)
+        XCTAssertEqual(english.title, "Help")
+        let entry = try XCTUnwrap(english.items.first { $0.action == NSSelectorFromString("openHelp") })
+        XCTAssertEqual(entry.title, "NextFramePlayer Help")
+        XCTAssertTrue(app.sendAction(try XCTUnwrap(entry.action), to: entry.target, from: entry))
+        let window = try XCTUnwrap(app.windows.first { $0 is HelpWindow })
+        XCTAssertTrue(window.isVisible)
+        XCTAssertEqual(window.title, "NextFramePlayer Help")
+        choose(.simplifiedChinese)
+        XCTAssertEqual(app.helpMenu?.title, "帮助")
+        XCTAssertEqual(window.title, "NextFramePlayer 帮助")
     }
 }

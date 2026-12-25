@@ -90,7 +90,7 @@ final class PlayerModel: ObservableObject {
         playbackMode = PlaybackMode(rawValue: defaults.string(forKey: Self.playbackModeKey) ?? "") ?? .stopAtEnd
         timeDisplay = TimeDisplayMode(rawValue: defaults.string(forKey: Self.timeDisplayKey) ?? "") ?? .elapsed
         windowAlwaysOnTop = defaults.object(forKey: Self.alwaysOnTopKey) as? Bool ?? false
-        savesHistory = defaults.object(forKey: Self.savesHistoryKey) as? Bool ?? true
+        savesHistory = defaults.object(forKey: Self.savesHistoryKey) as? Bool ?? false
         remembersPlaybackPosition = defaults.object(forKey: PlaybackPositionStore.preferenceKey) as? Bool ?? true
         showSidebar = defaults.bool(forKey: "view.sidebar")
         showFilmstrip = defaults.object(forKey: "view.filmstrip") as? Bool ?? true
@@ -186,16 +186,16 @@ final class PlayerModel: ObservableObject {
     }
 
     func chooseVideo() {
-        if let files = selectFiles() { open(files) }
+        if let files = selectFiles(title: "Open Video…") { open(files) }
     }
 
     func chooseVideosForPlaylist() {
-        if let files = selectFiles() { appendVideos(files) }
+        if let files = selectFiles(title: "Add Videos…") { appendVideos(files) }
     }
 
-    private func selectFiles() -> [URL]? {
+    private func selectFiles(title: String) -> [URL]? {
         let panel = NSOpenPanel()
-        panel.title = PlayerText.string("Open Video…")
+        panel.title = PlayerText.string(title)
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = true
         panel.allowedContentTypes = [.movie, .video]

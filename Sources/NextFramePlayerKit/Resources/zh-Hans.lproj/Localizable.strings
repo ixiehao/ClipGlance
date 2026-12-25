@@ -228,6 +228,16 @@
 "License text unavailable" = "许可文本不可用";
 "Privacy" = "隐私";
 "Save History" = "保存历史记录";
-"Turning history off clears recently opened videos and saved playback positions immediately." = "关闭后立即清除最近打开及已保存的播放位置。";
+"History is off by default. Turning it on saves history on this Mac. Turning it off immediately clears recent videos and playback positions." = "历史记录默认关闭。开启后保存在本机。关闭后立即清除最近打开及已保存的播放位置。";
 "Clear History" = "清除历史记录";
 "History is disabled" = "历史记录已关闭";
+"Help" = "帮助";
+"NextFramePlayer Help" = "NextFramePlayer 帮助";
+"Find a frame" = "寻找画面";
+"Keyboard Shortcuts" = "键盘快捷键";
+"Play / Pause" = "播放 / 暂停";
+"Hide %@" = "隐藏 %@";
+"Quit %@" = "退出 %@";
+"Scroll horizontally or vertically over the video, filmstrip or timeline. Hold Option for finer movement. Click a thumbnail to jump to that frame." = "在视频、胶片条或时间轴上横向或纵向滑动。按住 Option 可微调，点击缩略图可跳到对应画面。";
+"Double-click the video to toggle full screen. Move the pointer to show controls while playing." = "双击画面可切换全屏，播放时移动鼠标可显示控制栏。";
+"History is off by default. Turn it on in Settings if you want to save recently opened videos and playback positions on this Mac." = "历史记录默认关闭。需要在本机保存最近打开和播放位置时，可在设置中开启。";

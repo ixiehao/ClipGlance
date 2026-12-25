@@ -35,10 +35,8 @@ public enum PlayerLanguage: String, CaseIterable {
     }
 }
 
-/// Carries the resolved interface language down the player view tree. Control
-/// labels and tooltips are resolved through `PlayerText`, which is global state,
-/// so small leaf views such as `PlayerControl` need an explicit environment
-/// dependency to be re-evaluated when the language changes at runtime.
+/// Carries each player's interface language down its view tree so hosted
+/// player instances can use different languages without changing preferences.
 struct PlayerLanguageKey: EnvironmentKey {
     static var defaultValue: PlayerLanguage { .system }
 }
@@ -72,6 +70,11 @@ public enum PlayerText {
     }
 
     public static func string(_ key: String) -> String {
+        string(key, language: language)
+    }
+
+    /// Resolve an explicit host language without mutating shared preferences.
+    public static func string(_ key: String, language: PlayerLanguage) -> String {
         if let localization = language.localization,
            let path = resourceBundle.path(forResource: localization, ofType: "lproj"),
            let bundle = Bundle(path: path) { return bundle.localizedString(forKey: key, value: key, table: nil) }
@@ -130,9 +133,6 @@ struct PlayerControl: View {
     @Environment(\.playerLanguage) private var language
 
     var body: some View {
-        // Reading the environment language re-evaluates this label and tooltip on a
-        // runtime language switch even though `title` is a stable localization key.
-        let _ = language
         Button(action: action) {
             PlayerIcon(icon, size: prominent ? 25 : 18)
                 .foregroundStyle(selected ? Color.accentColor : PlayerPalette.primary)
@@ -143,8 +143,8 @@ struct PlayerControl: View {
         }
         .buttonStyle(.plain)
         .onHover { hovering = $0 }
-        .accessibilityLabel(PlayerText.string(title))
-        .help(PlayerText.string(title))
+        .accessibilityLabel(PlayerText.string(title, language: language))
+        .help(PlayerText.string(title, language: language))
     }
 }
 

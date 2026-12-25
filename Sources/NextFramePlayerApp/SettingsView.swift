@@ -47,7 +47,7 @@ struct SettingsView: View {
                     .font(.system(size: 12))
                     .foregroundStyle(PlayerPalette.primary)
                     .accessibilityIdentifier("settings-save-history")
-                Text(PlayerText.string("Turning history off clears recently opened videos and saved playback positions immediately."))
+                Text(PlayerText.string("History is off by default. Turning it on saves history on this Mac. Turning it off immediately clears recent videos and playback positions."))
                     .font(.system(size: 11))
                     .foregroundStyle(PlayerPalette.secondary)
                     .fixedSize(horizontal: false, vertical: true)

@@ -37,11 +37,22 @@ final class LocalizationTests: XCTestCase {
                     "Point B must be later than point A by at least one frame.", "Copy Version",
                     "Version %@", "Version %@ (%@)", "Version unavailable", "Developed by",
                     "Licenses & Acknowledgements", "License text unavailable", "Privacy", "Save History", "Clear History",
-                    "Turning history off clears recently opened videos and saved playback positions immediately.",
-                    "History is disabled"] {
+                    "History is off by default. Turning it on saves history on this Mac. Turning it off immediately clears recent videos and playback positions.",
+                    "History is disabled", "Help", "NextFramePlayer Help", "Keyboard Shortcuts", "Find a frame", "Hide %@", "Quit %@"] {
             XCTAssertNotNil(chinese[key], "Missing Chinese localization for \(key)")
             XCTAssertEqual(english[key], key)
             XCTAssertNotEqual(chinese[key], key, "\(key) is not translated")
         }
+    }
+    @MainActor
+    func testExplicitHostLanguagesDoNotChangeSharedLanguageOrPreferences() {
+        let preference = UserDefaults.standard.string(forKey: "player.language")
+        let originalLanguage = PlayerText.language
+        XCTAssertEqual(PlayerText.string("Open Video…", language: .english), "Open Video…")
+        XCTAssertEqual(PlayerText.string("Open Video…", language: .simplifiedChinese), "打开视频…")
+        XCTAssertEqual(PlayerText.string("Play", language: .english), "Play")
+        XCTAssertEqual(PlayerText.string("Play", language: .simplifiedChinese), "播放")
+        XCTAssertEqual(PlayerText.language, originalLanguage)
+        XCTAssertEqual(UserDefaults.standard.string(forKey: "player.language"), preference)
     }
 }

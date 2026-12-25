@@ -4,14 +4,14 @@
 
 | SwiftPM target | 职责 |
 | --- | --- |
-| `MediaPlayback` | 现有共享滚轮、时间边界、时间码、AVPlayer seek。复制自工作区 MediaPlayback 目录，代码保持一致。 |
+| `NextFrameMediaPlayback` | 私有供应商 target，现有共享滚轮、时间边界、时间码、AVPlayer seek。复制自工作区 MediaPlayback 目录，源码保持一致。使用专属 target 名称，宿主可以继续保留自己的 MediaPlayback 模块。 |
 | `NextFramePlayerKit` | 播放会话、原生画面、胶片条、播放控制、输入、标记显示、双语界面。 |
 | `VideoLocatorBridge` | 当前视频的本地主库只读验证和时间标记查询。 |
 | `NextFramePlayerApp` | 独立窗口、播放列表、视图及语言菜单、数据库连接和标签筛选、关于窗口。 |
 
 应用菜单的「关于 NextFramePlayer」由 `AboutWindow` 提供紧凑单页，`AboutVersion` 读取运行包的名称、版本和独立构建号，版本复制入口位于版本行。许可详情直接读取包内 `MediaPlayback-MIT.txt` 及 Kit 资源包 `Tabler/LICENSE.txt`，可离线查看。当前为本地原型，署名链接采用 ixiehao 的 GitHub 主页；官方项目链接待实际开通后添加。
 
-设置中的「隐私 → 保存历史记录」由 `PlayerModel.savesHistory` 控制，使用 `privacy.saveHistory` 偏好。关闭时同步移除 `recent.videos` 和 `playback.positionRecords` 两项持久化数据及内存列表和恢复检查点，停止自动保存，并取消仍在加载中的历史续播请求。启动时若已关闭也清除残留数据。重新开启后当前媒体历史资格维持关闭，下次打开才重新记录；恢复默认保留该隐私偏好。当前播放队列和已打开媒体仍供会话使用。该开关范围为本应用记录的最近打开与续播位置。
+设置中的「隐私 → 保存历史记录」由 `PlayerModel.savesHistory` 控制，使用 `privacy.saveHistory` 偏好，缺失时默认关闭。已有明确选择予以保留；没有明确开启的旧版本记录在启动时删除。关闭时同步移除 `recent.videos` 和 `playback.positionRecords` 两项持久化数据及内存列表和恢复检查点，停止自动保存，并取消仍在加载中的历史续播请求。启动时若已关闭也清除残留数据。重新开启后当前媒体历史资格维持关闭，下次打开才重新记录；恢复默认保留该隐私偏好。当前播放队列和已打开媒体仍供会话使用。该开关范围为本应用记录的最近打开与续播位置。
 
 正常播放与胶片预览通过系统框架实现。缩略图按窗口宽度生成约 6–16 张，最多两个独立生成器各串行取帧，按播放头距离优先调度并增量呈现。单张最长边限制在 224×144 请求范围，容差最多 0.15 秒。以当前素材 UUID 与原始请求时间索引图像缓存，预算 24 MiB；重新布局时复用可显示缓存，随后增量替换并淘汰旧项。换片取消旧解码并清空缓存。单击缩略图提交显示图像的实际采样时间。独立悬停解码器经过 80ms 调度，使用零容差取帧，单张请求最大 480×270；解码超过 200ms 时可降至 240×135。播放器会话区分请求时间、原生已确认播放时间和当前源身份，最终精确 seek 成功后才提交宿主回调。原生逐帧可用性由 `AVPlayerItem` 决定。
 
@@ -25,11 +25,25 @@
 
 `PlaybackSession.completion`（`PlaybackCompletion{mediaID,url,eventID,transportGeneration}`）只在当前媒体自然播放完成时一次性发出；换片、手动拖到末尾、逐帧到末尾与区间循环折返都不会触发，宿主据此自行实现续播或循环策略，独立 App 的 `PlaybackMode`（播放完停止 / 顺序播放 / 单片循环 / 列表循环）全部在 App 层推导。每次实际起播只武装一次事件：重复或迟到的 `.AVPlayerItemDidPlayToEndTime` 通知被忽略，暂停、seek、逐帧、scrub 与换片都会递增 `transportGeneration` 并清空事件。通过 `setExternalTransportActive(true)` 交给系统画中画等原生外部传输后，原生 `player.play()` 起播与普通起播共用同一运行身份并同样武装一次性完成事件；原生外部 seek 或明确暂停会使旧事件失效（播放中的外部 seek 会继续为后续播放建立新的运行身份），自然播完时外部传输停止产生的时间跳转不会被误判为用户定位，仍由片尾通知唯一消费。宿主在处理回调时应先调用 `isValidCompletion(_:)`，只有返回 `true` 时才把该事件当作最新意图；这样同一轮 run loop 内较新的用户定位会压过排队中的自动跳片或单片回环。`open(_:at:expectedResumeDuration:autoplay:)` 可让宿主自动续播时从开头起播。音量可用 `adjustVolume(by:)` 以 0.05 步进调整，结果四舍五入到两位并夹取在 0–1，调高音量时自动解除静音。
 
-`PlaybackSession` 提供可选的 A–B 区间循环接口，宿主不调用时行为与旧版一致：`setRangeStart(at:)` / `setRangeEnd(at:)` 以确认时刻或显式时间设置 A/B（B 须晚于 A 至少一帧），`setRangeLoopActive(_:)` 开关循环，`clearPlaybackRange()` 清除，`setRangeLoopSuppressed(_:)` 供宿主在系统画中画等外部传输期间暂停并恢复用户开关（当前状态见只读的 `isRangeLoopSuppressed`），抑制期间 `setRangeLoopActive(true)` 与重新设置 A/B 都不能绕过抑制，只会记下恢复意图并保持原生终点无效；退出抑制时只有媒体未换、仍就绪且确认位置（以及原生播放位置）仍落在当前 A–B 内才恢复循环，外部传输或用户把位置移到区间外时保留新位置、保留 A/B 但不恢复，`notice` 承载可本地化的校验与失败提示键。实现由 `AVPlayerItem.forwardPlaybackEndTime`、边界时间观察者与 10 ms 周期时钟三重互补，到达 B 后以零容差 seek 回到 A 并恢复播放；手动定位到区间外会退出循环但保留 A/B，区间循环优先于自然片尾。`PlayerView` 新增可选 `timeDisplay` Binding 与 `timeEntryRequest` 计数（`TimeDisplayMode` 为 `.elapsed` / `.remaining`），用于底栏右侧时间文本在总时长与剩余时长间切换以及由菜单触发时间输入；新增可选 `language`（`PlayerLanguage`），宿主切换接口语言时传入新值即可让控件标题、tooltip 与辅助功能名称即时重算，未传入时沿用 `PlayerText.language` 的当前值，嵌入宿主的原有布局与播放策略不受影响。
+`PlaybackSession` 提供可选的 A–B 区间循环接口，宿主不调用时行为与旧版一致：`setRangeStart(at:)` / `setRangeEnd(at:)` 以确认时刻或显式时间设置 A/B（B 须晚于 A 至少一帧），`setRangeLoopActive(_:)` 开关循环，`clearPlaybackRange()` 清除，`setRangeLoopSuppressed(_:)` 供宿主在系统画中画等外部传输期间暂停并恢复用户开关（当前状态见只读的 `isRangeLoopSuppressed`），抑制期间 `setRangeLoopActive(true)` 与重新设置 A/B 都不能绕过抑制，只会记下恢复意图并保持原生终点无效；退出抑制时只有媒体未换、仍就绪且确认位置（以及原生播放位置）仍落在当前 A–B 内才恢复循环，外部传输或用户把位置移到区间外时保留新位置、保留 A/B 但不恢复，`notice` 承载可本地化的校验与失败提示键。实现由 `AVPlayerItem.forwardPlaybackEndTime`、边界时间观察者与 10 ms 周期时钟三重互补，到达 B 后以零容差 seek 回到 A 并恢复播放；手动定位到区间外会退出循环但保留 A/B，区间循环优先于自然片尾。`PlayerView` 新增可选 `timeDisplay` Binding 与 `timeEntryRequest` 计数（`TimeDisplayMode` 为 `.elapsed` / `.remaining`），用于底栏右侧时间文本在总时长与剩余时长间切换以及由菜单触发时间输入；新增可选 `language`（`PlayerLanguage`），宿主传入具体语言可让控件标题、tooltip 与辅助功能名称使用该实例的语言，不写入全局语言偏好；未传入时沿用 `PlayerText.language` 的当前值，嵌入宿主的原有布局与播放策略不受影响。
 
 ## SwiftPM 接入
 
-宿主应用加入本项目路径依赖，目标依赖选取 `NextFramePlayerKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。以下为 SwiftUI 宿主视图示例。
+宿主应用加入本项目路径依赖，目标依赖选取 `NextFramePlayerKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。假设工作区项目目录相邻，例如在现有 Package.swift 的对应数组中加入：
+
+```swift
+// Package dependencies
+.package(path: "../NextFramePlayer")
+
+// Host target dependencies
+.product(name: "NextFramePlayerKit", package: "NextFramePlayer")
+// Optional local catalog access:
+// .product(name: "VideoLocatorBridge", package: "NextFramePlayer")
+```
+
+Kit 不依赖独立 App target；宿主保留自身 MediaPlayback target、窗口菜单、数据存储和播放列表策略。Kit 会话默认只按宿主显式调用打开媒体与定位，独立 App 历史偏好留在 App 层。多播放器同一窗口时，宿主用 `keyboardEnabled` 让当前活动播放器接收播放快捷键，语言用 `PlayerView(language:)` 按实例传入，`PlayerText.string(_:language:)` 可用于宿主自定义控件。
+
+以下为 SwiftUI 宿主视图示例。
 
 ```swift
 import SwiftUI
@@ -43,8 +57,8 @@ struct HostPreview: View {
     var body: some View {
         PlayerView(session: session, markers: [
             PlaybackMarker(id: "review-1", time: 4.5, label: "Review")
-        ])
-        .onAppear { session.open(video, at: startTime) }
+        ], language: .english)
+        .task(id: video) { session.open(video, at: startTime) }
         .onDisappear { session.close() }
         .onReceive(session.$lastCommit) { moment in
             guard let moment else { return }

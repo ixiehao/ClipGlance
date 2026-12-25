@@ -56,6 +56,7 @@ final class PlaybackPositionTests: XCTestCase {
         let second = folder.appendingPathComponent("second.mp4")
         try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: first)
         try FileManager.default.copyItem(at: URL(fileURLWithPath: path), to: second)
+        defaults.set(true, forKey: PlayerModel.savesHistoryKey)
         let model = PlayerModel(defaults: defaults)
         defer { model.close() }
         XCTAssertTrue(model.remembersPlaybackPosition)

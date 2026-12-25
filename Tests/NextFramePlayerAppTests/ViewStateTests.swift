@@ -218,6 +218,9 @@ final class ViewStateTests: XCTestCase {
         XCTAssertFalse(delegate.validateMenuItem(item("togglePictureInPicture")))
         XCTAssertFalse(delegate.validateMenuItem(item("selectAudioTrack:")))
         let remember = item("toggleRememberPosition")
+        XCTAssertFalse(delegate.validateMenuItem(remember))
+        XCTAssertEqual(remember.state, .off)
+        model.savesHistory = true
         XCTAssertTrue(delegate.validateMenuItem(remember))
         XCTAssertEqual(remember.state, .on)
         _ = delegate.perform(NSSelectorFromString("toggleRememberPosition"))

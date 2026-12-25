@@ -45,6 +45,7 @@ final class Build14AppTests: XCTestCase {
         let domain = "NextFramePlayer.Build14Tests.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
+        defaults.set(true, forKey: PlayerModel.savesHistoryKey)
         defaults.set(["/tmp/nfp-keep-recent.mp4"], forKey: RecentVideosStore.storageKey)
         defaults.set(false, forKey: "view.filmstrip")
         let model = PlayerModel(defaults: defaults)
@@ -116,6 +117,7 @@ final class Build14AppTests: XCTestCase {
         try Data("x".utf8).write(to: file)
         let missing = root.appendingPathComponent("gone.mp4")
         let listed = [missing, root, file].map { $0.standardizedFileURL.path }
+        defaults.set(true, forKey: PlayerModel.savesHistoryKey)
         defaults.set(listed, forKey: RecentVideosStore.storageKey)
         let model = PlayerModel(defaults: defaults)
         defer { model.close() }
@@ -150,6 +152,7 @@ final class Build14AppTests: XCTestCase {
         let domain = "NextFramePlayer.RecentTests.\(UUID())"
         let defaults = UserDefaults(suiteName: domain)!
         defer { defaults.removePersistentDomain(forName: domain) }
+        defaults.set(true, forKey: PlayerModel.savesHistoryKey)
         let model = PlayerModel(defaults: defaults)
         defer { model.close() }
         let url = URL(fileURLWithPath: path).standardizedFileURL
