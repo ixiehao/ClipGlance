@@ -7,6 +7,9 @@ struct FilmstripView: View {
     @ObservedObject var sampler: FilmstripSampler
     let axis: TimeAxis
     var onActivate: () -> Void
+    var timelineLabel: String? = nil
+    var timelineHelp: String? = nil
+    var isEnabled = true
     @StateObject private var hoverSampler = HoverFrameSampler()
     @State private var hover: CGFloat?
     @State private var lastDragTranslation: CGFloat?
@@ -28,7 +31,7 @@ struct FilmstripView: View {
             let height = geometry.size.height
             let count = min(16, max(6, Int(width / 82)))
             let cellWidth = max(1, (width - CGFloat(count - 1)) / CGFloat(count))
-            let request = Request(media: session.mediaID, axis: axis, count: count, ready: session.isReady)
+            let request = Request(media: session.mediaID, axis: axis, count: count, ready: session.isReady && isEnabled)
             let displayed = sampler.displayedSamples(mediaID: session.mediaID, axis: axis, count: count)
             ZStack(alignment: .leading) {
                 HStack(spacing: 1) {
@@ -71,7 +74,7 @@ struct FilmstripView: View {
             .gesture(DragGesture(minimumDistance: 0)
                 .updating($tracking) { _, tracking, _ in tracking = true }
                 .onChanged { value in
-                    guard session.isReady else { return }
+                    guard session.isReady, isEnabled else { return }
                     let x = value.location.x
                     let translation = value.translation.width
                     if lastDragTranslation == nil {
@@ -95,7 +98,7 @@ struct FilmstripView: View {
                     lastDragTranslation = translation
                 }
                 .onEnded { _ in
-                    if !dragging, let clickTarget, session.isReady {
+                    if !dragging, let clickTarget, session.isReady, isEnabled {
                         onActivate()
                         session.scrub(to: clickTarget, surface: .filmstripDrag)
                     }
@@ -136,21 +139,21 @@ struct FilmstripView: View {
                     .accessibilityHidden(true)
                 }
             }
-            .timelineWheelSeek(isEnabled: session.isReady, session: session, axis: axis, priority: 1,
+            .timelineWheelSeek(isEnabled: session.isReady && isEnabled, session: session, axis: axis, priority: 1,
                                onMove: { onActivate(); session.scrubByWheel($0, surface: .filmstripWheel) },
                                onEnd: { session.finishScrub(.filmstripWheel) })
             .task(id: request) {
-                await sampler.load(asset: session.isReady ? session.asset : nil, mediaID: session.mediaID,
+                await sampler.load(asset: session.isReady && isEnabled ? session.asset : nil, mediaID: session.mediaID,
                                    axis: axis, count: count, priority: session.position)
             }
             .accessibilityRepresentation {
-                Slider(value: Binding(get: { min(axis.end, max(axis.start, session.position)) }, set: { session.seek(to: $0) }),
-                       in: axis.start...max(axis.start + 0.001, axis.end)) { Text(PlayerText.string("Video timeline", language: language)) }
+                Slider(value: Binding(get: { min(axis.end, max(axis.start, session.position)) }, set: { onActivate(); session.seek(to: $0) }),
+                       in: axis.start...max(axis.start + 0.001, axis.end)) { Text(timelineLabel ?? PlayerText.string("Video timeline", language: language)) }
                     .accessibilityValue(PlayerTime.code(session.position))
                     .accessibilityIdentifier("player-filmstrip")
-                    .disabled(!session.isReady)
+                    .disabled(!session.isReady || !isEnabled)
             }
-            .help(PlayerText.string("Click a thumbnail to seek to its frame. Drag or scroll to browse.", language: language))
+            .help(timelineHelp ?? PlayerText.string("Click a thumbnail to seek to its frame. Drag or scroll to browse.", language: language))
         }
         .frame(height: 62)
         .onDisappear { finishDrag(); session.finishScrub(.filmstripWheel); hoverSampler.clear() }
@@ -165,7 +168,7 @@ struct FilmstripView: View {
     }
 
     private func requestPreview(at x: CGFloat, width: CGFloat, dragging: Bool = false) {
-        guard session.isReady else { return }
+        guard session.isReady, isEnabled else { return }
         hover = min(width, max(0, x))
         // The player is already decoding the browsed frame during scrolling.
         // Avoid competing hover requests until the wheel gesture has settled.
@@ -188,6 +191,7 @@ struct MarkerLane: View {
     let markers: [PlaybackMarker]
     let axis: TimeAxis
     let seek: (Double) -> Void
+    var nearbyLabel: String? = nil
 
     private struct Group: Identifiable {
         var markers: [PlaybackMarker]
@@ -227,7 +231,7 @@ struct MarkerLane: View {
                     .menuStyle(.borderlessButton)
                     .menuIndicator(.hidden)
                     .fixedSize()
-                    .accessibilityLabel(PlayerText.string("Nearby markers", language: language))
+                    .accessibilityLabel(nearbyLabel ?? PlayerText.string("Nearby markers", language: language))
                     .position(x: group.x, y: 9)
                 }
             }
@@ -242,5 +246,64 @@ struct MarkerLane: View {
         }
         .frame(width: 20, height: 18)
         .contentShape(Rectangle())
+    }
+}
+
+/// Embeds the same frame sampler, hover preview, time axis and marker lane in
+/// a host that already owns its video surface and playback controls.
+@MainActor
+public struct EmbeddedFilmstrip: View {
+    @ObservedObject private var session: PlaybackSession
+    @StateObject private var sampler: FilmstripSampler
+    @State private var anchor = 0.0
+    private let markers: [PlaybackMarker]
+    private let range: FilmstripRange
+    private let timelineLabel: String?
+    private let timelineHelp: String?
+    private let nearbyLabel: String?
+    private let onActivate: () -> Void
+    private let onSelectMarker: ((Double) -> Void)?
+    private let isEnabled: Bool
+
+    public init(session: PlaybackSession, markers: [PlaybackMarker] = [], range: FilmstripRange = .whole,
+                timelineLabel: String? = nil, timelineHelp: String? = nil, nearbyLabel: String? = nil,
+                isEnabled: Bool = true, onActivate: @escaping () -> Void = {}, onSelectMarker: ((Double) -> Void)? = nil) {
+        self.session = session
+        self.markers = markers
+        self.range = range
+        self.timelineLabel = timelineLabel
+        self.timelineHelp = timelineHelp
+        self.nearbyLabel = nearbyLabel
+        self.isEnabled = isEnabled
+        self.onActivate = onActivate
+        self.onSelectMarker = onSelectMarker
+        _sampler = StateObject(wrappedValue: FilmstripSampler(maximumConcurrentDecoders: 1))
+    }
+
+    private var axis: TimeAxis { TimeAxis(duration: session.duration, window: range.duration, center: anchor) }
+
+    public var body: some View {
+        VStack(spacing: 3) {
+            if !markers.isEmpty {
+                MarkerLane(markers: markers, axis: axis, seek: { time in
+                    guard isEnabled else { return }
+                    onActivate()
+                    if let onSelectMarker { onSelectMarker(time) } else { session.seek(to: time) }
+                }, nearbyLabel: nearbyLabel)
+            }
+            FilmstripView(session: session, sampler: sampler, axis: axis, onActivate: onActivate,
+                          timelineLabel: timelineLabel, timelineHelp: timelineHelp, isEnabled: isEnabled)
+                .id(session.mediaID)
+                .zIndex(1)
+        }
+        .disabled(!isEnabled)
+        .onAppear { anchor = session.position }
+        .onChange(of: range) { _ in anchor = session.position }
+        .onChange(of: session.mediaID) { media in sampler.reset(for: media); anchor = session.position }
+        .onChange(of: session.position) { position in
+            if let next = axis.followAnchor(for: position, duration: session.duration, dragging: session.activeScrub != nil) {
+                anchor = next
+            }
+        }
     }
 }

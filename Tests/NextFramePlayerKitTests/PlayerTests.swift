@@ -118,6 +118,32 @@ final class PlayerTests: XCTestCase {
     }
 
     @MainActor
+    func testAwaitableHostSeekReturnsOnlyCurrentConfirmation() async throws {
+        guard let path = ProcessInfo.processInfo.environment["NEXTFRAMEPLAYER_TEST_VIDEO"] else {
+            throw XCTSkip("Set NEXTFRAMEPLAYER_TEST_VIDEO to a locally generated H.264 sample.")
+        }
+        let session = PlaybackSession()
+        defer { session.close() }
+        session.open(URL(fileURLWithPath: path))
+        await waitFor { session.isReady || session.state != .loading }
+        XCTAssertTrue(session.isReady)
+        let initial = await session.seekAndWait(to: 4.5)
+        let moment = try XCTUnwrap(initial)
+        XCTAssertEqual(moment.confirmedTime, 4.5, accuracy: 0.001)
+        let pending = Task { await session.seekAndWait(to: 7) }
+        await Task.yield()
+        pending.cancel()
+        session.pauseAndCancelPendingTransport()
+        let cancelled = await pending.value
+        XCTAssertNil(cancelled)
+        XCTAssertFalse(session.hasPlaybackIntent)
+        let result = await session.seekAndWait(to: 2.25)
+        let latest = try XCTUnwrap(result)
+        XCTAssertEqual(latest.requestedTime, 2.25)
+        XCTAssertEqual(latest.confirmedTime, 2.25, accuracy: 0.001)
+    }
+
+    @MainActor
     private func waitFor(_ condition: () -> Bool) async {
         for _ in 0..<200 {
             if condition() { return }

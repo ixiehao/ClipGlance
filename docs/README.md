@@ -31,6 +31,10 @@
 
 宿主调用 `seek(to:resumePlayback: true)` 可从任意小于媒体总时长的有效时间继续播放，包括最后半帧内的时间，并正常接收自然片尾事件。显式定位到总时长仍保留末帧静态预览，宿主可按自身播放策略从头重播。
 
+已经拥有播放区域和控制栏的宿主可单独嵌入 `EmbeddedFilmstrip(session:markers:range:)`，使用同一会话的时间范围、增量取帧缓存、实际帧点击、标记带和无 seek 悬停预览。宿主可以传入本地化标签、活动通知和标记点击回调。`seekAndWait(to:resumePlayback:tolerance:)` 异步返回当前请求的 `PlaybackMoment`，新媒体或更新的请求会令旧请求失效；默认零容差。`pauseAndCancelPendingTransport()` 供宿主取消选择或关闭预览时退役未完成手势。
+
+宿主首次接入后保留其业务适配层，日常更新通过切换 Kit 依赖到明确的源码提交或版本后重新构建、回归验证。公开依赖来源在项目发布后另行配置；本地试点记录 Kit 和宿主两份源码提交。
+
 宿主应用加入本项目路径依赖，目标依赖选取 `NextFramePlayerKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。假设工作区项目目录相邻，例如在现有 Package.swift 的对应数组中加入：
 
 ```swift

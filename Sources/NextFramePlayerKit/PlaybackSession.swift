@@ -656,6 +656,17 @@ public final class PlaybackSession: ObservableObject {
         }
     }
 
+    /// A host can pause and retire an unfinished seek or gesture before changing
+    /// its own selection. Keep the last position actually presented by AVPlayer.
+    public func pauseAndCancelPendingTransport() {
+        guard isReady else { return }
+        invalidateCompletion()
+        cancelTransport()
+        player.pause()
+        isPlaying = false
+        updateClockFromPlayer()
+    }
+
     private func startPlayback() {
         beginPlaybackRun()
         isPlaying = true
@@ -1006,6 +1017,10 @@ public final class PlaybackSession: ObservableObject {
     }
 
     public func seek(to seconds: Double, resumePlayback: Bool = false) {
+        issueSeek(to: seconds, resumePlayback: resumePlayback, tolerance: 0)
+    }
+
+    private func issueSeek(to seconds: Double, resumePlayback: Bool, tolerance: Double) {
         guard isReady, seconds.isFinite else { return }
         invalidateCompletion()
         cancelTransport()
@@ -1023,7 +1038,7 @@ public final class PlaybackSession: ObservableObject {
         let target = visibleTarget(position)
         seekTask = Task { [weak self] in
             guard let self else { return }
-            let completed = await PlaybackSeek.to(self.player, seconds: target)
+            let completed = await PlaybackSeek.to(self.player, seconds: target, tolerance: tolerance)
             guard !Task.isCancelled, self.mediaID == identity, self.seekID == request else { return }
             self.seekTask = nil
             self.isSeeking = false
@@ -1042,6 +1057,21 @@ public final class PlaybackSession: ObservableObject {
                 self.notice = "Could not reach the requested time."
             }
         }
+    }
+
+    /// Await this exact seek without accepting a newer request or a different media item.
+    public func seekAndWait(to seconds: Double, resumePlayback: Bool = false, tolerance: Double = 0) async -> PlaybackMoment? {
+        guard isReady, seconds.isFinite, !Task.isCancelled else { return nil }
+        issueSeek(to: seconds, resumePlayback: resumePlayback, tolerance: tolerance.isFinite ? max(0, tolerance) : 0)
+        let request = seekID
+        let identity = mediaID
+        while isSeeking && seekID == request && mediaID == identity {
+            do { try await Task.sleep(for: .milliseconds(10)) }
+            catch { return nil }
+        }
+        guard !Task.isCancelled, seekID == request, mediaID == identity,
+              notice == nil, let commit = lastCommit, commit.mediaID == identity else { return nil }
+        return commit
     }
 
     private func visibleTarget(_ requested: Double) -> Double {
