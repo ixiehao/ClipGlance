@@ -35,6 +35,8 @@
 
 宿主首次接入后保留其业务适配层，日常更新通过切换 Kit 依赖到明确的源码提交或版本后重新构建、回归验证。公开依赖来源在项目发布后另行配置；本地试点记录 Kit 和宿主两份源码提交。
 
+Kit 的版本管理、宿主锁文件、统一升级脚本与回归验收要求见公用规范 [Kit接入与更新规范](Kit接入与更新规范.md)；版本清单在仓库根目录 `KitVersion.json`，状态自查用 `Scripts/kit-status.sh`，宿主升级用 `Scripts/kit-host-upgrade.sh`。
+
 宿主应用加入本项目路径依赖，目标依赖选取 `NextFramePlayerKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。假设工作区项目目录相邻，例如在现有 Package.swift 的对应数组中加入：
 
 ```swift

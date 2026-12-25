@@ -22,7 +22,8 @@
 - 「视频」菜单可保存或复制当前确认帧的全分辨率 PNG，包含视频显示方向，保留播放状态。
 - 历史记录开启时默认记忆每个本地视频的播放位置，可在「播放」菜单关闭或选择从头播放。
 - 「音频」菜单列出可切换的原生音轨；底栏的画中画按钮和「视频」菜单可打开 macOS 系统浮动播放器。
-- `NextFramePlayerKit` 可由其他 SwiftPM 项目嵌入，`VideoLocatorBridge` 可独立选择使用。
+- `NextFramePlayerKit` 可由其他 SwiftPM 项目嵌入，`VideoLocatorBridge` 可独立选择使用。Kit 原生独立：无外部包、无运行时外部程序，唯一内嵌依赖为随仓库分发的 MediaPlayback 源码快照。
+- 宿主接入、版本管理与统一升级流程见公用规范 [Kit接入与更新规范](docs/Kit接入与更新规范.md)；当前 Kit 版本清单在 `KitVersion.json`（`Kit-v0.1.0`），ShotMap、MP4Flow、VideoLocator 已按该规范接入并锁定同一基线。
 
 原型部署目标 macOS 13+，支持跟随系统、手动切换简体中文和英文；切换后菜单、面板与主窗口所有控件名称、提示和正文即时更新。当前格式范围由 macOS AVFoundation 的实际解码能力决定。H.264、HEVC、VFR、长 GOP 和 4K 的本地合成素材可用 [兼容矩阵](docs/TESTING.md) 验证，HDR、实际复杂素材及 Intel 实机仍需补测。
 

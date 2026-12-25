@@ -1,0 +1,32 @@
+{
+  "kit": "NextFramePlayerKit",
+  "version": "0.1.0",
+  "tag": "Kit-v0.1.0",
+  "baselineCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55",
+  "baselineDate": "2026-12-25",
+  "description": "NextFramePlayerKit 首个正式模块基线。宿主软件通过环境变量开关的 SwiftPM 本地路径依赖接入，仅引入 NextFramePlayerKit 这一个 library product。",
+  "products": ["NextFramePlayerKit"],
+  "platform": { "name": "macOS", "minimum": "13.0" },
+  "externalPackageDependencies": [],
+  "runtimeExternalPrograms": [],
+  "vendoredSources": [
+    {
+      "name": "NextFrameMediaPlayback",
+      "path": "Vendor/MediaPlayback",
+      "license": "Vendor/MediaPlayback/LICENSE",
+      "note": "源码快照随本仓库分发，版本随 Kit 冻结，不构成运行时外部依赖。"
+    }
+  ],
+  "systemFrameworks": [
+    "AVFoundation", "AVKit", "AppKit", "SwiftUI", "Combine",
+    "CoreFoundation", "CoreGraphics", "CoreMedia", "Foundation",
+    "ImageIO", "UniformTypeIdentifiers"
+  ],
+  "integratedHosts": [
+    { "host": "ShotMap", "branch": "codex/nextframeplayer-integration", "commit": "6457cb61e27647ef7e183c7f660e46cc912bf16c", "env": "SHOTMAP_NEXTFRAMEPLAYER_PATH", "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55" },
+    { "host": "MP4Flow", "branch": "codex/nextframeplayer-integration", "commit": "8b55214a83be6596f9ca65c266b320e03847b0d5", "env": "MP4FLOW_NEXTFRAMEPLAYER_PATH", "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55" },
+    { "host": "VideoLocator", "branch": "codex/nextframeplayer-integration", "commit": "15d283ca8a27c9e3cea4462a0b281af659492594", "env": "VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH", "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55" }
+  ],
+  "compatibilityContract": "Kit 0.x 阶段仅做向后兼容的增量修改；破坏性变更必须升主版本号并同步通知全部宿主。规范详见 docs/Kit接入与更新规范.md。",
+  "spec": "docs/Kit接入与更新规范.md"
+}
