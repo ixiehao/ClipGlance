@@ -29,6 +29,8 @@
 
 ## SwiftPM 接入
 
+宿主调用 `seek(to:resumePlayback: true)` 可从任意小于媒体总时长的有效时间继续播放，包括最后半帧内的时间，并正常接收自然片尾事件。显式定位到总时长仍保留末帧静态预览，宿主可按自身播放策略从头重播。
+
 宿主应用加入本项目路径依赖，目标依赖选取 `NextFramePlayerKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。假设工作区项目目录相邻，例如在现有 Package.swift 的对应数组中加入：
 
 ```swift

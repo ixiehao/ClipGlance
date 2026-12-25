@@ -1034,7 +1034,10 @@ public final class PlaybackSession: ObservableObject {
                 if let url = self.url {
                     self.lastCommit = PlaybackMoment(mediaID: identity, url: url, requestedTime: requested, confirmedTime: self.confirmedTime)
                 }
-                if resumePlayback && target < self.duration - self.frameDuration / 2 { self.startPlayback() }
+                // An explicit resume from any time before EOF must be allowed,
+                // including within the final half-frame. A seek to the exact
+                // end remains a still-frame inspection rather than playback.
+                if resumePlayback && requested < self.duration { self.startPlayback() }
             } else {
                 self.notice = "Could not reach the requested time."
             }

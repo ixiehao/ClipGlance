@@ -58,6 +58,34 @@ final class PlaybackModeAndRangeTests: XCTestCase {
     }
 
     @MainActor
+    func testExplicitResumeWithinFinalHalfFrameCompletesNaturally() async throws {
+        let session = PlaybackSession()
+        defer { session.close() }
+        session.open(try fixture())
+        await waitFor { session.isReady || session.state != .loading }
+        XCTAssertTrue(session.isReady)
+        guard session.isReady else { return }
+
+        let target = session.duration - min(0.008, session.frameDurationSeconds / 4)
+        session.seek(to: target, resumePlayback: true)
+        await waitFor { session.completion != nil }
+        let completion = try XCTUnwrap(session.completion)
+        XCTAssertTrue(session.isValidCompletion(completion))
+        XCTAssertFalse(session.isPlaying)
+        XCTAssertEqual(session.confirmedTime, session.duration, accuracy: session.frameDurationSeconds)
+
+        session.seek(to: session.duration, resumePlayback: true)
+        await waitFor { !session.isSeeking }
+        try await Task.sleep(nanoseconds: 150_000_000)
+        XCTAssertFalse(session.isPlaying)
+        XCTAssertNil(session.completion)
+
+        session.togglePlayback()
+        await waitFor { session.isPlaying }
+        XCTAssertLessThan(session.confirmedTime, session.duration / 2)
+    }
+
+    @MainActor
     func testRangeLoopValidationSuppressionAndReset() async throws {
         let url = try fixture()
         let session = PlaybackSession()

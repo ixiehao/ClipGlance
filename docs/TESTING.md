@@ -331,6 +331,10 @@ shasum -a 256 dist/arm64/NextFramePlayer.app/Contents/MacOS/NextFramePlayer
 
 时间输入换用在 popover 实际呈现和 AppKit 窗口获得焦点时请求首次 responder 的原生文本框。打开时选中当前确认时间，直接键入替换；回车提交合法目标，Esc 取消，输入不参与播放键盘事件。新增实际 `NSPopover` 展示后的 field editor 和选区测试。帮助离线常用快捷键补充五帧步进、换片、音量及视图操作。无效时间输入时浮层按内容高度紧凑展示。ShotMap 实际接入发现两个同名 View 滚轮扩展冲突，旧供应商滚轮源码仅由独立测试支持 target 编译，运行 Kit 仅使用自己的范围感知逻辑；新增宿主关闭自动同名字幕匹配的原生媒体测试。按 ShotMap 严格构建要求（`-strict-concurrency=complete -warnings-as-errors`）验证 Kit；对解码器取消、PiP 回调与事件监听 token 明确所有权。完整回归 106 项，独立实包从正常 ⌘J 入口进行不手动设置焦点的键盘复验。
 
+### ShotMap 接入复验中的片尾起播回归
+
+新增 `testExplicitResumeWithinFinalHalfFrameCompletesNaturally`，使用真实 H.264 夹具从最后半帧内的时间显式起播，等待一次自然片尾事件；再定位到确切总时长，确认保持暂停且不发布完成事件，并验证播放键从头开始。可通过 `NEXTFRAMEPLAYER_TEST_VIDEO` 配合 `swift test --disable-sandbox --filter PlaybackModeAndRangeTests` 运行。
+
 ## 六、口径约定
 
 - 引用测试结果时写清三件事：**是否带夹具**、**主机与架构**、**测试日期**。
