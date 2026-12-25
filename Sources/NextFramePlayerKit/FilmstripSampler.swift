@@ -1,4 +1,4 @@
-import AVFoundation
+@preconcurrency import AVFoundation
 import SwiftUI
 
 struct FilmstripSample {
@@ -20,6 +20,29 @@ struct SampleKey: Hashable {
     }
 }
 
+/// Each worker owns one AVFoundation decoder. Generation and configuration
+/// stay on the main actor; cancellation may arrive concurrently via the task's
+/// cancellation handler, which AVAssetImageGenerator supports for pending work.
+private final class FilmstripDecoder: @unchecked Sendable {
+    private let generator: AVAssetImageGenerator
+
+    @MainActor
+    init(asset: AVURLAsset, tolerance: Double) {
+        generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 224, height: 144)
+        generator.requestedTimeToleranceBefore = CMTime(seconds: tolerance, preferredTimescale: 60_000)
+        generator.requestedTimeToleranceAfter = generator.requestedTimeToleranceBefore
+    }
+
+    @MainActor
+    func image(at time: CMTime) async throws -> (image: CGImage, actualTime: CMTime) {
+        try await generator.image(at: time)
+    }
+
+    func cancel() { generator.cancelAllCGImageGeneration() }
+}
+
 /// Cache thumbnails by source and time, so reflow and local zoom can reuse decoded frames.
 @MainActor
 final class FilmstripSampler: ObservableObject {
@@ -30,7 +53,7 @@ final class FilmstripSampler: ObservableObject {
     private let maximumConcurrentDecoders: Int
     private var mediaID: UUID?
     private var requestID = UUID()
-    private var generators: [AVAssetImageGenerator] = []
+    private var generators: [FilmstripDecoder] = []
 
     init(budget: Int = 24 * 1024 * 1024, maximumConcurrentDecoders: Int = 2) {
         self.budget = budget
@@ -99,41 +122,40 @@ final class FilmstripSampler: ObservableObject {
         // generators, one outstanding frame per generator.
         let workerCount = min(maximumConcurrentDecoders, missing.count)
         guard workerCount > 0 else { return }
-        let workers = (0..<workerCount).map { _ in
-            let generator = AVAssetImageGenerator(asset: asset)
-            generator.appliesPreferredTrackTransform = true
-            generator.maximumSize = CGSize(width: 224, height: 144)
-            generator.requestedTimeToleranceBefore = CMTime(seconds: tolerance, preferredTimescale: 60_000)
-            generator.requestedTimeToleranceAfter = generator.requestedTimeToleranceBefore
-            return generator
-        }
+        let workers = (0..<workerCount).map { _ in FilmstripDecoder(asset: asset, tolerance: tolerance) }
         generators = workers
         defer { if requestID == request { generators = [] } }
         await withTaskCancellationHandler {
             await withTaskGroup(of: Void.self) { group in
-                for (index, generator) in workers.enumerated() {
-                    // Start with the frames nearest the playhead, then publish each
-                    // result incrementally without waiting for the other decoder.
-                    group.addTask { @MainActor in
-                        for slot in stride(from: index, to: missing.count, by: workerCount) {
-                            guard !Task.isCancelled, self.requestID == request else { return }
-                            let time = missing[slot]
-                            let key = SampleKey(mediaID: mediaID, time: time)
-                            guard let result = try? await generator.image(at: CMTime(seconds: time, preferredTimescale: 60_000)),
-                                  !Task.isCancelled, self.requestID == request, result.actualTime.seconds.isFinite else { continue }
-                            self.store(FilmstripSample(mediaID: mediaID, image: result.image, requestedTime: time,
-                                                        actualTime: result.actualTime.seconds, tolerance: tolerance, coverage: halfCell), for: key)
-                        }
+                for (index, decoder) in workers.enumerated() {
+                    // Independent lanes each have one outstanding decode.
+                    group.addTask {
+                        await self.decode(decoder, index: index, workerCount: workerCount, times: missing,
+                                          mediaID: mediaID, request: request, tolerance: tolerance, coverage: halfCell)
                     }
                 }
             }
         } onCancel: {
-            for generator in workers { generator.cancelAllCGImageGeneration() }
+            for decoder in workers { decoder.cancel() }
+        }
+    }
+
+    private func decode(_ decoder: FilmstripDecoder, index: Int, workerCount: Int, times: [Double],
+                        mediaID: UUID, request: UUID, tolerance: Double, coverage: Double) async {
+        // Publish each result incrementally, without waiting for the other lane.
+        for slot in stride(from: index, to: times.count, by: workerCount) {
+            guard !Task.isCancelled, requestID == request else { return }
+            let time = times[slot]
+            let key = SampleKey(mediaID: mediaID, time: time)
+            guard let result = try? await decoder.image(at: CMTime(seconds: time, preferredTimescale: 60_000)),
+                  !Task.isCancelled, requestID == request, result.actualTime.seconds.isFinite else { continue }
+            store(FilmstripSample(mediaID: mediaID, image: result.image, requestedTime: time,
+                                  actualTime: result.actualTime.seconds, tolerance: tolerance, coverage: coverage), for: key)
         }
     }
 
     private func cancelDecoders() {
-        for generator in generators { generator.cancelAllCGImageGeneration() }
+        for decoder in generators { decoder.cancel() }
         generators = []
     }
 

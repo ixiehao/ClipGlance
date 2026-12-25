@@ -1,4 +1,5 @@
-import AVFoundation
+// AVFoundation owns asynchronous decoding and accepts cancellation of pending image requests.
+@preconcurrency import AVFoundation
 import Combine
 import Foundation
 import ImageIO

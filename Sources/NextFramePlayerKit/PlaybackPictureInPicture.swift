@@ -124,8 +124,9 @@ public final class PlaybackPictureInPicture: NSObject, ObservableObject {
             controller = native
             native.delegate = self
             possibleObservation = native.observe(\.isPictureInPicturePossible, options: [.initial, .new]) { [weak self] observed, _ in
+                let reference = PiPControllerReference(observed)
                 Task { @MainActor [weak self] in
-                    guard let self, self.controller === observed else { return }
+                    guard let self, let controller = self.controller, reference.matches(controller) else { return }
                     self.refreshAvailability()
                 }
             }
@@ -158,24 +159,42 @@ public final class PlaybackPictureInPicture: NSObject, ObservableObject {
     }
 }
 
+// Retain the exact controller until its delegate event is handled. Only
+// main-actor code inspects it; retaining the reference avoids using a possibly
+// reused object address after a late callback.
+private struct PiPControllerReference: @unchecked Sendable {
+    private let controller: AVPictureInPictureController
+    init(_ controller: AVPictureInPictureController) { self.controller = controller }
+    @MainActor func matches(_ other: AVPictureInPictureController) -> Bool { controller === other }
+}
+
+// The system supplies this one-shot callback from its delegate context. It is
+// invoked only by the single main-actor task restoring the player interface.
+private struct PiPRestoreCallback: @unchecked Sendable {
+    let handler: (Bool) -> Void
+    @MainActor func finish(_ restored: Bool) { handler(restored) }
+}
+
 extension PlaybackPictureInPicture: AVPictureInPictureControllerDelegate {
     nonisolated public func pictureInPictureControllerWillStartPictureInPicture(_ native: AVPictureInPictureController) {
+        let reference = PiPControllerReference(native)
         Task { @MainActor [weak self] in
-            guard let self, self.controller === native else { return }
+            guard let self, let controller = self.controller, reference.matches(controller) else { return }
             if self.activeMediaID == nil { self.activeMediaID = self.mediaID }
             if self.transition != .stopping { self.setTransition(.starting) }
         }
     }
 
     nonisolated public func pictureInPictureControllerDidStartPictureInPicture(_ native: AVPictureInPictureController) {
+        let reference = PiPControllerReference(native)
         Task { @MainActor [weak self] in
-            guard let self, self.controller === native else { return }
+            guard let self, let controller = self.controller, reference.matches(controller) else { return }
             self.isActive = true
             if self.activeMediaID == self.mediaID { self.session?.setExternalTransportActive(true) }
             if self.transition == .stopping { return }
             self.setTransition(nil)
             if self.stopRequested || self.activeMediaID != self.mediaID || self.playbackState != .ready ||
-                self.rotation != 0 || native.playerLayer !== self.surfaceLayer {
+                self.rotation != 0 || controller.playerLayer !== self.surfaceLayer {
                 self.stop()
             }
         }
@@ -183,33 +202,43 @@ extension PlaybackPictureInPicture: AVPictureInPictureControllerDelegate {
 
     nonisolated public func pictureInPictureController(_ native: AVPictureInPictureController,
                                                        failedToStartPictureInPictureWithError error: Error) {
+        let reference = PiPControllerReference(native)
+        let message = error.localizedDescription
         Task { @MainActor [weak self] in
-            guard let self, self.controller === native else { return }
-            if !self.stopRequested { self.lastError = error.localizedDescription }
-            self.didFinishTransition(native)
+            guard let self, let controller = self.controller, reference.matches(controller) else { return }
+            if !self.stopRequested { self.lastError = message }
+            self.didFinishTransition(controller)
         }
     }
 
     nonisolated public func pictureInPictureControllerWillStopPictureInPicture(_ native: AVPictureInPictureController) {
+        let reference = PiPControllerReference(native)
         Task { @MainActor [weak self] in
-            guard let self, self.controller === native else { return }
+            guard let self, let controller = self.controller, reference.matches(controller) else { return }
             self.setTransition(.stopping)
         }
     }
 
     nonisolated public func pictureInPictureControllerDidStopPictureInPicture(_ native: AVPictureInPictureController) {
-        Task { @MainActor [weak self] in self?.didFinishTransition(native) }
+        let reference = PiPControllerReference(native)
+        Task { @MainActor [weak self] in
+            guard let self, let controller = self.controller, reference.matches(controller) else { return }
+            self.didFinishTransition(controller)
+        }
     }
 
     nonisolated public func pictureInPictureController(_ native: AVPictureInPictureController,
                                                        restoreUserInterfaceForPictureInPictureStopWithCompletionHandler completion: @escaping (Bool) -> Void) {
+        let reference = PiPControllerReference(native)
+        let callback = PiPRestoreCallback(handler: completion)
         Task { @MainActor [weak self] in
-            guard let self, self.controller === native, native.playerLayer === self.surfaceLayer,
+            guard let self, let controller = self.controller, reference.matches(controller),
+                  controller.playerLayer === self.surfaceLayer,
                   self.playbackState == .ready, self.activeMediaID == self.mediaID else {
-                completion(false)
+                callback.finish(false)
                 return
             }
-            completion(self.onRestoreInterface?() ?? false)
+            callback.finish(self.onRestoreInterface?() ?? false)
         }
     }
 }

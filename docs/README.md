@@ -41,7 +41,7 @@
 // .product(name: "VideoLocatorBridge", package: "NextFramePlayer")
 ```
 
-Kit 不依赖独立 App target；宿主保留自身 MediaPlayback target、窗口菜单、数据存储和播放列表策略。Kit 会话默认只按宿主显式调用打开媒体与定位，独立 App 历史偏好留在 App 层。多播放器同一窗口时，宿主用 `keyboardEnabled` 让当前活动播放器接收播放快捷键，语言用 `PlayerView(language:)` 按实例传入，`PlayerText.string(_:language:)` 可用于宿主自定义控件。
+Kit 不依赖独立 App target；宿主保留自身 MediaPlayback target、窗口菜单、数据存储和播放列表策略。实际接入 ShotMap 时按其 release 构建规则验证 Kit 的完整并发诊断和 warnings-as-errors，原生解码取消、PiP delegate 回调及事件 monitor 生命周期明确隔离。Kit 会话默认只按宿主显式调用打开媒体与定位，独立 App 历史偏好留在 App 层。多播放器同一窗口时，宿主用 `keyboardEnabled` 让当前活动播放器接收播放快捷键，语言用 `PlayerView(language:)` 按实例传入，`PlayerText.string(_:language:)` 可用于宿主自定义控件。
 
 以下为 SwiftUI 宿主视图示例。
 

@@ -309,6 +309,14 @@ struct VideoWindowPointer: NSViewRepresentable {
     }
 }
 
+// One immutable AppKit event-monitor token. Releasing the owner removes the
+// monitor exactly once, even if the hosting view is destroyed before dismantle.
+private final class KeyboardEventMonitor {
+    private let token: Any
+    init(_ token: Any) { self.token = token }
+    deinit { NSEvent.removeMonitor(token) }
+}
+
 // Key presses are scoped to the hosting window and preserve text entry.
 struct PlaybackKeyboard: NSViewRepresentable {
     let session: PlaybackSession
@@ -332,7 +340,7 @@ struct PlaybackKeyboard: NSViewRepresentable {
         var enabled = true
         var onActivity: () -> Void = {}
         var onPointerExit: () -> Void = {}
-        private var monitor: Any?
+        private var monitor: KeyboardEventMonitor?
         private var pointerTrackingArea: NSTrackingArea?
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
@@ -355,7 +363,7 @@ struct PlaybackKeyboard: NSViewRepresentable {
             super.viewDidMoveToWindow()
             stop()
             guard window != nil else { return }
-            monitor = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .mouseMoved, .leftMouseDown, .rightMouseDown, .otherMouseDown, .leftMouseDragged, .scrollWheel]) { [weak self] event in
+            if let token = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .mouseMoved, .leftMouseDown, .rightMouseDown, .otherMouseDown, .leftMouseDragged, .scrollWheel], handler: { [weak self] event in
                 guard let self, let window = self.window, event.window === window,
                       let session = self.session, session.isReady else { return event }
                 self.onActivity()
@@ -394,14 +402,11 @@ struct PlaybackKeyboard: NSViewRepresentable {
                 default: return event
                 }
                 return nil
+            }) {
+                monitor = KeyboardEventMonitor(token)
             }
         }
 
-        func stop() {
-            if let monitor { NSEvent.removeMonitor(monitor) }
-            monitor = nil
-        }
-
-        deinit { if let monitor { NSEvent.removeMonitor(monitor) } }
+        func stop() { monitor = nil }
     }
 }

@@ -469,6 +469,7 @@ public struct PlayerView: View {
                     }
                 }
                 .padding(14)
+                .fixedSize(horizontal: true, vertical: true)
             }
             Button {
                 toggleTimeDisplay()
