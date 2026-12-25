@@ -120,12 +120,44 @@ final class PlaybackModeAndRangeTests: XCTestCase {
         XCTAssertEqual(session.notice, "Range loop is unavailable in Picture in Picture.")
         XCTAssertTrue(CMTIME_IS_INVALID(item.forwardPlaybackEndTime))
 
-        // Leaving PiP honors the remembered intent with the latest interval.
+        // Leaving PiP must not resurrect the loop when the confirmed position is
+        // outside the interval: the newest transport position wins and the A/B
+        // points stay available for an explicit re-enable.
         session.setRangeLoopSuppressed(false)
         XCTAssertFalse(session.isRangeLoopSuppressed)
+        XCTAssertFalse(session.isRangeLoopActive)
+        XCTAssertNil(session.notice)
+        XCTAssertEqual(session.playbackRange, PlaybackRange(start: 2.0, end: 2.6))
+        XCTAssertTrue(CMTIME_IS_INVALID(item.forwardPlaybackEndTime))
+
+        // Inside the interval the remembered intent is restored with the latest B.
+        session.seek(to: 2.2)
+        await waitFor { !session.isSeeking }
+        session.setRangeLoopActive(true)
+        XCTAssertTrue(session.isRangeLoopActive)
+        XCTAssertEqual(item.forwardPlaybackEndTime.seconds, 2.6, accuracy: 0.001)
+
+        session.setRangeLoopSuppressed(true)
+        XCTAssertFalse(session.isRangeLoopActive)
+        session.setRangeLoopSuppressed(false)
         XCTAssertTrue(session.isRangeLoopActive)
         XCTAssertNil(session.notice)
         XCTAssertEqual(item.forwardPlaybackEndTime.seconds, 2.6, accuracy: 0.001)
+
+        // A transport move outside the interval while PiP owns playback cancels the
+        // restore intent, keeps the new position and leaves the native endpoint off.
+        session.setRangeLoopSuppressed(true)
+        XCTAssertFalse(session.isRangeLoopActive)
+        session.seek(to: 8.0)
+        await waitFor { !session.isSeeking }
+        XCTAssertEqual(session.confirmedTime, 8.0, accuracy: 0.05)
+        session.setRangeLoopSuppressed(false)
+        XCTAssertFalse(session.isRangeLoopSuppressed)
+        XCTAssertFalse(session.isRangeLoopActive)
+        XCTAssertNil(session.notice)
+        XCTAssertEqual(session.playbackRange, PlaybackRange(start: 2.0, end: 2.6))
+        XCTAssertTrue(CMTIME_IS_INVALID(item.forwardPlaybackEndTime))
+        XCTAssertEqual(session.confirmedTime, 8.0, accuracy: 0.05)
 
         // Clearing restores natural end-of-item playback.
         session.clearPlaybackRange()

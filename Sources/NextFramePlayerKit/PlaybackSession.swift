@@ -34,9 +34,15 @@ public struct PlaybackMoment: Equatable, Sendable {
 
 /// One-shot natural completion of the current item. Manual seeks, frame steps and
 /// scrubbing never produce this event; `mediaID` binds it to the item that ended.
+/// `eventID` and `transportGeneration` let a host reject a queued event after a
+/// newer user transport request or a duplicate end notification.
 public struct PlaybackCompletion: Equatable, Sendable {
     public let mediaID: UUID
     public let url: URL
+    /// Identity of this single natural end event.
+    public let eventID: UUID
+    /// Latest transport request generation when the natural end was observed.
+    public let transportGeneration: UInt64
 }
 
 /// An A–B interval on the media timeline. It stays as a user setting even while
@@ -126,7 +132,10 @@ public final class PlaybackSession: ObservableObject {
     private var rangeClock: Any?
     private var rangeLoopInFlight = false
     private var rangeLoopSuppressed = false
+    private var rangeLoopSuppressedMediaID: UUID?
     private var rangeLoopResumeAfterSuppression = false
+    private var completionArmed = false
+    private var transportGeneration: UInt64 = 0
     private var resumeAfterScrub = false
     private var requestedScrubTime: Double?
     private var loadTask: Task<Void, Never>?
@@ -164,6 +173,18 @@ public final class PlaybackSession: ObservableObject {
     /// True while an external transport such as Picture in Picture owns playback;
     /// range looping is suspended and cannot be activated until it ends.
     public var isRangeLoopSuppressed: Bool { rangeLoopSuppressed }
+
+    /// True only while `completion` is still the session's latest unconsumed
+    /// natural end for the current media, item and transport request. Any newer
+    /// seek, step, scrub, pause, restart, range replay or file switch invalidates it.
+    public func isValidCompletion(_ completion: PlaybackCompletion) -> Bool {
+        completion == self.completion
+            && completion.mediaID == mediaID
+            && completion.transportGeneration == transportGeneration
+            && url?.standardizedFileURL == completion.url.standardizedFileURL
+            && isReady
+            && player.currentItem != nil
+    }
     public var displaySize: CGSize? {
         guard let size = presentationSize else { return nil }
         return rotationQuarterTurns.isMultiple(of: 2) ? size : CGSize(width: size.height, height: size.width)
@@ -286,7 +307,11 @@ public final class PlaybackSession: ObservableObject {
         }, didEnd: { [weak self] in
             Task { @MainActor in
                 guard let self, self.mediaID == identity, self.activeScrub == nil, !self.isSeeking,
+                      self.completionArmed,
                       self.player.currentTime().seconds >= self.duration - self.frameDuration else { return }
+                // Consume the one-shot event before scheduling any follow-up so
+                // duplicate or delayed end notifications for the same item are ignored.
+                self.completionArmed = false
                 // A range loop owns the end of the interval, even when B is the last frame.
                 if self.isRangeLoopActive, let range = self.playbackRange {
                     self.loopRange(to: range)
@@ -296,7 +321,9 @@ public final class PlaybackSession: ObservableObject {
                 self.position = self.duration
                 self.confirmedTime = self.bounded(self.player.currentTime().seconds)
                 if let url = self.url {
-                    self.completion = PlaybackCompletion(mediaID: identity, url: url)
+                    self.completion = PlaybackCompletion(mediaID: identity, url: url,
+                                                         eventID: UUID(),
+                                                         transportGeneration: self.transportGeneration)
                 }
             }
         }, didSelect: { [weak self] in
@@ -344,6 +371,7 @@ public final class PlaybackSession: ObservableObject {
     private func syncExternalTransport() {
         guard isReady, activeScrub == nil, !isSeeking else { return }
         updateClockFromPlayer()
+        invalidateRangeResumeIntentIfOutside(confirmedTime)
         let playing = player.rate > 0 || player.timeControlStatus == .waitingToPlayAtSpecifiedRate
         if playing != isPlaying { isPlaying = playing }
     }
@@ -376,6 +404,8 @@ public final class PlaybackSession: ObservableObject {
         loadDeadline = nil
         cancelTransport()
         completion = nil
+        completionArmed = false
+        transportGeneration &+= 1
         resetRangeState()
         externalTransportActive = false
         externalRateObservation = nil
@@ -557,6 +587,7 @@ public final class PlaybackSession: ObservableObject {
     public func togglePlayback() {
         guard isReady, activeScrub == nil, !isSeeking else { return }
         if isPlaying {
+            invalidateCompletion()
             player.pause()
             isPlaying = false
         } else if position >= duration - frameDuration / 2 {
@@ -567,9 +598,19 @@ public final class PlaybackSession: ObservableObject {
     }
 
     private func startPlayback() {
+        transportGeneration &+= 1
         completion = nil
+        completionArmed = true
         isPlaying = true
         player.playImmediately(atRate: rate)
+    }
+
+    /// Every explicit transport request retires any queued natural completion
+    /// event so a later consumer can verify it is still current.
+    private func invalidateCompletion() {
+        transportGeneration &+= 1
+        completionArmed = false
+        if completion != nil { completion = nil }
     }
 
     // MARK: - Range loop (A–B)
@@ -637,15 +678,38 @@ public final class PlaybackSession: ObservableObject {
         guard suppressed != rangeLoopSuppressed else { return }
         rangeLoopSuppressed = suppressed
         if suppressed {
+            rangeLoopSuppressedMediaID = mediaID
             rangeLoopResumeAfterSuppression = isRangeLoopActive
             if isRangeLoopActive { deactivateRangeLoop(keepingResumeIntent: true) }
             if playbackRange != nil { notice = "Range loop is unavailable in Picture in Picture." }
         } else {
             let shouldResume = rangeLoopResumeAfterSuppression
+            let media = rangeLoopSuppressedMediaID
             rangeLoopResumeAfterSuppression = false
+            rangeLoopSuppressedMediaID = nil
             if notice == "Range loop is unavailable in Picture in Picture." { notice = nil }
-            if shouldResume, playbackRange != nil, isReady { activateRangeLoop() }
+            if shouldResume, canRestoreRangeLoopAfterSuppression(media: media) {
+                activateRangeLoop()
+            }
         }
+    }
+
+    /// Restores the remembered loop only when the same media is still loaded and
+    /// the confirmed position is inside the current A–B interval. A user or
+    /// native PiP seek outside the interval keeps its new position and leaves the
+    /// loop off while preserving the A/B points.
+    private func canRestoreRangeLoopAfterSuppression(media: UUID?) -> Bool {
+        guard media == mediaID, isReady, let range = playbackRange, player.currentItem != nil else { return false }
+        guard range.contains(confirmedTime) else { return false }
+        let playerTime = player.currentTime().seconds
+        if playerTime.isFinite, !range.contains(playerTime) { return false }
+        return true
+    }
+
+    private func invalidateRangeResumeIntentIfOutside(_ time: Double) {
+        guard rangeLoopSuppressed, rangeLoopResumeAfterSuppression,
+              let range = playbackRange, !range.contains(time) else { return }
+        rangeLoopResumeAfterSuppression = false
     }
 
     public func clearPlaybackRange() {
@@ -700,6 +764,7 @@ public final class PlaybackSession: ObservableObject {
         isRangeLoopActive = false
         rangeLoopInFlight = false
         rangeLoopSuppressed = false
+        rangeLoopSuppressedMediaID = nil
         rangeLoopResumeAfterSuppression = false
         rangeLoopSamples.removeAll()
         removeRangeObservers()
@@ -824,6 +889,7 @@ public final class PlaybackSession: ObservableObject {
 
     public func scrub(to seconds: Double, surface: ScrubSurface) {
         guard isReady, seconds.isFinite else { return }
+        invalidateCompletion()
         if activeScrub == nil {
             let previous = isPlaying || pendingPlaybackResume
             cancelTransport()
@@ -876,11 +942,13 @@ public final class PlaybackSession: ObservableObject {
 
     public func seek(to seconds: Double, resumePlayback: Bool = false) {
         guard isReady, seconds.isFinite else { return }
+        invalidateCompletion()
         cancelTransport()
         player.pause()
         isPlaying = false
         position = bounded(seconds)
         deactivateRangeLoopIfOutside(position)
+        invalidateRangeResumeIntentIfOutside(position)
         notice = nil
         isSeeking = true
         pendingPlaybackResume = resumePlayback
@@ -914,6 +982,7 @@ public final class PlaybackSession: ObservableObject {
 
     public func step(by count: Int) {
         guard canStep, count != 0, let item = player.currentItem else { return }
+        invalidateCompletion()
         let previous = item.currentTime().seconds
         guard previous.isFinite else { return }
         if (count < 0 && previous <= 0.000_001) || (count > 0 && previous >= duration - frameDuration / 2) { return }
@@ -956,6 +1025,7 @@ public final class PlaybackSession: ObservableObject {
         confirmedTime = bounded(observedTime)
         position = confirmedTime
         deactivateRangeLoopIfOutside(confirmedTime)
+        invalidateRangeResumeIntentIfOutside(confirmedTime)
         if let url {
             lastCommit = PlaybackMoment(mediaID: mediaID, url: url, requestedTime: nil, confirmedTime: confirmedTime)
         }

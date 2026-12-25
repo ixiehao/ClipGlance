@@ -239,9 +239,11 @@ final class PlayerModel: ObservableObject {
     // MARK: - End-of-item behavior
 
     private func playbackCompleted(_ completion: PlaybackCompletion) {
-        // The event must belong to the media that is still current.
-        guard completion.mediaID == session.mediaID, session.isReady,
-              session.url?.standardizedFileURL == completion.url.standardizedFileURL else { return }
+        // A natural end only wins while it is still the newest transport request for
+        // this exact media, item and playback run. A user seek, step, scrub, pause or
+        // file switch issued in the same run loop retires the event, so queued
+        // advances and replays never override the latest intent.
+        guard session.isValidCompletion(completion) else { return }
         switch playbackMode {
         case .stopAtEnd:
             break

@@ -31,6 +31,10 @@ public struct PlayerView: View {
     private let onChromeVisibilityChange: ((Bool) -> Void)?
     private let onWindowPointerExit: () -> Void
     private let onWindowedControlHeightChange: ((CGFloat) -> Void)?
+    /// Host-provided interface language. When it changes, this view rebuilds every
+    /// label, tooltip and accessibility name through `PlayerText`. Embedded hosts
+    /// that omit it keep the previous behaviour.
+    private let language: PlayerLanguage?
     @StateObject private var filmstripSampler = FilmstripSampler()
     @State private var localFilmstrip = true
     @State private var localFilmstripRange: FilmstripRange = .whole
@@ -62,7 +66,8 @@ public struct PlayerView: View {
                 onWindowPointerExit: @escaping () -> Void = {},
                 onWindowedControlHeightChange: ((CGFloat) -> Void)? = nil,
                 onActivate: @escaping () -> Void = {}, pictureInPicture: PlaybackPictureInPicture? = nil,
-                timeDisplay: Binding<TimeDisplayMode>? = nil, timeEntryRequest: Int = 0) {
+                timeDisplay: Binding<TimeDisplayMode>? = nil, timeEntryRequest: Int = 0,
+                language: PlayerLanguage? = nil) {
         self.session = session
         self.markers = markers
         self.pictureInPicture = pictureInPicture
@@ -88,6 +93,7 @@ public struct PlayerView: View {
         self.onWindowPointerExit = onWindowPointerExit
         self.onWindowedControlHeightChange = onWindowedControlHeightChange
         self.onActivate = onActivate
+        self.language = language
     }
 
     private var filmstripVisibility: Binding<Bool> { externalFilmstrip ?? $localFilmstrip }
@@ -103,6 +109,9 @@ public struct PlayerView: View {
     }
 
     public var body: some View {
+        // Reading the stored language invalidates the whole deck, including leaf
+        // controls whose only input is a stable localization key.
+        let _ = language
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
                 monitor
@@ -120,6 +129,7 @@ public struct PlayerView: View {
         .background(PlayerPalette.canvas)
         .environment(\.colorScheme, .dark)
         .environment(\.locale, locale)
+        .environment(\.playerLanguage, language ?? PlayerText.language)
         .overlay {
             PlaybackKeyboard(session: session, enabled: keyboardEnabled, onActivity: revealControls, onPointerExit: {
                 onWindowPointerExit()
@@ -708,8 +718,10 @@ private struct ProgressTimeline: View {
     @State private var lastX: CGFloat?
     @State private var hoverX: CGFloat?
     @GestureState private var tracking = false
+    @Environment(\.playerLanguage) private var language
 
     var body: some View {
+        let _ = language
         GeometryReader { geometry in
             let width = max(1, geometry.size.width)
             let fraction = axis.fraction(for: session.position)
@@ -794,8 +806,10 @@ private struct ProgressTimeline: View {
 @MainActor
 private struct PictureInPictureButton: View {
     @ObservedObject var controller: PlaybackPictureInPicture
+    @Environment(\.playerLanguage) private var language
 
     var body: some View {
+        let _ = language
         PlayerControl(icon: "picture-in-picture", title: controller.isActive ? "Exit Picture in Picture" : "Picture in Picture",
                       selected: controller.isActive, action: { controller.toggle() })
             .disabled(!controller.canToggle)

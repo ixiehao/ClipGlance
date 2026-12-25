@@ -220,6 +220,51 @@ macOS 27.3 · arm64 · Swift 6.4.2，Debug 测试进程，带齐 `primary`、`fl
 
 体积增长来自 Build 14 新增的设置面板、视频信息面板、最近打开与播放列表管理、区间循环与 77 个本地化键，仍无外部依赖。以上为修复独立验收发现的问题后的重新打包数值（候选提交 `79772f0`）。`open -g -na dist/arm64/NextFramePlayer-Build14.app` 冒烟启动后进程存活；未做桌面交互，交互项由独立验收与实机测试覆盖。
 
+### Build 14 修订候选实测基线（2026-12-25 16:02–16:10 CST，tag `v0.1.0-build14-r2`）
+
+macOS 27.3 · arm64 · Swift 6.4.2，Debug 测试进程。除 `primary`、`flash`、`subtitles`、`audio` 四类夹具外，另用 `Scripts/make-build14-fixtures.sh` 生成歌单、同名文件、损坏文件与 A–B 长 GOP 夹具。
+
+- `swift test --disable-sandbox`：**86 项执行 / 86 项通过 / 0 跳过**（`VideoLocatorBridge` 4、`NextFramePlayerKit` 46、`NextFramePlayerApp` 36）。新增 11 项直接来自独立验收的复现用例。Kit 侧 `Build14RevisionRangeTests` 4 项：重复片尾通知只发一次完成事件、画中画抑制不能被开关或改 A/B 绕过、抑制期间外部定位到区间外退出后不恢复、CFR/VFR × 0.5/1/2× 真实画面输出。App 侧 `Build14RevisionTests` 7 项：片尾竞态下较新用户定位优先、真实 `NSWindow.level` 跟随置顶、手动尾帧与队列/失败下一项、单片循环复用已载入项、同名最近打开位置互不影响、信息面板跟随旋转的显示尺寸、语言切换后菜单与控件名称。
+- `bash Scripts/probe-range-loop.sh`：6 场景 56 轮全部通过，落点误差、漂移与越过 B 均为 0 ms，`flash` 落点黄色帧 6/6、10/10、10/10，单次运行约 45 秒。
+- `bash Scripts/check-compatibility.sh`：8 个夹具 **8/8 通过**，定位误差 0.0 ms，定位耗时 3.8–27.5 ms，零容差缩略图 6.9–36.1 ms。
+
+| 文件 | 编码 | 分辨率 | 帧率 | 时长 | 变帧率 | 定位误差 | 定位耗时 | 逐帧 | 缩略图 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `h264-640x360-30fps-12s.mp4` | avc1 | 640x360 | 30.00 | 12.00s | 否 | 0.0 ms | 4.7 ms | 支持 | 25.1 ms |
+| `h264-audio-tracks-640x360-30fps-12s.mp4` | avc1 | 640x360 | 30.00 | 12.00s | 否 | 0.0 ms | 12.9 ms | 支持 | 36.1 ms |
+| `h264-longgop-1280x720-30fps-20s.mp4` | avc1 | 1280x720 | 30.00 | 20.00s | 否 | 0.0 ms | 14.2 ms | 支持 | 6.9 ms |
+| `h264-portrait-360x640-8s.mp4` | avc1 | 360x640 | 30.00 | 8.00s | 否 | 0.0 ms | 11.0 ms | 支持 | 26.7 ms |
+| `h264-rotation90-640x360-8s.mp4` | avc1 | 360x640 | 30.00 | 8.00s | 否 | 0.0 ms | 12.1 ms | 支持 | 28.4 ms |
+| `h264-uhd-3840x2160-30fps-4s.mp4` | avc1 | 3840x2160 | 30.00 | 4.00s | 否 | 0.0 ms | 27.5 ms | 支持 | 22.3 ms |
+| `h264-vfr-640x360-8s.mp4` | avc1 | 640x360 | 29.88 | 8.03s | 是 | 0.0 ms | 11.8 ms | 支持 | 25.7 ms |
+| `hevc-1280x720-30fps-8s.mp4` | hvc1 | 1280x720 | 30.00 | 8.00s | 否 | 0.0 ms | 3.8 ms | 支持 | 10.3 ms |
+
+#### 第二组夹具
+
+`bash Scripts/make-build14-fixtures.sh` 在 `.build/build14-fixtures` 生成（约 2 秒）：`playlist/01-red.mp4`（3s，2–3s 品红尾）、`playlist/02-green.mp4`（4s，3–4s 黄尾）、`playlist/10-blue.mp4`（5s，4–5s 青尾）、`same-name-a/Same Clip.mp4` 与 `same-name-b/Same Clip.mp4`（同名不同内容）、`faults/Unplayable.mp4`（非法容器）、`ab/ab-cfr-longgop.mp4`（12s，单条 10s GOP，0–2s 红 / 2–5s 绿 / 5s 后蓝）、`ab/ab-vfr-longgop.mp4`（同色序，每 4 帧插入 1/30s，实长 14.97s）。`faults/Missing.mp4` 故意不生成。
+
+回归测试按 `.build/build14-fixtures` → `NFP14_EXTRA_FIXTURES` → `NEXTFRAMEPLAYER_TEST_EXTRA_FIXTURES` 的顺序查找夹具根目录；三者都没有时相关用例跳过，并在跳过消息中提示运行该脚本，不把跳过计入通过。
+
+#### 双架构重新打包（r2）
+
+`Packaging/Info.plist` 仍为 `CFBundleVersion` 14、`CFBundleShortVersionString` 0.1.0，既有 tag `v0.1.0-build14` 与 `试用包归档/0.1.0-build14/` 保持原样，本次归档到 `试用包归档/0.1.0-build14-r2/`。两个架构均在 Release 下重新构建，`codesign --verify --deep --strict` 通过（ad-hoc），解包回读 `CFBundleVersion` 为 14、资源含 `AppIcon.icns`、`NextFramePlayer_NextFramePlayerKit.bundle`（`Tabler` 28 个 SVG、`en.lproj` 与 `zh-Hans.lproj` 各 219 键）、`MediaPlayback-MIT.txt`。
+
+| 项目 | Build 14（`79772f0`） | 修订候选 r2 | 变化 |
+| --- | ---: | ---: | ---: |
+| arm64 可执行文件 | 4,241,536 B | 4,325,312 B | +83,776 B（+2.0%） |
+| x86_64 可执行文件 | 4,281,184 B | 4,357,280 B | +76,096 B（+1.8%） |
+| Apple Silicon 试用 ZIP | 974,190 B | 986,009 B | +11,819 B（+1.2%） |
+| Intel 试用 ZIP | 1,042,577 B | 1,053,703 B | +11,126 B（+1.1%） |
+
+SHA-256：
+
+```
+e743c6ff7144e0d46d3df3f33c065b3fe1251cc8d14efe717201433123bab8a6  NextFramePlayer-0.1.0-build14-r2-Mac-AppleSilicon-Preview.zip
+770df370653d8705babcac6871d905b18de002612f26773d4836c75585d72b7c  NextFramePlayer-0.1.0-build14-r2-Mac-Intel-Preview.zip
+```
+
+体积增长来自片尾代次校验、旋转显示尺寸与语言环境注入三处小改动，无新增依赖、无新增本地化键。
+
 ### 构建可复现性
 
 在基线提交上复跑同样结论：8 项测试全过（`testNativePlaybackSeekAndSwitch` 0.382s），矩阵 5/5 通过。
@@ -256,6 +301,7 @@ shasum -a 256 dist/arm64/NextFramePlayer.app/Contents/MacOS/NextFramePlayer
 | 实体触控板惯性、自然滚动设置、实体鼠标手感 | 属人工验收，结论留在工作区维护记录的立项与原型验收报告 |
 | A–B 区间循环探针 | 仅在 Apple Silicon + 8 个合成素材、无并行负载的 Debug 环境运行；覆盖 0.5×/1×/2×、长 GOP、VFR 与 4 类区间窗。未覆盖慢盘、Intel 实机、系统画中画及外部传输竞争；落点读数为播放器自报位置，`flash` 场景另有黄色帧解码核对 |
 | Build 14 桌面交互（菜单点击、设置面板、信息面板、置顶/全屏/PiP 切换、Retina/非 Retina 尺寸、最近打开失效路径弹窗、播放列表拖放） | 由单元测试与独立验收覆盖；实际指针操作、实体屏幕与重启后偏好由实机验收补录 |
+| 修订候选的语言控件断言 | 主窗口控件的辅助功能名称只在连接辅助功能客户端时由 AppKit 发布，`swift test` 进程内通常取不到 AX 树；此时该用例降级为菜单栏与本地化解析校验，控件名称仍建议用 AX 探针或实机核对 |
 
 ## 八、维护夹具
 

@@ -35,6 +35,21 @@ public enum PlayerLanguage: String, CaseIterable {
     }
 }
 
+/// Carries the resolved interface language down the player view tree. Control
+/// labels and tooltips are resolved through `PlayerText`, which is global state,
+/// so small leaf views such as `PlayerControl` need an explicit environment
+/// dependency to be re-evaluated when the language changes at runtime.
+struct PlayerLanguageKey: EnvironmentKey {
+    static var defaultValue: PlayerLanguage { .system }
+}
+
+public extension EnvironmentValues {
+    var playerLanguage: PlayerLanguage {
+        get { self[PlayerLanguageKey.self] }
+        set { self[PlayerLanguageKey.self] = newValue }
+    }
+}
+
 /// Which time the trailing label of the control deck shows.
 public enum TimeDisplayMode: String, CaseIterable, Sendable {
     case elapsed, remaining
@@ -112,8 +127,12 @@ struct PlayerControl: View {
     var selected = false
     let action: () -> Void
     @State private var hovering = false
+    @Environment(\.playerLanguage) private var language
 
     var body: some View {
+        // Reading the environment language re-evaluates this label and tooltip on a
+        // runtime language switch even though `title` is a stable localization key.
+        let _ = language
         Button(action: action) {
             PlayerIcon(icon, size: prominent ? 25 : 18)
                 .foregroundStyle(selected ? Color.accentColor : PlayerPalette.primary)

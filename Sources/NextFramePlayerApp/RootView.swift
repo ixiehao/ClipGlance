@@ -33,7 +33,8 @@ struct RootView: View {
                    onChromeVisibilityChange: { chromeVisible = $0 },
                    onWindowPointerExit: { sidebarHovered = false },
                    onWindowedControlHeightChange: { deckHeight = $0 }, pictureInPicture: pictureInPicture,
-                   timeDisplay: $model.timeDisplay, timeEntryRequest: model.timeEntryRequest)
+                   timeDisplay: $model.timeDisplay, timeEntryRequest: model.timeEntryRequest,
+                   language: model.language)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topLeading) {
             if chromeVisible, let status = model.fileStatus {
@@ -80,6 +81,7 @@ struct RootView: View {
         .background(PlayerPalette.canvas)
         .environment(\.colorScheme, .dark)
         .environment(\.locale, model.language.locale)
+        .environment(\.playerLanguage, model.language)
         .overlay {
             if dropTargeted { RoundedRectangle(cornerRadius: 7).strokeBorder(Color.accentColor, lineWidth: 3).allowsHitTesting(false) }
         }

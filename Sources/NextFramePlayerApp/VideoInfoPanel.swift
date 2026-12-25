@@ -17,13 +17,17 @@ struct MediaInfoRow: Identifiable, Equatable {
 /// view so the unavailable states and units can be unit tested directly.
 @MainActor
 enum MediaInfoFormatter {
-    static func rows(for info: MediaInfo) -> [MediaInfoRow] {
+    /// `displaySize` is the size the window currently shows, after the source's
+    /// preferred transform and any quarter-turn rotation. It only overrides the
+    /// display resolution and aspect ratio; the encoded resolution keeps reporting
+    /// the stored pixel grid. Passing nil falls back to the metadata transform.
+    static func rows(for info: MediaInfo, displaySize: CGSize? = nil) -> [MediaInfoRow] {
         func row(_ key: String, _ value: String?, available: Bool = true) -> MediaInfoRow {
             let resolved = value ?? PlayerText.string("Unavailable")
             return MediaInfoRow(key: key, title: PlayerText.string(key), value: resolved,
                                 isAvailable: available && value != nil)
         }
-        let display = info.displayResolution
+        let display = displaySize ?? info.displayResolution
         let noAudio = info.audioTrackCount == 0
         let audioCodec: String?
         if noAudio {
@@ -102,6 +106,10 @@ final class VideoInfoState: ObservableObject {
     @Published var url: URL?
     @Published var info: MediaInfo?
     @Published var isLoading = false
+    /// Size currently on screen, including rotation. Drives the display
+    /// resolution and aspect ratio rows so a quarter-turn shows 360 × 640 / 9:16
+    /// while the encoded resolution stays 640 × 360.
+    @Published var displaySize: CGSize?
     /// Bumped when the interface language changes so the open panel re-renders
     /// all localized row titles and units, not only the window title.
     @Published var revision = 0
@@ -121,8 +129,19 @@ final class VideoInfoPanelController: NSObject, NSWindowDelegate {
     var displayedInfo: MediaInfo? { state.info }
     var isLoading: Bool { state.isLoading }
     /// Rows formatted in the currently active language; used by tests.
-    var displayedRows: [MediaInfoRow] { state.info.map { MediaInfoFormatter.rows(for: $0) } ?? [] }
+    var displayedRows: [MediaInfoRow] {
+        state.info.map { MediaInfoFormatter.rows(for: $0, displaySize: state.displaySize) } ?? []
+    }
     var displayRevision: Int { state.revision }
+    var currentDisplaySize: CGSize? { state.displaySize }
+
+    /// Mirrors the window's on-screen size into the inspector. Ignores repeated
+    /// identical updates so playback does not churn SwiftUI invalidation.
+    func updateDisplaySize(_ size: CGSize?) {
+        if let size, (!size.width.isFinite || !size.height.isFinite || size.width <= 0 || size.height <= 0) { return }
+        guard state.displaySize != size else { return }
+        state.displaySize = size
+    }
 
     func show(for url: URL) {
         let panel = makePanelIfNeeded()
@@ -182,7 +201,8 @@ final class VideoInfoPanelController: NSObject, NSWindowDelegate {
 
     private func copyInfo() {
         guard let info = state.info else { return }
-        let text = MediaInfoFormatter.plainText(for: MediaInfoFormatter.rows(for: info))
+        let rows = MediaInfoFormatter.rows(for: info, displaySize: state.displaySize)
+        let text = MediaInfoFormatter.plainText(for: rows)
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(text, forType: .string)
     }
@@ -301,7 +321,7 @@ private struct VideoInfoView: View {
                             .background(PlayerPalette.marker.opacity(0.16), in: RoundedRectangle(cornerRadius: 6))
                             .padding(.horizontal, 12).padding(.top, 10)
                     }
-                    ForEach(MediaInfoFormatter.rows(for: info)) { row in
+                    ForEach(MediaInfoFormatter.rows(for: info, displaySize: state.displaySize)) { row in
                         infoRow(row)
                         Divider().overlay(PlayerPalette.separator).padding(.leading, 14)
                     }

@@ -70,6 +70,7 @@ struct SettingsView: View {
         .background(PlayerPalette.chrome)
         .environment(\.colorScheme, .dark)
         .environment(\.locale, model.language.locale)
+        .environment(\.playerLanguage, model.language)
     }
 
     private func section<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {

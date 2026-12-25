@@ -37,6 +37,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private var pictureInPictureObserver: AnyCancellable?
     private var infoPanel: VideoInfoPanelController?
     private var infoURL: AnyCancellable?
+    private var infoDisplaySize: AnyCancellable?
     private var settingsWindow: NSWindow?
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
 
@@ -102,11 +103,22 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         presentationObserver = model.session.$state.combineLatest(model.session.$presentationSize, model.session.$rotationQuarterTurns).sink { [weak self] _ in
             self?.scheduleWindowFit()
         }
-        windowLevelObserver = model.$windowAlwaysOnTop.sink { [weak self] _ in self?.applyWindowLevel() }
+        // @Published publishes from willSet, so the observer must consume the
+        // incoming value instead of re-reading the stored property: reading it
+        // synchronously here returns the previous preference and inverts the level.
+        windowLevelObserver = model.$windowAlwaysOnTop.sink { [weak self] alwaysOnTop in
+            self?.applyWindowLevel(alwaysOnTop: alwaysOnTop)
+        }
         infoURL = model.session.$url.sink { [weak self] url in self?.infoPanel?.update(url: url) }
+        infoDisplaySize = model.session.$presentationSize
+            .combineLatest(model.session.$rotationQuarterTurns)
+            .sink { [weak self] _ in
+                Task { @MainActor [weak self] in self?.syncInfoDisplaySize() }
+            }
         pictureInPictureObserver = pictureInPicture.$isActive.sink { [weak self] active in
-            self?.model.session.setRangeLoopSuppressed(active)
-            self?.applyWindowLevel()
+            guard let self else { return }
+            self.model.session.setRangeLoopSuppressed(active)
+            self.applyWindowLevel(pictureInPicture: active)
         }
         applyWindowLevel()
         return window
@@ -114,12 +126,16 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
     /// Applies the user's pin preference only to the ordinary window. Fullscreen
     /// and Picture in Picture are owned by the system while they are active.
-    func applyWindowLevel() {
+    /// `alwaysOnTop` and `pictureInPicture` accept the freshly published value so
+    /// callers running inside a `willSet` notification stay correct.
+    func applyWindowLevel(alwaysOnTop: Bool? = nil, pictureInPicture pipActive: Bool? = nil) {
         guard let window else { return }
         let fullscreen = model.fullscreen || window.styleMask.contains(.fullScreen)
-        window.level = WindowLevelPolicy.level(alwaysOnTop: model.windowAlwaysOnTop, fullscreen: fullscreen,
-                                               pictureInPicture: pictureInPicture.isActive,
-                                               transitioning: transitioningFullscreen)
+        let level = WindowLevelPolicy.level(alwaysOnTop: alwaysOnTop ?? model.windowAlwaysOnTop,
+                                            fullscreen: fullscreen,
+                                            pictureInPicture: pipActive ?? pictureInPicture.isActive,
+                                            transitioning: transitioningFullscreen)
+        if window.level != level { window.level = level }
     }
 
     private func updateMinimum() {
@@ -211,6 +227,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         pictureInPictureErrorObserver?.cancel()
         pictureInPicture.stop()
         infoURL?.cancel()
+        infoDisplaySize?.cancel()
         infoPanel?.close()
         settingsWindow?.close()
         model.close()
@@ -222,9 +239,15 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         infoPanel?.cancelLoading()
         model.close()
     }
-    func windowWillEnterFullScreen(_ notification: Notification) { transitioningFullscreen = true }
+    func windowWillEnterFullScreen(_ notification: Notification) {
+        transitioningFullscreen = true
+        applyWindowLevel()
+    }
     func windowDidEnterFullScreen(_ notification: Notification) { transitioningFullscreen = false; model.fullscreen = true; applyWindowLevel() }
-    func windowWillExitFullScreen(_ notification: Notification) { transitioningFullscreen = true }
+    func windowWillExitFullScreen(_ notification: Notification) {
+        transitioningFullscreen = true
+        applyWindowLevel()
+    }
     func windowDidExitFullScreen(_ notification: Notification) {
         transitioningFullscreen = false
         model.fullscreen = false
@@ -785,6 +808,15 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         let panel = infoPanel ?? VideoInfoPanelController()
         infoPanel = panel
         panel.show(for: url)
+        // The panel may be opened after a rotation already happened, so seed it
+        // with the size that is on screen right now instead of the encoded one.
+        syncInfoDisplaySize()
+    }
+
+    /// Keeps the information panel's display resolution and aspect ratio tied to
+    /// what the window shows, including quarter-turn rotations and file switches.
+    private func syncInfoDisplaySize() {
+        infoPanel?.updateDisplaySize(model.session.displaySize)
     }
     @objc private func copyTime() {
         NSPasteboard.general.clearContents()
