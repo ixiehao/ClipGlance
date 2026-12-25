@@ -39,6 +39,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private var infoURL: AnyCancellable?
     private var infoDisplaySize: AnyCancellable?
     private var settingsWindow: NSWindow?
+    private var aboutWindow: AboutWindow?
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
 
     init(model: PlayerModel) {
@@ -230,6 +231,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         infoDisplaySize?.cancel()
         infoPanel?.close()
         settingsWindow?.close()
+        aboutWindow?.close()
         model.close()
     }
     func applicationWillTerminate(_ notification: Notification) {
@@ -262,7 +264,6 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         let menu = NSMenu()
         let app = NSMenu(title: name)
         app.addItem(item("\(PlayerText.string("About")) \(name)", action: #selector(about)))
-        app.addItem(item(PlayerText.string("Copy Version"), action: #selector(copyVersion)))
         app.addItem(.separator())
         let settingsItem = item(PlayerText.string("Settings…"), action: #selector(openSettings), key: ",")
         app.addItem(settingsItem)
@@ -707,6 +708,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         guard let raw = sender.representedObject as? String, let choice = PlayerLanguage(rawValue: raw) else { return }
         model.language = choice
         settingsWindow?.title = PlayerText.string("Settings")
+        aboutWindow?.refreshTitle()
         infoPanel?.refreshTitle()
         buildMenu()
     }
@@ -827,14 +829,9 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     @objc private func about() {
-        let credits = NSAttributedString(string: "\(PlayerText.string("Fast video browsing for Mac"))\n\nMediaPlayback · Tabler Icons · MIT\nixiehao")
-        NSApp.orderFrontStandardAboutPanel(options: [.applicationName: name, .credits: credits])
-    }
-
-    @objc private func copyVersion() {
-        let version = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0"
-        let build = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1"
-        NSPasteboard.general.clearContents()
-        NSPasteboard.general.setString("\(name) \(version) (\(build))", forType: .string)
+        let panel = aboutWindow ?? AboutWindow(model: model)
+        aboutWindow = panel
+        panel.refreshTitle()
+        panel.makeKeyAndOrderFront(nil)
     }
 }

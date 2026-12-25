@@ -90,7 +90,7 @@ bash Scripts/make-fixtures.sh --list         # 看名称与用途
 | `PictureInPictureTests` 两项 | 一项需要 `primary` | 原生画中画可用状态、旋转与关闭；系统浮窗实际交互需桌面实测 |
 | `PlaybackModeAndRangeTests` 六项 | 一项需要 `primary` | 自然播放完成事件只发一次且手动定位静默；区间校验、画中画抑制与重置及 `forwardPlaybackEndTime`；到达 B 后零容差折返 A；音量 5% 步进取整、夹取与解除静音；区间几何与时间显示标题；时间输入校验 |
 | `MediaInfoTests` 三项 | 一项需要 `primary` | FourCC、编码名与宽高比口径（16:9、9:16、1:1、8:5、2.31:1）；真实夹具 640×360 / 12s / 30fps / H.264（avc1）/ 0 音轨；VFR 仅名义帧率、缺失文件报错 |
-| `LocalizationTests` 一项 | 否 | 中英 `.strings` 各 219 个键、键集合一致、无空值、关键键在英文中 key 与 value 相同且中文已翻译 |
+| `LocalizationTests` 一项 | 否 | 中英 `.strings` 键集合一致、无空值、关键键在英文中 key 与 value 相同且中文已翻译 |
 | `Build14AppTests` 十项 | 部分需要 `primary` | 偏好持久化与恢复默认的范围（保留最近列表与胶片设置）、最近打开去重/上限 20/失效原因/保留当前播放、播放列表移除、上下移、拖放、自然排序及手动队列不被目录扫描覆盖、信息面板格式化与加载、换片、清空、关闭 |
 | `Build14PlaybackTests` 两项 | **是**（`primary`） | 播放完停止/顺序播放/单片循环/列表循环跨曲目行为与末项处理；菜单命令驱动共享状态（播放与静音标题键位、音量 5%、跳转请求、A/B 命令、首尾定位停在目标帧、五帧步进、信息菜单） |
 | `RangeLoopProbeTests` 一项（opt-in） | `flash`、`primary`，可选 `longgop`、`vfr` | 仅 `NEXTFRAMEPLAYER_RANGE_PROBE=1` 时执行，用 `Scripts/probe-range-loop.sh` 运行并统计 A–B 落点误差、越界、漂移与黄色帧命中；未设该变量时用例直接返回并记为通过，不计为跳过 |
@@ -314,6 +314,10 @@ shasum -a 256 dist/arm64/NextFramePlayer.app/Contents/MacOS/NextFramePlayer
 ### Build 14-r4 全屏退出入口
 
 新增 `testFullscreenExitButtonExcludesOnlyItsVisibleHitRegion`，使用实际原生窗口及视频夹具验证全屏呈现时标题栏退出按钮的原生输入排除区域、被动标题、播放自动隐藏、暂停唤醒和普通窗口移除。系统原生全屏进入和点击退出、真实 AX 名称与点击目标、缩放及播放连续性由独立实包验收补充。r4 延续 r3 的外部传输修复、原有胶片预览及沉浸隐藏时序，新增一项窗口回归，完整用例集合为 94 项（Bridge 4、Kit 46、App 44）。版本号仍为 0.1.0 / Build 14，独立 `-r4` 候选与归档区分。
+
+### Build 14-r5 关于窗口
+
+应用菜单首组保留「关于 NextFramePlayer」，复制版本移动到关于窗口。新增 `AboutTests` 三项，验证读取版本与独立构建号时缺失或重复的边界、命名独立剪贴板复制、菜单首组与语言切换即时更新。完整用例集合 97 项（Bridge 4、Kit 46、App 47）。双语各 225 个键，许可证详情读取现有包内原始许可文件。真实关于窗口布局、正式图标、版本、深浅色、键盘操作和许可正文另由实包验收补充。版本沿用 0.1.0 / Build 14，使用 `-r5` 归档区分本地试用候选。
 
 ## 六、口径约定
 

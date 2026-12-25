@@ -220,3 +220,9 @@
 "Nominal frame rate does not prove a constant frame rate." = "名义帧率不代表恒定帧率。";
 "Forget Saved Playback Positions" = "清除已保存的播放位置";
 "Restore Defaults" = "恢复默认";
+"Version %@" = "版本 %@";
+"Version %@ (%@)" = "版本 %@ (%@)";
+"Version unavailable" = "版本不可用";
+"Developed by" = "开发者";
+"Licenses & Acknowledgements" = "许可与致谢";
+"License text unavailable" = "许可文本不可用";
