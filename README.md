@@ -13,6 +13,9 @@
 - 可选连接 VideoLocator 的主数据库，在当前视频时间轴和标记面板显示、筛选及点击标签标记。
 - 字幕按钮可选择 AVFoundation 支持的内嵌字幕轨、导入 SRT、WebVTT 和 ASS/SSA 文本字幕、关闭字幕及调整外置字幕同步。同名本地字幕可自动关联。
 - 「视频」菜单支持向左/右旋转 90° 与恢复原始方向；播放画面、窗口适配、胶片缩略图及悬停预览同步旋转，源文件与时间轴不变。
+- 「视频」菜单可保存或复制当前确认帧的全分辨率 PNG，包含视频显示方向，保留播放状态。
+- 默认记忆每个本地视频的播放位置，可在「播放」菜单关闭或选择从头播放。
+- 「音频」菜单列出可切换的原生音轨；底栏的画中画按钮和「视频」菜单可打开 macOS 系统浮动播放器。
 - `NextFramePlayerKit` 可由其他 SwiftPM 项目嵌入，`VideoLocatorBridge` 可独立选择使用。
 
 原型部署目标 macOS 13+，支持跟随系统、手动切换简体中文和英文。当前格式范围由 macOS AVFoundation 的实际解码能力决定。H.264、HEVC、VFR、长 GOP 和 4K 的本地合成素材可用 [兼容矩阵](docs/TESTING.md) 验证，HDR、实际复杂素材及 Intel 实机仍需补测。
@@ -29,6 +32,7 @@
 | Option + 滑动、拖动 | 更细定位 |
 | ⌘[ / ⌘] | 上一个/下一个视频 |
 | ⌃⌘F | 全屏幕 |
+| ⇧⌘S / ⌥⌘C | 保存当前帧 PNG / 复制当前帧 |
 | ⌥⌘R / ⇧⌥⌘R | 顺时针 / 逆时针旋转画面 90° |
 | ⌥⌘S | 显示 / 隐藏侧栏 |
 | ⌥⌘F | 显示 / 隐藏胶片预览条 |
@@ -44,6 +48,8 @@
 
 从底部 CC 图标或「字幕」菜单添加字幕文件。SRT、WebVTT、ASS/SSA 文本使用统一的清晰显示样式，按原生确认画面时刻同步播放；ASS/SSA 的复杂特效与排版留待后续渲染支持。外置字幕可提前、推后 0.1 秒或恢复同步。切换影片时自动检查精确同名的本地字幕，主动加载的字幕作用于当前影片。内嵌字幕由 macOS 原生媒体轨道负责，具体格式取决于 AVFoundation。旋转仅改变显示方向，切换影片恢复原向。
 
+截图直接解码当前确认时刻的原始画面并应用显示旋转，可在播放或暂停时使用。PNG 保存位置由用户选择，播放器叠加的字幕与窗口控件不参与截图。「播放 → 记忆播放位置」默认开启，记录保存在本机；可用「从头播放」清除当前视频的续播点。通过「音频」菜单查看并切换可选音轨。画中画使用系统播放器，与主窗口共用播放会话；需要系统支持，手动旋转的视频需先恢复方向，外置字幕在系统画中画中不显示。
+
 ## VideoLocator 标签
 
 打开视频后，从「文件 → 标记数据 → 连接标记数据库…」选择素材库根目录中的 `VideoLocator.catalog.sqlite3`，也可从侧栏的标记区连接。有效标记在时间轴上以小标记呈现，标记区列出标签及其时间。用标签菜单勾选要显示的标签，或者在「视图」菜单隐藏时间轴标记。时间轴标记的显示偏好跨重启保存，标签筛选随数据库连接会话生效。刷新从当前数据库重新读取，断开清除本次连接。
@@ -58,12 +64,14 @@
 bash Scripts/make-fixtures.sh
 bash Scripts/make-fixtures.sh --out .build/seek-fixtures flash
 bash Scripts/make-fixtures.sh --out .build/subtitle-fixtures subtitles
+bash Scripts/make-audio-fixture.sh
 NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" \
 NEXTFRAMEPLAYER_TEST_FLASH_VIDEO="$PWD/.build/seek-fixtures/h264-flash-320x180-120s.mp4" \
-NEXTFRAMEPLAYER_TEST_SUBTITLE_VIDEO="$PWD/.build/subtitle-fixtures/h264-subtitles-640x360-30fps-12s.mp4" swift test --disable-sandbox
+NEXTFRAMEPLAYER_TEST_SUBTITLE_VIDEO="$PWD/.build/subtitle-fixtures/h264-subtitles-640x360-30fps-12s.mp4" \
+NEXTFRAMEPLAYER_TEST_AUDIO_VIDEO="$PWD/.build/qa-fixtures/h264-audio-tracks-640x360-30fps-12s.mp4" swift test --disable-sandbox
 bash Scripts/check-compatibility.sh
 bash Scripts/build-app.sh arm64
 bash Scripts/build-app.sh x86_64
 ```
 
-夹具脚本生成无声合成视频。不设置 `NEXTFRAMEPLAYER_TEST_VIDEO` 时原生媒体集成测试会跳过。打包脚本在 `dist/<架构>/` 生成本地原型 `.app`，使用 ad-hoc 签名。当前为受控本地试用版本，未公证。技术说明和宿主接入示例见 [开发文档](docs/README.md)，可复现验收见 [TESTING](docs/TESTING.md)，共享代码和图标许可见 [NOTICE](NOTICE.md)。定稿图标的设计源、生成参数和配色见 [VI 颜色体系](docs/VI-颜色体系.md)。
+夹具脚本生成合成视频，音轨夹具包含两路测试音。不设置 `NEXTFRAMEPLAYER_TEST_VIDEO` 时原生媒体集成测试会跳过。打包脚本在 `dist/<架构>/` 生成本地原型 `.app`，使用 ad-hoc 签名。当前为受控本地试用版本，未公证。技术说明和宿主接入示例见 [开发文档](docs/README.md)，可复现验收见 [TESTING](docs/TESTING.md)，共享代码和图标许可见 [NOTICE](NOTICE.md)。定稿图标的设计源、生成参数和配色见 [VI 颜色体系](docs/VI-颜色体系.md)。

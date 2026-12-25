@@ -120,27 +120,41 @@ struct PlayerControl: View {
 struct NativePlayerSurface: NSViewRepresentable {
     let player: AVPlayer
     var rotationQuarterTurns = 0
+    var pictureInPicture: PlaybackPictureInPicture? = nil
 
     func makeNSView(context: Context) -> Surface {
         let view = Surface()
         view.wantsLayer = true
         view.playerLayer.player = player
         view.rotationQuarterTurns = rotationQuarterTurns
+        view.connectPictureInPicture(pictureInPicture)
         return view
     }
 
     func updateNSView(_ view: Surface, context: Context) {
-        view.playerLayer.player = player
+        if view.playerLayer.player !== player { view.playerLayer.player = player }
         view.rotationQuarterTurns = rotationQuarterTurns
+        view.connectPictureInPicture(pictureInPicture)
     }
 
-    static func dismantleNSView(_ view: Surface, coordinator: ()) { view.playerLayer.player = nil }
+    static func dismantleNSView(_ view: Surface, coordinator: ()) {
+        view.connectPictureInPicture(nil)
+        view.playerLayer.player = nil
+    }
 
     final class Surface: NSView {
         private let backing = CALayer()
         let playerLayer = AVPlayerLayer()
+        private weak var pictureInPicture: PlaybackPictureInPicture?
         var rotationQuarterTurns = 0 {
             didSet { if oldValue != rotationQuarterTurns { updateVideoLayout() } }
+        }
+
+        func connectPictureInPicture(_ controller: PlaybackPictureInPicture?) {
+            guard pictureInPicture !== controller else { return }
+            pictureInPicture?.detach(from: playerLayer)
+            pictureInPicture = controller
+            controller?.attach(to: playerLayer)
         }
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }

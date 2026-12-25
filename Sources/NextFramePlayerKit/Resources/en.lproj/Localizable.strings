@@ -121,3 +121,24 @@
 "Advance Subtitles by 0.1s" = "Advance Subtitles by 0.1s";
 "Delay Subtitles by 0.1s" = "Delay Subtitles by 0.1s";
 "Reset Subtitle Sync" = "Reset Subtitle Sync";
+
+"Save Current Frame…" = "Save Current Frame…";
+"Copy Current Frame" = "Copy Current Frame";
+"Picture in Picture" = "Picture in Picture";
+"Exit Picture in Picture" = "Exit Picture in Picture";
+"Remember Playback Position" = "Remember Playback Position";
+"Restart from Beginning" = "Restart from Beginning";
+"Audio" = "Audio";
+"No Selectable Audio Tracks" = "No Selectable Audio Tracks";
+"Unable to Capture Current Frame" = "Unable to Capture Current Frame";
+"Try another frame or choose a different save location." = "Try another frame or choose a different save location.";
+"No confirmed video frame is available." = "No confirmed video frame is available.";
+"Could not capture the current frame." = "Could not capture the current frame.";
+"Could not encode the captured frame." = "Could not encode the captured frame.";
+"Picture in Picture is unavailable on this Mac." = "Picture in Picture is unavailable on this Mac.";
+"Open a video before entering Picture in Picture." = "Open a video before entering Picture in Picture.";
+"Reset video rotation to enter Picture in Picture." = "Reset video rotation to enter Picture in Picture.";
+"External subtitles are not displayed in Picture in Picture." = "External subtitles are not displayed in Picture in Picture.";
+"Picture in Picture is not currently available." = "Picture in Picture is not currently available.";
+"Unable to Start Picture in Picture" = "Unable to Start Picture in Picture";
+"Picture in Picture (without external subtitles)" = "Picture in Picture (without external subtitles)";

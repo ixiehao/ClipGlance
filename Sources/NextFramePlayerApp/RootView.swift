@@ -7,6 +7,7 @@ struct RootView: View {
     static let sidebarWidth: CGFloat = 251
     @ObservedObject var model: PlayerModel
     @ObservedObject var session: PlaybackSession
+    let pictureInPicture: PlaybackPictureInPicture
     let onFullscreen: () -> Void
     let onChromeVisibilityChange: (Bool) -> Void
     @State private var dropTargeted = false
@@ -29,7 +30,7 @@ struct RootView: View {
                    },
                    onChromeVisibilityChange: { chromeVisible = $0 },
                    onWindowPointerExit: { sidebarHovered = false },
-                   onWindowedControlHeightChange: { deckHeight = $0 })
+                   onWindowedControlHeightChange: { deckHeight = $0 }, pictureInPicture: pictureInPicture)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topLeading) {
             if chromeVisible, let status = model.fileStatus {

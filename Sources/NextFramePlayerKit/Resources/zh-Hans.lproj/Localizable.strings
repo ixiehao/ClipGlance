@@ -121,3 +121,24 @@
 "Advance Subtitles by 0.1s" = "字幕提前 0.1 秒";
 "Delay Subtitles by 0.1s" = "字幕推后 0.1 秒";
 "Reset Subtitle Sync" = "恢复字幕同步";
+
+"Save Current Frame…" = "保存当前帧…";
+"Copy Current Frame" = "复制当前帧";
+"Picture in Picture" = "画中画";
+"Exit Picture in Picture" = "退出画中画";
+"Remember Playback Position" = "记忆播放位置";
+"Restart from Beginning" = "从头播放";
+"Audio" = "音频";
+"No Selectable Audio Tracks" = "暂无可切换音轨";
+"Unable to Capture Current Frame" = "无法截取当前帧";
+"Try another frame or choose a different save location." = "请尝试截取其他画面，或选择其他保存位置。";
+"No confirmed video frame is available." = "暂无已确认的视频画面。";
+"Could not capture the current frame." = "无法截取当前画面。";
+"Could not encode the captured frame." = "无法编码截取的画面。";
+"Picture in Picture is unavailable on this Mac." = "此 Mac 当前无法使用画中画。";
+"Open a video before entering Picture in Picture." = "请先打开视频。";
+"Reset video rotation to enter Picture in Picture." = "恢复视频原始方向后即可使用画中画。";
+"External subtitles are not displayed in Picture in Picture." = "系统画中画不会显示外置字幕。";
+"Picture in Picture is not currently available." = "当前无法使用画中画。";
+"Unable to Start Picture in Picture" = "无法启动画中画";
+"Picture in Picture (without external subtitles)" = "画中画（不显示外置字幕）";

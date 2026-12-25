@@ -17,6 +17,8 @@
 
 `PlaybackSession.rotateVideo(by:)` 以四分之一圈为单位改变显示方向，`displaySize` 为旋转后的窗口布局尺寸。使用 AVPlayerLayer 显示变换，胶片及悬停预览对已缓存图像应用相同方向，不重新解码或提交 seek。换片复位。`loadSubtitleFile(_:)` 支持当前影片的 SRT、WebVTT、ASS/SSA 文本，按原生 `confirmedTime`、外置字幕偏移读取活动 cue；原生 AVMediaSelectionGroup 提供内嵌轨选择。具体内嵌格式由系统支持，ASS/SSA 外置轨使用纯文本统一样式。本地精确同名字幕自动匹配，手动选择优先，异步结果通过素材及请求身份防串片。
 
+`PlaybackSession.captureCurrentFrame()` 使用独立零容差解码器返回 `CapturedVideoFrame`（含真实采样时刻、全分辨率图像及 `pngData()`），可由宿主自行保存或复制；播放器叠加的字幕与窗口控件不参与图像。独立应用通过本地播放位置记录恢复影片，宿主可继续显式使用 `open(_:at:)`。`audioTracks` 和 `selectedAudioTrackID` 提供原生音轨可观察状态，`selectAudioTrack(_:)` 切换当前媒体的音轨。画中画由宿主持有 `PlaybackPictureInPicture(session:)`，可将其作为 `PlayerView` 的可选参数 `pictureInPicture` 传入；实际视频层提供 AVKit 内容源，系统播放控制同步至同一会话，关闭时调用 `stop()`。手动旋转须先恢复方向才能进入画中画，系统画中画不包含外置字幕。
+
 ## SwiftPM 接入
 
 宿主应用加入本项目路径依赖，目标依赖选取 `NextFramePlayerKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。以下为 SwiftUI 宿主视图示例。
@@ -53,13 +55,15 @@ struct HostPreview: View {
 bash Scripts/make-fixtures.sh
 bash Scripts/make-fixtures.sh --out .build/seek-fixtures flash
 bash Scripts/make-fixtures.sh --out .build/subtitle-fixtures subtitles
+bash Scripts/make-audio-fixture.sh
 NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" \
 NEXTFRAMEPLAYER_TEST_FLASH_VIDEO="$PWD/.build/seek-fixtures/h264-flash-320x180-120s.mp4" \
-NEXTFRAMEPLAYER_TEST_SUBTITLE_VIDEO="$PWD/.build/subtitle-fixtures/h264-subtitles-640x360-30fps-12s.mp4" swift test --disable-sandbox
+NEXTFRAMEPLAYER_TEST_SUBTITLE_VIDEO="$PWD/.build/subtitle-fixtures/h264-subtitles-640x360-30fps-12s.mp4" \
+NEXTFRAMEPLAYER_TEST_AUDIO_VIDEO="$PWD/.build/qa-fixtures/h264-audio-tracks-640x360-30fps-12s.mp4" swift test --disable-sandbox
 bash Scripts/check-compatibility.sh
 ```
 
-无视频夹具时原生媒体集成测试显式跳过。本地数据库测试生成临时 SQLite、模拟用户标记及真实文件 stat，断言路径匹配、指纹复核、异常时间、已删除标记、内部收藏和只读字节保持。FFmpeg 只用于开发生成无声视频夹具；构建和运行原型均不依赖它。完整操作和兼容矩阵判定口径见 [测试文档](TESTING.md)。
+无视频夹具时原生媒体集成测试显式跳过。本地数据库测试生成临时 SQLite、模拟用户标记及真实文件 stat，断言路径匹配、指纹复核、异常时间、已删除标记、内部收藏和只读字节保持。FFmpeg 只用于开发生成视频夹具；构建和运行原型均不依赖它。完整操作和兼容矩阵判定口径见 [测试文档](TESTING.md)。
 
 在实际 App 中检查打开、横竖屏和旋转视频的窗口贴合、胶片条点击拖动、滚轮反向、Option 细微定位、播放恢复、逐帧、换片、窄窗口、标记与标签筛选、断开和刷新。真实触控板与鼠标手感需在实体设备核验。回归素材和验证结论留在工作区维护记录。
 

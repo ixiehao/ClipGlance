@@ -197,4 +197,33 @@ final class ViewStateTests: XCTestCase {
         _ = delegate.validateMenuItem(item)
         XCTAssertEqual(item.state, .on)
     }
+
+    @MainActor
+    func testCommonPlaybackMenuAvailabilityAndResumePreference() {
+        let domain = "NextFramePlayer.CommonMenuTests.\(UUID())"
+        let defaults = UserDefaults(suiteName: domain)!
+        let originalLanguage = PlayerText.language
+        defer {
+            defaults.removePersistentDomain(forName: domain)
+            PlayerText.setLanguage(originalLanguage)
+        }
+        let model = PlayerModel(defaults: defaults)
+        let delegate = PlayerAppDelegate(model: model)
+        func item(_ selector: String) -> NSMenuItem {
+            NSMenuItem(title: "", action: NSSelectorFromString(selector), keyEquivalent: "")
+        }
+        XCTAssertFalse(delegate.validateMenuItem(item("saveCurrentFrame")))
+        XCTAssertFalse(delegate.validateMenuItem(item("copyCurrentFrame")))
+        XCTAssertFalse(delegate.validateMenuItem(item("restartFromBeginning")))
+        XCTAssertFalse(delegate.validateMenuItem(item("togglePictureInPicture")))
+        XCTAssertFalse(delegate.validateMenuItem(item("selectAudioTrack:")))
+        let remember = item("toggleRememberPosition")
+        XCTAssertTrue(delegate.validateMenuItem(remember))
+        XCTAssertEqual(remember.state, .on)
+        _ = delegate.perform(NSSelectorFromString("toggleRememberPosition"))
+        XCTAssertTrue(delegate.validateMenuItem(remember))
+        XCTAssertEqual(remember.state, .off)
+        XCTAssertFalse(PlayerModel(defaults: defaults).remembersPlaybackPosition)
+    }
+
 }

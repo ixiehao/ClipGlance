@@ -37,6 +37,11 @@ public struct SubtitleTrack: Identifiable, Equatable, Sendable {
     public let title: String
 }
 
+public struct AudioTrack: Identifiable, Equatable, Sendable {
+    public let id: Int
+    public let title: String
+}
+
 public enum SubtitleSelection: Equatable, Sendable {
     case off, embedded(Int), external
 }
@@ -52,6 +57,8 @@ public final class PlaybackSession: ObservableObject {
     /// Display dimensions reported by AVFoundation, including the presentation transform.
     @Published public private(set) var presentationSize: CGSize?
     @Published public private(set) var rotationQuarterTurns = 0
+    @Published public private(set) var audioTracks: [AudioTrack] = []
+    @Published public private(set) var selectedAudioTrackID: Int?
     @Published public private(set) var subtitleTracks: [SubtitleTrack] = []
     @Published public private(set) var subtitleSelection: SubtitleSelection = .off
     @Published public private(set) var externalSubtitleURL: URL?
@@ -82,6 +89,11 @@ public final class PlaybackSession: ObservableObject {
     private var itemObservation: NSKeyValueObservation?
     private var sizeObservation: NSKeyValueObservation?
     private var observers: PlaybackObservations?
+    private var audioGroup: AVMediaSelectionGroup?
+    private var audioTrackTask: Task<Void, Never>?
+    private var externalTransportActive = false
+    private var externalRateObservation: NSKeyValueObservation?
+    private var externalStatusObservation: NSKeyValueObservation?
     private var subtitleGroup: AVMediaSelectionGroup?
     private var subtitleDocument: SubtitleDocument?
     private var subtitleTrackTask: Task<Void, Never>?
@@ -116,6 +128,10 @@ public final class PlaybackSession: ObservableObject {
     }
 
     public func open(_ file: URL, at seconds: Double = 0) {
+        open(file, at: seconds, expectedResumeDuration: nil)
+    }
+
+    public func open(_ file: URL, at seconds: Double, expectedResumeDuration: Double?) {
         close()
         guard file.isFileURL else {
             state = .failed("Please open a local video file.")
@@ -142,7 +158,12 @@ public final class PlaybackSession: ObservableObject {
                 self.duration = length
                 let item = AVPlayerItem(asset: asset)
                 self.player.replaceCurrentItem(with: item)
-                self.observe(item, identity: identity, start: seconds)
+                let start: Double
+                if let expectedResumeDuration,
+                   (!expectedResumeDuration.isFinite || abs(length - expectedResumeDuration) > 0.1 || seconds >= length) {
+                    start = 0
+                } else { start = seconds }
+                self.observe(item, identity: identity, start: start)
             } catch {
                 guard !Task.isCancelled, let self, self.mediaID == identity else { return }
                 self.fail("Unable to open this video.")
@@ -174,6 +195,7 @@ public final class PlaybackSession: ObservableObject {
                     self.updatePresentationSize(item.presentationSize)
                     self.state = .ready
                     self.attachClock(item, identity: identity)
+                    self.loadAudioTracks(for: item, identity: identity)
                     self.loadSubtitleTracks(for: item, identity: identity)
                     if start > 0 { self.seek(to: start) }
                 case .failed:
@@ -196,10 +218,8 @@ public final class PlaybackSession: ObservableObject {
             Task { @MainActor in
                 guard let self, self.mediaID == identity, self.activeScrub == nil, !self.isSeeking,
                       self.state == .ready else { return }
-                let seconds = self.player.currentTime().seconds
-                guard seconds.isFinite else { return }
-                self.confirmedTime = self.bounded(seconds)
-                self.position = self.confirmedTime
+                if self.externalTransportActive { self.syncExternalTransport() }
+                else { self.updateClockFromPlayer() }
             }
         }, didEnd: { [weak self] in
             Task { @MainActor in
@@ -209,7 +229,53 @@ public final class PlaybackSession: ObservableObject {
                 self.position = self.duration
                 self.confirmedTime = self.bounded(self.player.currentTime().seconds)
             }
+        }, didSelect: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.mediaID == identity else { return }
+                self.updateSelectedAudioTrack()
+            }
         })
+    }
+
+    private func updateClockFromPlayer() {
+        let seconds = player.currentTime().seconds
+        guard seconds.isFinite else { return }
+        confirmedTime = bounded(seconds)
+        position = confirmedTime
+    }
+
+    /// A native picture-in-picture controller can change AVPlayer transport
+    /// directly. Observe it only during the external controls' lifetime.
+    public func setExternalTransportActive(_ active: Bool) {
+        if !active {
+            if externalTransportActive { syncExternalTransport() }
+            externalTransportActive = false
+            externalRateObservation = nil
+            externalStatusObservation = nil
+            return
+        }
+        guard isReady, !externalTransportActive else { return }
+        externalTransportActive = true
+        let identity = mediaID
+        externalRateObservation = player.observe(\.rate, options: [.initial, .new]) { [weak self] _, _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.externalTransportActive, self.mediaID == identity else { return }
+                self.syncExternalTransport()
+            }
+        }
+        externalStatusObservation = player.observe(\.timeControlStatus, options: [.initial, .new]) { [weak self] _, _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.externalTransportActive, self.mediaID == identity else { return }
+                self.syncExternalTransport()
+            }
+        }
+    }
+
+    private func syncExternalTransport() {
+        guard isReady, activeScrub == nil, !isSeeking else { return }
+        updateClockFromPlayer()
+        let playing = player.rate > 0 || player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+        if playing != isPlaying { isPlaying = playing }
     }
 
     public func close() {
@@ -239,6 +305,14 @@ public final class PlaybackSession: ObservableObject {
         loadDeadline?.cancel()
         loadDeadline = nil
         cancelTransport()
+        externalTransportActive = false
+        externalRateObservation = nil
+        externalStatusObservation = nil
+        audioTrackTask?.cancel()
+        audioTrackTask = nil
+        audioGroup = nil
+        audioTracks = []
+        selectedAudioTrackID = nil
         subtitleTrackTask?.cancel()
         subtitleTrackTask = nil
         cancelSubtitleFileLoad()
@@ -261,6 +335,41 @@ public final class PlaybackSession: ObservableObject {
         asset = nil
         presentationSize = nil
         isPlaying = false
+    }
+
+    private func loadAudioTracks(for item: AVPlayerItem, identity: UUID) {
+        audioTrackTask?.cancel()
+        audioTrackTask = Task { @MainActor [weak self, weak item] in
+            guard let item else { return }
+            let group = try? await item.asset.loadMediaSelectionGroup(for: .audible)
+            guard !Task.isCancelled, let self, self.mediaID == identity, self.player.currentItem === item else { return }
+            self.audioGroup = group
+            self.audioTrackTask = nil
+            guard let group else { return }
+            let titles = group.options.map(\.displayName)
+            self.audioTracks = titles.enumerated().map { index, title in
+                let label = title.isEmpty ? "\(index + 1)" : title
+                let unique = titles.filter { $0 == title }.count > 1 ? "\(label) (\(index + 1))" : label
+                return AudioTrack(id: index, title: unique)
+            }
+            self.updateSelectedAudioTrack()
+        }
+    }
+
+    private func updateSelectedAudioTrack() {
+        guard let group = audioGroup, let item = player.currentItem,
+              let option = item.currentMediaSelection.selectedMediaOption(in: group) else {
+            selectedAudioTrackID = nil
+            return
+        }
+        let selection = group.options.firstIndex(of: option)
+        if selectedAudioTrackID != selection { selectedAudioTrackID = selection }
+    }
+
+    public func selectAudioTrack(_ id: Int) {
+        guard isReady, let group = audioGroup, let item = player.currentItem, group.options.indices.contains(id) else { return }
+        item.select(group.options[id], in: group)
+        updateSelectedAudioTrack()
     }
 
     private func loadSubtitleTracks(for item: AVPlayerItem, identity: UUID) {
@@ -569,19 +678,25 @@ private final class PlaybackObservations {
     private let player: AVPlayer
     private let time: Any
     private let end: NSObjectProtocol
+    private let selection: NSObjectProtocol
+    private let jump: NSObjectProtocol
 
     init(player: AVPlayer, item: AVPlayerItem, didAdvance: @escaping @Sendable (Double) -> Void,
-         didEnd: @escaping @Sendable () -> Void) {
+         didEnd: @escaping @Sendable () -> Void, didSelect: @escaping @Sendable () -> Void) {
         self.player = player
         time = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.10, preferredTimescale: 600), queue: .main) {
             didAdvance($0.seconds)
         }
         end = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { _ in didEnd() }
+        selection = NotificationCenter.default.addObserver(forName: AVPlayerItem.mediaSelectionDidChangeNotification, object: item, queue: .main) { _ in didSelect() }
+        jump = NotificationCenter.default.addObserver(forName: AVPlayerItem.timeJumpedNotification, object: item, queue: .main) { _ in didAdvance(0) }
     }
 
     deinit {
         player.removeTimeObserver(time)
         NotificationCenter.default.removeObserver(end)
+        NotificationCenter.default.removeObserver(selection)
+        NotificationCenter.default.removeObserver(jump)
     }
 }
 

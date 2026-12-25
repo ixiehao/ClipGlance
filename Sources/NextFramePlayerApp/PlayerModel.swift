@@ -9,6 +9,13 @@ import NextFramePlayerKit
 final class PlayerModel: ObservableObject {
     let session = PlaybackSession()
     private let defaults: UserDefaults
+    private let playbackPositions: PlaybackPositionStore
+    @Published var remembersPlaybackPosition: Bool {
+        didSet {
+            defaults.set(remembersPlaybackPosition, forKey: PlaybackPositionStore.preferenceKey)
+            if !remembersPlaybackPosition { historyResumeRecord = nil }
+        }
+    }
     @Published private(set) var catalogURL: URL?
     @Published private(set) var markers: [PlaybackMarker] = []
     @Published private(set) var catalogStatus = ""
@@ -43,9 +50,16 @@ final class PlayerModel: ObservableObject {
     private var catalogRequest = UUID()
     private var playerState: AnyCancellable?
     private var openedIdentity: VideoFileIdentity?
+    private var historyIdentity: PlaybackPositionIdentity?
+    private var historyResumeRecord: PlaybackPositionRecord?
+    private var historyTimer: Task<Void, Never>?
+    private var historyObservers: Set<AnyCancellable> = []
+    private var forgottenPosition: Double?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
+        self.playbackPositions = PlaybackPositionStore(defaults: defaults)
+        remembersPlaybackPosition = defaults.object(forKey: PlaybackPositionStore.preferenceKey) as? Bool ?? true
         showSidebar = defaults.bool(forKey: "view.sidebar")
         showFilmstrip = defaults.object(forKey: "view.filmstrip") as? Bool ?? true
         showTimelineMarkers = defaults.object(forKey: "view.timelineMarkers") as? Bool ?? true
@@ -63,6 +77,29 @@ final class PlayerModel: ObservableObject {
                 }
             }
         }
+        session.$lastCommit.compactMap { $0 }.sink { [weak self] commit in
+            Task { @MainActor [weak self] in
+                guard let self, self.session.mediaID == commit.mediaID else { return }
+                self.savePlaybackPosition()
+            }
+        }.store(in: &historyObservers)
+        session.$isPlaying.removeDuplicates().sink { [weak self] playing in
+            guard !playing, let self else { return }
+            let media = self.session.mediaID
+            Task { @MainActor [weak self] in
+                guard let self, self.session.mediaID == media else { return }
+                self.savePlaybackPosition()
+            }
+        }.store(in: &historyObservers)
+        session.$confirmedTime.sink { [weak self] time in
+            guard let self, time > 0, self.session.duration > 0,
+                  !PlaybackPositionStore.isResumable(time, duration: self.session.duration) else { return }
+            let media = self.session.mediaID
+            Task { @MainActor [weak self] in
+                guard let self, self.session.mediaID == media else { return }
+                self.savePlaybackPosition()
+            }
+        }.store(in: &historyObservers)
     }
 
     var labels: [String] { Set(markers.map(\.label)).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
@@ -152,11 +189,63 @@ final class PlayerModel: ObservableObject {
     }
 
     private func openFile(_ url: URL) {
+        savePlaybackPosition()
         clearMarkers()
         fileStatus = nil
         openedIdentity = VideoFileIdentity.read(url)
+        historyIdentity = PlaybackPositionIdentity(url)
+        historyResumeRecord = remembersPlaybackPosition ? historyIdentity.flatMap { playbackPositions.record(for: $0) } : nil
+        forgottenPosition = nil
         if catalogURL != nil { catalogStatus = "Waiting for video…" }
-        session.open(url)
+        session.open(url, at: historyResumeRecord?.position ?? 0, expectedResumeDuration: historyResumeRecord?.duration)
+        startHistoryTimer()
+    }
+
+    private func startHistoryTimer() {
+        historyTimer?.cancel()
+        historyTimer = Task { @MainActor [weak self] in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(5))
+                guard !Task.isCancelled, let self else { return }
+                self.savePlaybackPosition()
+            }
+        }
+    }
+
+    private func savePlaybackPosition() {
+        guard remembersPlaybackPosition, session.isReady, !session.isSeeking, session.activeScrub == nil,
+              let file = session.url, let identity = historyIdentity, identity == PlaybackPositionIdentity(file) else { return }
+        let position = session.confirmedTime
+        if let resume = historyResumeRecord {
+            if abs(resume.duration - session.duration) > 0.1 || resume.position >= session.duration {
+                playbackPositions.remove(identity)
+                historyResumeRecord = nil
+            } else {
+                // Until the initial seek actually commits, a zero/preview clock
+                // value must not overwrite a valid saved position.
+                guard session.lastCommit?.mediaID == session.mediaID || (session.isPlaying && position > 0.001) else { return }
+                historyResumeRecord = nil
+            }
+        }
+        if let forgottenPosition {
+            guard abs(position - forgottenPosition) > 0.001 else { return }
+            self.forgottenPosition = nil
+        }
+        playbackPositions.save(identity: identity, duration: session.duration, position: position)
+    }
+
+    func forgetPlaybackPositions() {
+        playbackPositions.removeAll()
+        forgottenPosition = historyResumeRecord?.position ?? session.confirmedTime
+        historyResumeRecord = nil
+    }
+
+    func restartFromBeginning() {
+        guard session.isReady else { return }
+        if let historyIdentity { playbackPositions.remove(historyIdentity) }
+        historyResumeRecord = nil
+        forgottenPosition = nil
+        session.seek(to: 0, resumePlayback: session.hasPlaybackIntent)
     }
 
     func navigate(_ direction: Int) {
@@ -280,6 +369,12 @@ final class PlayerModel: ObservableObject {
     }
 
     func close() {
+        savePlaybackPosition()
+        historyTimer?.cancel()
+        historyTimer = nil
+        historyIdentity = nil
+        historyResumeRecord = nil
+        forgottenPosition = nil
         cancelDirectoryLoad()
         clearMarkers()
         session.close()

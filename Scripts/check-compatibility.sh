@@ -254,7 +254,7 @@ mkdir -p "$(dirname "$out_path")"
     echo "- 时间：$(date '+%Y-%m-%d %H:%M:%S %Z')"
     echo "- 主机：$(sw_vers -productName) $(sw_vers -productVersion) · $(uname -m)"
     echo "- 工具链：$(swift --version 2>/dev/null | head -1)"
-    echo "- 夹具目录：${fixtures_abs#"$PWD"/}（FFmpeg 合成、无声、不含用户素材）"
+    echo "- 夹具目录：${fixtures_abs#"$PWD"/}（FFmpeg 合成、不含用户素材）"
     echo "- 结果：${files_count:-?} 个文件，${failure_count:-?} 个未通过"
     echo
     cat "$work/table.md"

@@ -1,6 +1,7 @@
 import AppKit
 import Combine
 import SwiftUI
+import UniformTypeIdentifiers
 import NextFramePlayerKit
 
 @main
@@ -17,7 +18,10 @@ struct NextFramePlayerMain {
 @MainActor
 final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation, NSMenuDelegate {
     private let model: PlayerModel
+    private let pictureInPicture: PlaybackPictureInPicture
+    private var frameCaptureTask: Task<Void, Never>?
     private var window: NSWindow?
+    private var pictureInPictureErrorObserver: AnyCancellable?
     private var titleObserver: AnyCancellable?
     private var presentationObserver: AnyCancellable?
     private var layoutTask: Task<Void, Never>?
@@ -26,10 +30,12 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private var transitioningFullscreen = false
     private var chromeVisible = true
     private weak var subtitleMenu: NSMenu?
+    private weak var audioMenu: NSMenu?
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
 
     init(model: PlayerModel) {
         self.model = model
+        self.pictureInPicture = PlaybackPictureInPicture(session: model.session)
         super.init()
     }
 
@@ -45,7 +51,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     func makeWindow() -> NSWindow {
-        let view = RootView(model: model, session: model.session, onFullscreen: { [weak self] in self?.fullscreen() },
+        let view = RootView(model: model, session: model.session, pictureInPicture: pictureInPicture, onFullscreen: { [weak self] in self?.fullscreen() },
                             onChromeVisibilityChange: { [weak self] visible in self?.presentationChanged(visible: visible) })
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 680),
                               styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
@@ -63,8 +69,22 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         window.delegate = self
         window.center()
         self.window = window
+        pictureInPicture.onRestoreInterface = { [weak window] in
+            guard let window else { return false }
+            window.deminiaturize(nil)
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+            return true
+        }
         updateMinimum()
         applyWindowChrome()
+        pictureInPictureErrorObserver = pictureInPicture.$lastError.compactMap { $0 }.sink { [weak window] error in
+            guard let window else { return }
+            let alert = NSAlert()
+            alert.messageText = PlayerText.string("Unable to Start Picture in Picture")
+            alert.informativeText = error
+            alert.beginSheetModal(for: window)
+        }
         titleObserver = model.session.$url.sink { [weak self, weak window] url in
             window?.title = url?.lastPathComponent ?? self?.name ?? "NextFramePlayer"
             // A represented URL creates a document proxy icon in the titlebar.
@@ -162,8 +182,8 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
-    func windowWillClose(_ notification: Notification) { model.close() }
-    func applicationWillTerminate(_ notification: Notification) { model.close() }
+    func windowWillClose(_ notification: Notification) { frameCaptureTask?.cancel(); pictureInPictureErrorObserver?.cancel(); pictureInPicture.stop(); model.close() }
+    func applicationWillTerminate(_ notification: Notification) { frameCaptureTask?.cancel(); pictureInPictureErrorObserver?.cancel(); pictureInPicture.stop(); model.close() }
     func windowWillEnterFullScreen(_ notification: Notification) { transitioningFullscreen = true }
     func windowDidEnterFullScreen(_ notification: Notification) { transitioningFullscreen = false; model.fullscreen = true }
     func windowWillExitFullScreen(_ notification: Notification) { transitioningFullscreen = true }
@@ -220,14 +240,27 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             speed.addItem(entry)
         }
         addMenu(speed, to: playback)
-        playback.addItem(item(PlayerText.string("Mute"), action: #selector(toggleMute)))
+        playback.addItem(.separator())
+        playback.addItem(item(PlayerText.string("Remember Playback Position"), action: #selector(toggleRememberPosition)))
+        playback.addItem(item(PlayerText.string("Restart from Beginning"), action: #selector(restartFromBeginning)))
         addMenu(playback, to: menu)
 
         let video = NSMenu(title: PlayerText.string("Video"))
+        video.addItem(item(PlayerText.string("Save Current Frame…"), action: #selector(saveCurrentFrame), key: "s", modifiers: [.command, .shift]))
+        video.addItem(item(PlayerText.string("Copy Current Frame"), action: #selector(copyCurrentFrame), key: "c", modifiers: [.command, .option]))
+        video.addItem(.separator())
+        video.addItem(item(PlayerText.string("Picture in Picture"), action: #selector(togglePictureInPicture)))
+        video.addItem(.separator())
         video.addItem(item(PlayerText.string("Rotate Left"), action: #selector(rotateLeft), key: "r", modifiers: [.command, .option, .shift]))
         video.addItem(item(PlayerText.string("Rotate Right"), action: #selector(rotateRight), key: "r", modifiers: [.command, .option]))
         video.addItem(item(PlayerText.string("Restore Orientation"), action: #selector(resetRotation)))
         addMenu(video, to: menu)
+
+        let audio = NSMenu(title: PlayerText.string("Audio"))
+        audio.delegate = self
+        audioMenu = audio
+        menuNeedsUpdate(audio)
+        addMenu(audio, to: menu)
 
         let subtitles = NSMenu(title: PlayerText.string("Subtitles"))
         subtitles.delegate = self
@@ -283,6 +316,22 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        if menu === audioMenu {
+            menu.removeAllItems()
+            if model.session.audioTracks.isEmpty {
+                let unavailable = NSMenuItem(title: PlayerText.string("No Selectable Audio Tracks"), action: nil, keyEquivalent: "")
+                unavailable.isEnabled = false
+                menu.addItem(unavailable)
+            }
+            for track in model.session.audioTracks {
+                let entry = item(track.title, action: #selector(selectAudioTrack(_:)))
+                entry.representedObject = NSNumber(value: track.id)
+                menu.addItem(entry)
+            }
+            menu.addItem(.separator())
+            menu.addItem(item(PlayerText.string("Mute"), action: #selector(toggleMute)))
+            return
+        }
         guard menu === subtitleMenu else { return }
         menu.removeAllItems()
         menu.addItem(item(PlayerText.string("Disable Subtitles"), action: #selector(disableSubtitles)))
@@ -320,6 +369,24 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             menuItem.title = PlayerText.string(model.fullscreen ? "Exit Full Screen" : "Enter Full Screen")
         case #selector(fitVideoWindow):
             return model.session.isReady && model.session.presentationSize != nil && !model.fullscreen
+        case #selector(saveCurrentFrame), #selector(copyCurrentFrame):
+            return model.session.canCaptureCurrentFrame && frameCaptureTask == nil
+        case #selector(togglePictureInPicture):
+            let title = pictureInPicture.isActive ? "Exit Picture in Picture" :
+                (pictureInPicture.subtitleNotice == nil ? "Picture in Picture" : "Picture in Picture (without external subtitles)")
+            menuItem.title = PlayerText.string(title)
+            menuItem.state = pictureInPicture.isActive ? .on : .off
+            menuItem.toolTip = pictureInPicture.isActive ? nil :
+                (pictureInPicture.unavailabilityReason ?? pictureInPicture.subtitleNotice).map { PlayerText.string($0) }
+            return pictureInPicture.canToggle
+        case #selector(toggleRememberPosition):
+            menuItem.state = model.remembersPlaybackPosition ? .on : .off
+        case #selector(restartFromBeginning):
+            return model.session.isReady && !model.session.isSeeking && model.session.activeScrub == nil
+        case #selector(selectAudioTrack(_:)):
+            guard let index = (menuItem.representedObject as? NSNumber)?.intValue else { return false }
+            menuItem.state = model.session.selectedAudioTrackID == index ? .on : .off
+            return model.session.isReady && model.session.audioTracks.contains { $0.id == index }
         case #selector(rotateLeft), #selector(rotateRight), #selector(chooseSubtitle):
             return model.session.isReady
         case #selector(resetRotation):
@@ -367,6 +434,58 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     @objc private func disconnectDatabase() { model.disconnectCatalog() }
     @objc private func fullscreen() { window?.toggleFullScreen(nil) }
     @objc private func fitVideoWindow() { fitWindowToVideo() }
+    @objc private func toggleRememberPosition() { model.remembersPlaybackPosition.toggle() }
+    @objc private func restartFromBeginning() { model.restartFromBeginning() }
+    @objc private func selectAudioTrack(_ sender: NSMenuItem) {
+        if let index = (sender.representedObject as? NSNumber)?.intValue { model.session.selectAudioTrack(index) }
+    }
+    @objc private func togglePictureInPicture() { pictureInPicture.toggle() }
+    @objc private func saveCurrentFrame() { captureFrame(copy: false) }
+    @objc private func copyCurrentFrame() { captureFrame(copy: true) }
+
+    private func captureFrame(copy: Bool) {
+        guard frameCaptureTask == nil, model.session.canCaptureCurrentFrame else { return }
+        frameCaptureTask = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer { self.frameCaptureTask = nil }
+            do {
+                let capture = try await self.model.session.captureCurrentFrame()
+                try Task.checkCancellation()
+                let data = try await Task.detached(priority: .userInitiated) { try capture.pngData() }.value
+                try Task.checkCancellation()
+                if copy {
+                    NSPasteboard.general.clearContents()
+                    NSPasteboard.general.setData(data, forType: .png)
+                } else {
+                    let panel = NSSavePanel()
+                    panel.allowedContentTypes = [.png]
+                    panel.canCreateDirectories = true
+                    panel.isExtensionHidden = false
+                    let timestamp = PlayerTime.code(capture.actualTime).replacingOccurrences(of: ":", with: "-")
+                    panel.nameFieldStringValue = "\(capture.url.deletingPathExtension().lastPathComponent)-\(timestamp).png"
+                    guard panel.runModal() == .OK, let url = panel.url, !Task.isCancelled else { return }
+                    // The original media must never be overwritten by a screenshot.
+                    guard url.resolvingSymlinksInPath() != capture.url.resolvingSymlinksInPath() else {
+                        self.showFrameCaptureError()
+                        return
+                    }
+                    try data.write(to: url, options: .atomic)
+                }
+            } catch is CancellationError {
+                return
+            } catch {
+                self.showFrameCaptureError()
+            }
+        }
+    }
+
+    private func showFrameCaptureError() {
+        let alert = NSAlert()
+        alert.messageText = PlayerText.string("Unable to Capture Current Frame")
+        alert.informativeText = PlayerText.string("Try another frame or choose a different save location.")
+        alert.runModal()
+    }
+
     @objc private func rotateLeft() { model.session.rotateVideo(by: -1) }
     @objc private func rotateRight() { model.session.rotateVideo(by: 1) }
     @objc private func resetRotation() { model.session.resetVideoRotation() }

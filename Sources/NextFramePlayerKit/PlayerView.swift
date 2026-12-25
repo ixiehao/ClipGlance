@@ -8,6 +8,7 @@ import SwiftUI
 public struct PlayerView: View {
     @ObservedObject private var session: PlaybackSession
     private let markers: [PlaybackMarker]
+    private let pictureInPicture: PlaybackPictureInPicture?
     private let onOpen: (() -> Void)?
     private let onPrevious: (() -> Void)?
     private let onNext: (() -> Void)?
@@ -57,9 +58,10 @@ public struct PlayerView: View {
                 onChromeVisibilityChange: ((Bool) -> Void)? = nil,
                 onWindowPointerExit: @escaping () -> Void = {},
                 onWindowedControlHeightChange: ((CGFloat) -> Void)? = nil,
-                onActivate: @escaping () -> Void = {}) {
+                onActivate: @escaping () -> Void = {}, pictureInPicture: PlaybackPictureInPicture? = nil) {
         self.session = session
         self.markers = markers
+        self.pictureInPicture = pictureInPicture
         self.onOpen = onOpen
         self.onPrevious = onPrevious
         self.onNext = onNext
@@ -167,7 +169,7 @@ public struct PlayerView: View {
     private var monitor: some View {
         ZStack {
             PlayerPalette.canvas
-            NativePlayerSurface(player: session.player, rotationQuarterTurns: session.rotationQuarterTurns)
+            NativePlayerSurface(player: session.player, rotationQuarterTurns: session.rotationQuarterTurns, pictureInPicture: pictureInPicture)
                 .accessibilityLabel(PlayerText.string("Video"))
 
             switch session.state {
@@ -377,6 +379,9 @@ public struct PlayerView: View {
                               title: immersivePlayback ? (playlistVisible ? "Hide Sidebar" : "Show Sidebar") : (playlistVisible ? "Hide playlist" : "Show playlist"),
                               selected: playlistVisible, action: onTogglePlaylist)
                     .accessibilityIdentifier("player-playlist")
+            }
+            if let pictureInPicture {
+                PictureInPictureButton(controller: pictureInPicture)
             }
             if let onFullscreen {
                 PlayerControl(icon: fullscreen ? "minimize" : "maximize", title: fullscreen ? "Exit Full Screen" : "Full Screen", action: onFullscreen)
@@ -698,5 +703,19 @@ private struct ProgressTimeline: View {
     private func finishDrag() {
         lastX = nil
         session.finishScrub(.timelineDrag)
+    }
+}
+
+
+@MainActor
+private struct PictureInPictureButton: View {
+    @ObservedObject var controller: PlaybackPictureInPicture
+
+    var body: some View {
+        PlayerControl(icon: "picture-in-picture", title: controller.isActive ? "Exit Picture in Picture" : "Picture in Picture",
+                      selected: controller.isActive, action: { controller.toggle() })
+            .disabled(!controller.canToggle)
+            .help(PlayerText.string(controller.isActive ? "Exit Picture in Picture" : (controller.unavailabilityReason ?? controller.subtitleNotice ?? "Picture in Picture")))
+            .accessibilityIdentifier("player-picture-in-picture")
     }
 }
