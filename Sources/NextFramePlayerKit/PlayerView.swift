@@ -37,6 +37,7 @@ public struct PlayerView: View {
     @State private var entry = ""
     @State private var controlsVisible = true
     @State private var controlHoverRegion = ControlHoverRegion()
+    @State private var measuredDeckHeight: CGFloat = 140
     @State private var menuTracking = false
     @State private var hideTask: Task<Void, Never>?
     @State private var firstPlaybackHide = false
@@ -166,7 +167,7 @@ public struct PlayerView: View {
     private var monitor: some View {
         ZStack {
             PlayerPalette.canvas
-            NativePlayerSurface(player: session.player)
+            NativePlayerSurface(player: session.player, rotationQuarterTurns: session.rotationQuarterTurns)
                 .accessibilityLabel(PlayerText.string("Video"))
 
             switch session.state {
@@ -207,6 +208,7 @@ public struct PlayerView: View {
         .frame(minHeight: onWindowedControlHeightChange == nil ? 180 : 100)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
+        .overlay { externalSubtitleOverlay }
         .overlay(alignment: fullscreen ? .topLeading : .bottomLeading) {
             if let notice = session.notice {
                 Text(PlayerText.string(notice))
@@ -249,9 +251,39 @@ public struct PlayerView: View {
     private var measuredControlDeck: some View {
         controlDeck.background {
             ControlDeckMeasurement(hoverRegion: controlHoverRegion,
-                                   onChange: fullscreen && !immersivePlayback ? nil : onWindowedControlHeightChange)
+                                   onChange: { height in
+                                       measuredDeckHeight = height
+                                       if !fullscreen || immersivePlayback { onWindowedControlHeightChange?(height) }
+                                   })
                 .allowsHitTesting(false)
         }
+    }
+
+    private var externalSubtitleOverlay: some View {
+        GeometryReader { geometry in
+            if let text = session.externalSubtitleText, let size = session.displaySize, size.width > 0, size.height > 0 {
+                let aspect = size.width / size.height
+                let height = min(geometry.size.height, geometry.size.width / aspect)
+                let width = height * aspect
+                let letterbox = (geometry.size.height - height) / 2
+                let fontSize = max(15, min(32, height * 0.045))
+                let subtitleHeight = CGFloat(text.components(separatedBy: "\n").count) * fontSize * 1.35 + 12
+                let preferredInset = letterbox >= subtitleHeight + 12 ? (letterbox - subtitleHeight) / 2 : letterbox + height * 0.045
+                let controls = overlaysControls && showControls ? measuredDeckHeight + 8 : 0
+                let inset = min(max(preferredInset, controls), max(0, geometry.size.height - 50))
+                Text(text)
+                    .font(.system(size: fontSize, weight: .semibold))
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10).padding(.vertical, 5)
+                    .background(Color.black.opacity(0.72), in: RoundedRectangle(cornerRadius: 5))
+                    .frame(maxWidth: width * 0.92)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                    .padding(.bottom, inset)
+                    .accessibilityIdentifier("player-subtitle-text")
+            }
+        }
+        .allowsHitTesting(false)
     }
 
     private var controlDeck: some View {
@@ -335,12 +367,15 @@ public struct PlayerView: View {
                     }
             }
             speedMenu
+            subtitleMenu
             PlayerControl(icon: "movie", title: filmstripVisibility.wrappedValue ? "Hide filmstrip" : "Show filmstrip", selected: filmstripVisibility.wrappedValue) {
                 filmstripVisibility.wrappedValue.toggle()
             }
             if !immersivePlayback { moreMenu }
             if let onTogglePlaylist {
-                PlayerControl(icon: "list-details", title: playlistVisible ? "Hide playlist" : "Show playlist", selected: playlistVisible, action: onTogglePlaylist)
+                PlayerControl(icon: immersivePlayback ? "layout-sidebar-right" : "list-details",
+                              title: immersivePlayback ? (playlistVisible ? "Hide Sidebar" : "Show Sidebar") : (playlistVisible ? "Hide playlist" : "Show playlist"),
+                              selected: playlistVisible, action: onTogglePlaylist)
                     .accessibilityIdentifier("player-playlist")
             }
             if let onFullscreen {
@@ -432,6 +467,46 @@ public struct PlayerView: View {
         .help(PlayerText.string("Playback speed"))
         .accessibilityLabel(PlayerText.string("Playback speed"))
         .accessibilityValue(speedLabel(session.rate))
+    }
+
+    private var subtitleMenu: some View {
+        Menu {
+            Button { session.disableSubtitles() } label: {
+                subtitleChoice(PlayerText.string("Disable Subtitles"), selected: session.subtitleSelection == .off)
+            }
+            ForEach(session.subtitleTracks) { track in
+                Button { session.selectEmbeddedSubtitle(track.id) } label: {
+                    subtitleChoice(track.title, selected: session.subtitleSelection == .embedded(track.id))
+                }
+            }
+            if let file = session.externalSubtitleURL {
+                Button { session.selectExternalSubtitle() } label: {
+                    subtitleChoice(file.lastPathComponent, selected: session.subtitleSelection == .external)
+                }
+            }
+            Divider()
+            Button(PlayerText.string("Add Subtitle File…"), action: session.chooseSubtitleFile)
+            if session.subtitleSelection == .external {
+                Divider()
+                Button(PlayerText.string("Advance Subtitles by 0.1s")) { session.adjustSubtitleDelay(by: -0.1) }
+                Button(PlayerText.string("Delay Subtitles by 0.1s")) { session.adjustSubtitleDelay(by: 0.1) }
+                Button(PlayerText.string("Reset Subtitle Sync"), action: session.resetSubtitleDelay)
+            }
+        } label: {
+            PlayerIcon("badge-cc", size: 19)
+                .foregroundStyle(session.subtitleSelection == .off ? PlayerPalette.primary : Color.accentColor)
+                .frame(width: 31, height: 32)
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
+        .disabled(!session.isReady)
+        .accessibilityIdentifier("player-subtitles")
+        .accessibilityLabel(PlayerText.string("Subtitles"))
+        .help(PlayerText.string("Subtitles"))
+    }
+
+    @ViewBuilder private func subtitleChoice(_ name: String, selected: Bool) -> some View {
+        if selected { Label { Text(name) } icon: { PlayerIcon("check", size: 14) } }
+        else { Text(name) }
     }
 
     private func speedLabel(_ speed: Float) -> String { "\(speed.formatted(.number.precision(.fractionLength(0...2)).locale(locale)))×" }

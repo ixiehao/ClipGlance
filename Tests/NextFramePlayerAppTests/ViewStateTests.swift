@@ -31,15 +31,16 @@ final class ViewStateTests: XCTestCase {
         XCTAssertFalse(delegate.validateMenuItem(markers))
         XCTAssertFalse(delegate.validateMenuItem(fitWindow))
 
-        model.show(.markers)
-        model.togglePlaylist()
+        model.toggleSidebar()
         XCTAssertTrue(model.isPlaylistVisible)
+        XCTAssertTrue(model.isMarkerPaneVisible)
         XCTAssertTrue(delegate.validateMenuItem(sidebar))
         XCTAssertEqual(sidebar.title, PlayerText.string("Hide Sidebar"))
         XCTAssertTrue(delegate.validateMenuItem(playlist))
         XCTAssertEqual(playlist.title, PlayerText.string("Hide Playlist"))
         model.togglePlaylist()
         XCTAssertTrue(model.isMarkerPaneVisible)
+        XCTAssertFalse(model.isPlaylistVisible)
         model.toggleSidebar()
         XCTAssertFalse(model.showSidebar)
         model.showFilmstrip = false
@@ -90,32 +91,24 @@ final class ViewStateTests: XCTestCase {
         defer { defaults.removePersistentDomain(forName: domain) }
         let model = PlayerModel(defaults: defaults)
 
-        // 从隐藏状态进入，再点一次应关闭
+        // 两个区段默认显示在同一侧栏；单独关闭标记保留播放列表。
         model.toggleMarkerPane()
         XCTAssertTrue(model.isMarkerPaneVisible)
-        model.toggleMarkerPane()
-        XCTAssertFalse(model.showSidebar)
-        XCTAssertFalse(model.isMarkerPaneVisible)
-
-        // 从播放列表进入，退出必须回到播放列表，而不是直接收起侧栏
-        model.show(.playlist)
-        model.toggleMarkerPane()
-        XCTAssertTrue(model.isMarkerPaneVisible)
-        model.toggleMarkerPane()
         XCTAssertTrue(model.isPlaylistVisible)
-
-        // Switching the segmented sidebar picker can invalidate a remembered page.
-        model.show(.markers)
+        model.toggleMarkerPane()
+        XCTAssertTrue(model.showSidebar)
+        XCTAssertFalse(model.isMarkerPaneVisible)
+        model.toggleMarkerPane()
+        XCTAssertTrue(model.isMarkerPaneVisible)
+        XCTAssertTrue(model.isPlaylistVisible)
         model.togglePlaylist()
-        model.sidebarPage = .markers
+        XCTAssertFalse(model.isPlaylistVisible)
+        XCTAssertTrue(model.isMarkerPaneVisible)
         model.toggleMarkerPane()
         XCTAssertFalse(model.showSidebar)
-
-        model.show(.playlist)
-        model.toggleMarkerPane()
-        model.sidebarPage = .playlist
-        model.togglePlaylist()
-        XCTAssertFalse(model.showSidebar)
+        model.toggleSidebar()
+        XCTAssertTrue(model.isPlaylistVisible)
+        XCTAssertTrue(model.isMarkerPaneVisible)
     }
 
     @MainActor

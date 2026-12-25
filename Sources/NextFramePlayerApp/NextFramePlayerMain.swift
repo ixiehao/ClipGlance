@@ -15,7 +15,7 @@ struct NextFramePlayerMain {
 }
 
 @MainActor
-final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation {
+final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, NSMenuItemValidation, NSMenuDelegate {
     private let model: PlayerModel
     private var window: NSWindow?
     private var titleObserver: AnyCancellable?
@@ -25,6 +25,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private var applyingWindowFit = false
     private var transitioningFullscreen = false
     private var chromeVisible = true
+    private weak var subtitleMenu: NSMenu?
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
 
     init(model: PlayerModel) {
@@ -71,7 +72,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             window?.representedURL = nil
             window?.standardWindowButton(.documentIconButton)?.isHidden = true
         }
-        presentationObserver = model.session.$state.combineLatest(model.session.$presentationSize).sink { [weak self] _ in
+        presentationObserver = model.session.$state.combineLatest(model.session.$presentationSize, model.session.$rotationQuarterTurns).sink { [weak self] _ in
             self?.scheduleWindowFit()
         }
         return window
@@ -91,7 +92,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     private func videoLayout(for window: NSWindow) -> VideoWindowLayout? {
-        guard model.session.isReady, let size = model.session.presentationSize,
+        guard model.session.isReady, let size = model.session.displaySize,
               let screen = window.screen ?? NSScreen.main else { return nil }
         return VideoWindowLayout(videoSize: size, sidebarWidth: 0, controlsHeight: 0,
                                  available: window.contentRect(forFrameRect: screen.visibleFrame).size, minimumVideoHeight: 220)
@@ -222,6 +223,18 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         playback.addItem(item(PlayerText.string("Mute"), action: #selector(toggleMute)))
         addMenu(playback, to: menu)
 
+        let video = NSMenu(title: PlayerText.string("Video"))
+        video.addItem(item(PlayerText.string("Rotate Left"), action: #selector(rotateLeft), key: "r", modifiers: [.command, .option, .shift]))
+        video.addItem(item(PlayerText.string("Rotate Right"), action: #selector(rotateRight), key: "r", modifiers: [.command, .option]))
+        video.addItem(item(PlayerText.string("Restore Orientation"), action: #selector(resetRotation)))
+        addMenu(video, to: menu)
+
+        let subtitles = NSMenu(title: PlayerText.string("Subtitles"))
+        subtitles.delegate = self
+        subtitleMenu = subtitles
+        menuNeedsUpdate(subtitles)
+        addMenu(subtitles, to: menu)
+
         let view = NSMenu(title: PlayerText.string("View"))
         view.addItem(item(PlayerText.string("Show Sidebar"), action: #selector(toggleSidebar), key: "s", modifiers: [.command, .option]))
         view.addItem(item(PlayerText.string("Show Filmstrip"), action: #selector(toggleFilmstrip), key: "f", modifiers: [.command, .option]))
@@ -269,6 +282,26 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         return item
     }
 
+    func menuNeedsUpdate(_ menu: NSMenu) {
+        guard menu === subtitleMenu else { return }
+        menu.removeAllItems()
+        menu.addItem(item(PlayerText.string("Disable Subtitles"), action: #selector(disableSubtitles)))
+        for track in model.session.subtitleTracks {
+            let entry = item(track.title, action: #selector(selectSubtitle(_:)))
+            entry.representedObject = NSNumber(value: track.id)
+            menu.addItem(entry)
+        }
+        if let file = model.session.externalSubtitleURL {
+            menu.addItem(item(file.lastPathComponent, action: #selector(selectExternalSubtitle)))
+        }
+        menu.addItem(.separator())
+        menu.addItem(item(PlayerText.string("Add Subtitle File…"), action: #selector(chooseSubtitle)))
+        menu.addItem(.separator())
+        menu.addItem(item(PlayerText.string("Advance Subtitles by 0.1s"), action: #selector(advanceSubtitles)))
+        menu.addItem(item(PlayerText.string("Delay Subtitles by 0.1s"), action: #selector(delaySubtitles)))
+        menu.addItem(item(PlayerText.string("Reset Subtitle Sync"), action: #selector(resetSubtitleSync)))
+    }
+
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
         case #selector(toggleSidebar):
@@ -287,6 +320,22 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             menuItem.title = PlayerText.string(model.fullscreen ? "Exit Full Screen" : "Enter Full Screen")
         case #selector(fitVideoWindow):
             return model.session.isReady && model.session.presentationSize != nil && !model.fullscreen
+        case #selector(rotateLeft), #selector(rotateRight), #selector(chooseSubtitle):
+            return model.session.isReady
+        case #selector(resetRotation):
+            return model.session.isReady && model.session.rotationQuarterTurns != 0
+        case #selector(disableSubtitles):
+            menuItem.state = model.session.subtitleSelection == .off ? .on : .off
+            return model.session.isReady
+        case #selector(selectSubtitle(_:)):
+            let index = (menuItem.representedObject as? NSNumber)?.intValue
+            menuItem.state = index.map { model.session.subtitleSelection == .embedded($0) } == true ? .on : .off
+            return model.session.isReady
+        case #selector(selectExternalSubtitle):
+            menuItem.state = model.session.subtitleSelection == .external ? .on : .off
+            return model.session.isReady && model.session.externalSubtitleURL != nil
+        case #selector(advanceSubtitles), #selector(delaySubtitles), #selector(resetSubtitleSync):
+            return model.session.isReady && model.session.subtitleSelection == .external
         case #selector(showMarkerPane):
             menuItem.title = PlayerText.string(model.isMarkerPaneVisible ? "Hide Marker Pane" : "Show Marker Pane")
             menuItem.state = model.isMarkerPaneVisible ? .on : .off
@@ -318,6 +367,18 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     @objc private func disconnectDatabase() { model.disconnectCatalog() }
     @objc private func fullscreen() { window?.toggleFullScreen(nil) }
     @objc private func fitVideoWindow() { fitWindowToVideo() }
+    @objc private func rotateLeft() { model.session.rotateVideo(by: -1) }
+    @objc private func rotateRight() { model.session.rotateVideo(by: 1) }
+    @objc private func resetRotation() { model.session.resetVideoRotation() }
+    @objc private func chooseSubtitle() { model.session.chooseSubtitleFile() }
+    @objc private func disableSubtitles() { model.session.disableSubtitles() }
+    @objc private func selectSubtitle(_ sender: NSMenuItem) {
+        if let index = (sender.representedObject as? NSNumber)?.intValue { model.session.selectEmbeddedSubtitle(index) }
+    }
+    @objc private func selectExternalSubtitle() { model.session.selectExternalSubtitle() }
+    @objc private func advanceSubtitles() { model.session.adjustSubtitleDelay(by: -0.1) }
+    @objc private func delaySubtitles() { model.session.adjustSubtitleDelay(by: 0.1) }
+    @objc private func resetSubtitleSync() { model.session.resetSubtitleDelay() }
     @objc private func toggleSidebar() { model.toggleSidebar() }
     @objc private func toggleFilmstrip() { model.showFilmstrip.toggle() }
     @objc private func setFilmstripRange(_ sender: NSMenuItem) {

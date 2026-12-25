@@ -109,3 +109,15 @@
 "Filter Tags" = "筛选标签";
 "Language" = "语言";
 "Follow System" = "跟随系统";
+
+"Subtitles" = "字幕";
+"Add Subtitle File…" = "添加字幕文件…";
+"Disable Subtitles" = "关闭字幕";
+"Unable to read subtitle file." = "无法读取字幕文件。";
+"This video requires an embedded subtitle track." = "此视频要求显示内嵌字幕轨。";
+"Rotate Left" = "向左旋转";
+"Rotate Right" = "向右旋转";
+"Restore Orientation" = "恢复原始方向";
+"Advance Subtitles by 0.1s" = "字幕提前 0.1 秒";
+"Delay Subtitles by 0.1s" = "字幕推后 0.1 秒";
+"Reset Subtitle Sync" = "恢复字幕同步";

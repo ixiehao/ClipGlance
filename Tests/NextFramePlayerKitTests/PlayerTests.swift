@@ -37,7 +37,7 @@ final class PlayerTests: XCTestCase {
     @MainActor
     func testCustomControlIconsAreBundledTablerSVGs() throws {
         for name in ["player-play", "player-pause", "movie", "list-details", "volume", "volume-off", "maximize", "minimize",
-                     "chevron-down", "check", "dots", "tag", "x", "plus", "info-circle"] {
+                     "chevron-down", "check", "dots", "tag", "x", "plus", "info-circle", "badge-cc", "layout-sidebar-right"] {
             let url = try XCTUnwrap(PlayerText.iconURL(name), "Missing Tabler icon: \(name)")
             XCTAssertEqual(url.lastPathComponent, "tabler-\(name).svg")
             XCTAssertNotNil(NSImage(contentsOf: url))

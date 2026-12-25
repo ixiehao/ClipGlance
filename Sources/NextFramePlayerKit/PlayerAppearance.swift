@@ -119,28 +119,60 @@ struct PlayerControl: View {
 
 struct NativePlayerSurface: NSViewRepresentable {
     let player: AVPlayer
+    var rotationQuarterTurns = 0
 
     func makeNSView(context: Context) -> Surface {
         let view = Surface()
         view.wantsLayer = true
         view.playerLayer.player = player
+        view.rotationQuarterTurns = rotationQuarterTurns
         return view
     }
 
-    func updateNSView(_ view: Surface, context: Context) { view.playerLayer.player = player }
+    func updateNSView(_ view: Surface, context: Context) {
+        view.playerLayer.player = player
+        view.rotationQuarterTurns = rotationQuarterTurns
+    }
 
     static func dismantleNSView(_ view: Surface, coordinator: ()) { view.playerLayer.player = nil }
 
     final class Surface: NSView {
-        private let backing = AVPlayerLayer()
-        var playerLayer: AVPlayerLayer { backing }
+        private let backing = CALayer()
+        let playerLayer = AVPlayerLayer()
+        var rotationQuarterTurns = 0 {
+            didSet { if oldValue != rotationQuarterTurns { updateVideoLayout() } }
+        }
 
         override func hitTest(_ point: NSPoint) -> NSView? { nil }
 
         override func makeBackingLayer() -> CALayer {
-            backing.videoGravity = .resizeAspect
             backing.backgroundColor = NSColor.black.cgColor
+            backing.masksToBounds = true
+            playerLayer.videoGravity = .resizeAspect
+            playerLayer.backgroundColor = NSColor.black.cgColor
+            backing.addSublayer(playerLayer)
             return backing
+        }
+
+        override func layout() {
+            super.layout()
+            updateVideoLayout()
+        }
+
+        override func setFrameSize(_ newSize: NSSize) {
+            super.setFrameSize(newSize)
+            updateVideoLayout()
+        }
+
+        private func updateVideoLayout() {
+            let size = bounds.size
+            let rotated = rotationQuarterTurns.isMultiple(of: 2) ? size : CGSize(width: size.height, height: size.width)
+            CATransaction.begin()
+            CATransaction.setDisableActions(true)
+            playerLayer.bounds = CGRect(origin: .zero, size: rotated)
+            playerLayer.position = CGPoint(x: size.width / 2, y: size.height / 2)
+            playerLayer.setAffineTransform(CGAffineTransform(rotationAngle: -CGFloat(rotationQuarterTurns) * .pi / 2))
+            CATransaction.commit()
         }
     }
 }

@@ -32,6 +32,15 @@ public struct PlaybackMoment: Equatable, Sendable {
     public let confirmedTime: Double
 }
 
+public struct SubtitleTrack: Identifiable, Equatable, Sendable {
+    public let id: Int
+    public let title: String
+}
+
+public enum SubtitleSelection: Equatable, Sendable {
+    case off, embedded(Int), external
+}
+
 /// Owns one native playback item. The requested position is published immediately
 /// during a gesture; confirmedTime follows the native player's completed seek.
 @MainActor
@@ -42,6 +51,11 @@ public final class PlaybackSession: ObservableObject {
     @Published public private(set) var state: PlaybackState = .empty
     /// Display dimensions reported by AVFoundation, including the presentation transform.
     @Published public private(set) var presentationSize: CGSize?
+    @Published public private(set) var rotationQuarterTurns = 0
+    @Published public private(set) var subtitleTracks: [SubtitleTrack] = []
+    @Published public private(set) var subtitleSelection: SubtitleSelection = .off
+    @Published public private(set) var externalSubtitleURL: URL?
+    @Published public private(set) var subtitleDelay = 0.0
     @Published public private(set) var duration = 0.0
     @Published public private(set) var position = 0.0
     @Published public private(set) var confirmedTime = 0.0
@@ -68,6 +82,12 @@ public final class PlaybackSession: ObservableObject {
     private var itemObservation: NSKeyValueObservation?
     private var sizeObservation: NSKeyValueObservation?
     private var observers: PlaybackObservations?
+    private var subtitleGroup: AVMediaSelectionGroup?
+    private var subtitleDocument: SubtitleDocument?
+    private var subtitleTrackTask: Task<Void, Never>?
+    private var subtitleFileTask: Task<Void, Never>?
+    private var subtitleRequest = UUID()
+    private var explicitSubtitleChoice = false
 
     public init(resumesPlaybackAfterScrub: Bool = true, openTimeout: TimeInterval? = 30) {
         self.resumesPlaybackAfterScrub = resumesPlaybackAfterScrub
@@ -76,6 +96,20 @@ public final class PlaybackSession: ObservableObject {
     }
     public var isReady: Bool { state == .ready }
     public var canStep: Bool { isReady && activeScrub == nil && !isSeeking }
+    public var displaySize: CGSize? {
+        guard let size = presentationSize else { return nil }
+        return rotationQuarterTurns.isMultiple(of: 2) ? size : CGSize(width: size.height, height: size.width)
+    }
+    public var externalSubtitleText: String? {
+        subtitleSelection == .external ? subtitleDocument?.text(at: confirmedTime - subtitleDelay) : nil
+    }
+
+    public func rotateVideo(by turns: Int) {
+        guard isReady else { return }
+        rotationQuarterTurns = (rotationQuarterTurns + turns % 4 + 4) % 4
+    }
+
+    public func resetVideoRotation() { rotationQuarterTurns = 0 }
     /// Keep playback presentation stable during a gesture or seek that resumes playing.
     public var hasPlaybackIntent: Bool {
         isPlaying || (activeScrub != nil && resumeAfterScrub && resumesPlaybackAfterScrub) || (isSeeking && pendingPlaybackResume)
@@ -140,6 +174,7 @@ public final class PlaybackSession: ObservableObject {
                     self.updatePresentationSize(item.presentationSize)
                     self.state = .ready
                     self.attachClock(item, identity: identity)
+                    self.loadSubtitleTracks(for: item, identity: identity)
                     if start > 0 { self.seek(to: start) }
                 case .failed:
                     self.fail("This video cannot be played by macOS.")
@@ -204,6 +239,17 @@ public final class PlaybackSession: ObservableObject {
         loadDeadline?.cancel()
         loadDeadline = nil
         cancelTransport()
+        subtitleTrackTask?.cancel()
+        subtitleTrackTask = nil
+        cancelSubtitleFileLoad()
+        subtitleGroup = nil
+        subtitleDocument = nil
+        subtitleTracks = []
+        subtitleSelection = .off
+        externalSubtitleURL = nil
+        subtitleDelay = 0
+        explicitSubtitleChoice = false
+        rotationQuarterTurns = 0
         itemObservation?.invalidate()
         itemObservation = nil
         sizeObservation?.invalidate()
@@ -216,6 +262,114 @@ public final class PlaybackSession: ObservableObject {
         presentationSize = nil
         isPlaying = false
     }
+
+    private func loadSubtitleTracks(for item: AVPlayerItem, identity: UUID) {
+        subtitleTrackTask?.cancel()
+        subtitleTrackTask = Task { @MainActor [weak self, weak item] in
+            guard let item else { return }
+            let group = try? await item.asset.loadMediaSelectionGroup(for: .legible)
+            guard !Task.isCancelled, let self, self.mediaID == identity, self.player.currentItem === item else { return }
+            self.subtitleGroup = group
+            if let group {
+                self.subtitleTracks = group.options.enumerated().map { SubtitleTrack(id: $0.offset, title: $0.element.displayName) }
+                if self.explicitSubtitleChoice || self.subtitleSelection == .external {
+                    if self.subtitleSelection == .off || self.subtitleSelection == .external {
+                        if !self.hideNativeSubtitles() { self.updateNativeSubtitleSelection() }
+                    }
+                } else {
+                    self.updateNativeSubtitleSelection()
+                }
+            }
+            guard !self.explicitSubtitleChoice, let url = self.url else { return }
+            let matching = await Task.detached(priority: .utility) {
+                SubtitleDocument.extensions.map { url.deletingPathExtension().appendingPathExtension($0) }
+                    .first { FileManager.default.fileExists(atPath: $0.path) }
+            }.value
+            guard !Task.isCancelled, self.mediaID == identity, !self.explicitSubtitleChoice, let matching else { return }
+            self.loadExternalSubtitle(matching, explicit: false)
+        }
+    }
+
+    private func updateNativeSubtitleSelection() {
+        if let group = subtitleGroup, let option = player.currentItem?.currentMediaSelection.selectedMediaOption(in: group),
+           let index = group.options.firstIndex(of: option) {
+            subtitleSelection = .embedded(index)
+        } else { subtitleSelection = .off }
+    }
+
+    private func hideNativeSubtitles() -> Bool {
+        guard let group = subtitleGroup, let item = player.currentItem else { return true }
+        guard group.allowsEmptySelection else { return item.currentMediaSelection.selectedMediaOption(in: group) == nil }
+        item.select(nil, in: group)
+        return true
+    }
+
+    private func cancelSubtitleFileLoad() {
+        subtitleFileTask?.cancel()
+        subtitleFileTask = nil
+        subtitleRequest = UUID()
+    }
+
+    public func loadSubtitleFile(_ url: URL) { loadExternalSubtitle(url, explicit: true) }
+
+    private func loadExternalSubtitle(_ url: URL, explicit: Bool) {
+        guard isReady, url.isFileURL else { return }
+        if explicit { explicitSubtitleChoice = true }
+        cancelSubtitleFileLoad()
+        let request = subtitleRequest
+        let identity = mediaID
+        subtitleFileTask = Task { @MainActor [weak self] in
+            let worker = Task.detached(priority: .userInitiated) {
+                try SubtitleDocument(data: Data(contentsOf: url, options: .mappedIfSafe), format: url.pathExtension)
+            }
+            let result = await withTaskCancellationHandler { await worker.result } onCancel: { worker.cancel() }
+            guard !Task.isCancelled, let self, self.mediaID == identity, self.subtitleRequest == request, self.isReady else { return }
+            self.subtitleFileTask = nil
+            switch result {
+            case .success(let document):
+                self.subtitleDocument = document
+                self.externalSubtitleURL = url
+                self.subtitleDelay = 0
+                self.selectExternalSubtitle()
+            case .failure:
+                if explicit { self.notice = "Unable to read subtitle file." }
+            }
+        }
+    }
+
+    public func selectExternalSubtitle() {
+        guard isReady, subtitleDocument != nil else { return }
+        explicitSubtitleChoice = true
+        cancelSubtitleFileLoad()
+        guard hideNativeSubtitles() else { notice = "This video requires an embedded subtitle track."; return }
+        subtitleSelection = .external
+        notice = nil
+    }
+
+    public func selectEmbeddedSubtitle(_ index: Int) {
+        guard isReady, let group = subtitleGroup, group.options.indices.contains(index), let item = player.currentItem else { return }
+        explicitSubtitleChoice = true
+        cancelSubtitleFileLoad()
+        item.select(group.options[index], in: group)
+        subtitleSelection = .embedded(index)
+        notice = nil
+    }
+
+    public func disableSubtitles() {
+        guard isReady else { return }
+        explicitSubtitleChoice = true
+        cancelSubtitleFileLoad()
+        guard hideNativeSubtitles() else { notice = "This video requires an embedded subtitle track."; return }
+        subtitleSelection = .off
+        notice = nil
+    }
+
+    public func adjustSubtitleDelay(by seconds: Double) {
+        guard subtitleSelection == .external, seconds.isFinite else { return }
+        subtitleDelay = min(60, max(-60, ((subtitleDelay + seconds) * 1000).rounded() / 1000))
+    }
+
+    public func resetSubtitleDelay() { subtitleDelay = 0 }
 
     private func bounded(_ seconds: Double) -> Double { PlaybackTime.bounded(seconds, duration: duration) }
 

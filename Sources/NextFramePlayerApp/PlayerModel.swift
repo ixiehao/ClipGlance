@@ -5,10 +5,6 @@ import UniformTypeIdentifiers
 import VideoLocatorBridge
 import NextFramePlayerKit
 
-enum SidebarPage: String, CaseIterable {
-    case playlist, markers
-}
-
 @MainActor
 final class PlayerModel: ObservableObject {
     let session = PlaybackSession()
@@ -27,8 +23,11 @@ final class PlayerModel: ObservableObject {
         didSet { defaults.set(showFilmstrip, forKey: "view.filmstrip") }
     }
     @Published var filmstripRange: FilmstripRange = .whole
-    @Published var sidebarPage: SidebarPage {
-        didSet { defaults.set(sidebarPage.rawValue, forKey: "view.sidebarPage") }
+    @Published private(set) var showPlaylistSection: Bool {
+        didSet { defaults.set(showPlaylistSection, forKey: "view.playlistSection") }
+    }
+    @Published private(set) var showMarkerSection: Bool {
+        didSet { defaults.set(showMarkerSection, forKey: "view.markerSection") }
     }
     @Published var fullscreen = false
     @Published var language = PlayerText.language {
@@ -44,14 +43,14 @@ final class PlayerModel: ObservableObject {
     private var catalogRequest = UUID()
     private var playerState: AnyCancellable?
     private var openedIdentity: VideoFileIdentity?
-    private var priorSidebarPage: SidebarPage?
 
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         showSidebar = defaults.bool(forKey: "view.sidebar")
         showFilmstrip = defaults.object(forKey: "view.filmstrip") as? Bool ?? true
         showTimelineMarkers = defaults.object(forKey: "view.timelineMarkers") as? Bool ?? true
-        sidebarPage = SidebarPage(rawValue: defaults.string(forKey: "view.sidebarPage") ?? "") ?? .playlist
+        showPlaylistSection = defaults.object(forKey: "view.playlistSection") as? Bool ?? true
+        showMarkerSection = defaults.object(forKey: "view.markerSection") as? Bool ?? true
         playerState = session.$state.sink { [weak self] state in
             Task { @MainActor [weak self] in
                 guard let self, self.session.state == state else { return }
@@ -73,38 +72,35 @@ final class PlayerModel: ObservableObject {
     }
 
     var timelineMarkers: [PlaybackMarker] { showTimelineMarkers ? visibleMarkers : [] }
-    var isPlaylistVisible: Bool { showSidebar && sidebarPage == .playlist }
-    var isMarkerPaneVisible: Bool { showSidebar && sidebarPage == .markers }
+    var isPlaylistVisible: Bool { showSidebar && showPlaylistSection }
+    var isMarkerPaneVisible: Bool { showSidebar && showMarkerSection }
 
     func toggleSidebar() {
         showSidebar.toggle()
-        if !showSidebar { priorSidebarPage = nil }
+        if showSidebar, !showPlaylistSection, !showMarkerSection {
+            showPlaylistSection = true
+            showMarkerSection = true
+        }
     }
 
-    func togglePlaylist() { togglePane(.playlist) }
-
-    func toggleMarkerPane() { togglePane(.markers) }
-
-    private func togglePane(_ page: SidebarPage) {
-        if showSidebar, sidebarPage == page {
-            let previous = priorSidebarPage
-            priorSidebarPage = nil
-            if let previous, previous != page {
-                sidebarPage = previous
-            } else {
-                showSidebar = false
-            }
+    func togglePlaylist() {
+        if isPlaylistVisible {
+            showPlaylistSection = false
+            if !showMarkerSection { showSidebar = false }
         } else {
-            priorSidebarPage = showSidebar ? sidebarPage : nil
-            sidebarPage = page
+            showPlaylistSection = true
             showSidebar = true
         }
     }
 
-    func show(_ page: SidebarPage) {
-        priorSidebarPage = nil
-        sidebarPage = page
-        showSidebar = true
+    func toggleMarkerPane() {
+        if isMarkerPaneVisible {
+            showMarkerSection = false
+            if !showPlaylistSection { showSidebar = false }
+        } else {
+            showMarkerSection = true
+            showSidebar = true
+        }
     }
 
     func chooseVideo() {
@@ -131,7 +127,7 @@ final class PlayerModel: ObservableObject {
         cancelDirectoryLoad()
         playlist = files
         openFile(first)
-        if files.count > 1 { show(.playlist) }
+        if files.count > 1 { showPlaylistSection = true; showSidebar = true }
         else { loadDirectory(around: first) }
     }
 
@@ -141,7 +137,8 @@ final class PlayerModel: ObservableObject {
         cancelDirectoryLoad()
         playlist = files
         if session.url == nil { openFile(first) }
-        show(.playlist)
+        showPlaylistSection = true
+        showSidebar = true
     }
 
     private func uniqueFiles(_ files: [URL]) -> [URL] {
@@ -222,7 +219,8 @@ final class PlayerModel: ObservableObject {
         clearMarkers()
         catalogURL = url
         hiddenLabels = []
-        show(.markers)
+        showMarkerSection = true
+        showSidebar = true
         refreshMarkers()
     }
 

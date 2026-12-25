@@ -15,6 +15,8 @@
 
 播放会话提供可观察的 `presentationSize`（AVFoundation 实际显示尺寸，包含旋转等显示信息），关闭或换片时清空。独立 App 按画面显示比例拟合窗口，暂停与播放都使用覆盖式控制栏、标题及侧栏，控制栏向下滑出及唤醒时保持画面和外框稳定。原生窗口不设置文件代理 URL，避免沉浸时残留代理图标。宿主可按自身布局消费 `presentationSize`，`PlayerView` 保持等比完整显示，也可通过可选 `onWindowedControlHeightChange` 接收实际控制栏高度；`immersivePlayback` 可选开启覆盖式沉浸控件，`onChromeVisibilityChange` 将显隐同步给宿主窗口。`allowsWindowDrag` 可选允许从视频画面拖动窗口，宿主通过 `windowDragExclusion` 排除额外交互区域，胶片、进度轨与侧栏保留各自的输入。
 
+`PlaybackSession.rotateVideo(by:)` 以四分之一圈为单位改变显示方向，`displaySize` 为旋转后的窗口布局尺寸。使用 AVPlayerLayer 显示变换，胶片及悬停预览对已缓存图像应用相同方向，不重新解码或提交 seek。换片复位。`loadSubtitleFile(_:)` 支持当前影片的 SRT、WebVTT、ASS/SSA 文本，按原生 `confirmedTime`、外置字幕偏移读取活动 cue；原生 AVMediaSelectionGroup 提供内嵌轨选择。具体内嵌格式由系统支持，ASS/SSA 外置轨使用纯文本统一样式。本地精确同名字幕自动匹配，手动选择优先，异步结果通过素材及请求身份防串片。
+
 ## SwiftPM 接入
 
 宿主应用加入本项目路径依赖，目标依赖选取 `NextFramePlayerKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。以下为 SwiftUI 宿主视图示例。
@@ -50,8 +52,10 @@ struct HostPreview: View {
 ```sh
 bash Scripts/make-fixtures.sh
 bash Scripts/make-fixtures.sh --out .build/seek-fixtures flash
+bash Scripts/make-fixtures.sh --out .build/subtitle-fixtures subtitles
 NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" \
-NEXTFRAMEPLAYER_TEST_FLASH_VIDEO="$PWD/.build/seek-fixtures/h264-flash-320x180-120s.mp4" swift test --disable-sandbox
+NEXTFRAMEPLAYER_TEST_FLASH_VIDEO="$PWD/.build/seek-fixtures/h264-flash-320x180-120s.mp4" \
+NEXTFRAMEPLAYER_TEST_SUBTITLE_VIDEO="$PWD/.build/subtitle-fixtures/h264-subtitles-640x360-30fps-12s.mp4" swift test --disable-sandbox
 bash Scripts/check-compatibility.sh
 ```
 

@@ -24,6 +24,7 @@ fixture_file() {
         portrait) echo "h264-portrait-360x640-8s.mp4" ;;
         rotated)  echo "h264-rotation90-640x360-8s.mp4" ;;
         flash)    echo "h264-flash-320x180-120s.mp4" ;;
+        subtitles) echo "h264-subtitles-640x360-30fps-12s.mp4" ;;
         *)        return 1 ;;
     esac
 }
@@ -38,6 +39,7 @@ fixture_note() {
         portrait) echo "360×640 竖屏，检验窗口贴合和窄窗口控件" ;;
         rotated)  echo "640×360 编码、90° 显示旋转，检验实际显示比例" ;;
         flash)    echo "可选寻帧夹具：120 秒中只有 42.2–43.2 秒出现黄色画面" ;;
+        subtitles) echo "可选字幕夹具：12 秒视频内嵌英文 mov_text 轨" ;;
     esac
 }
 
@@ -54,12 +56,12 @@ while (( $# )); do
             out_dir="$2"; shift 2 ;;
         --force) force=1; shift ;;
         --list)
-            for name in $fixture_order flash; do printf '%-8s %s\n' "$name" "$(fixture_note "$name")"; done
+            for name in $fixture_order flash subtitles; do printf '%-8s %s\n' "$name" "$(fixture_note "$name")"; done
             exit 0 ;;
         -h|--help) usage; exit 0 ;;
         -*) echo "未知选项: $1" >&2; exit 2 ;;
         *)
-            fixture_file "$1" >/dev/null || { echo "未知夹具: $1（可用: $fixture_order flash）" >&2; exit 2; }
+            fixture_file "$1" >/dev/null || { echo "未知夹具: $1（可用: $fixture_order flash subtitles）" >&2; exit 2; }
             requested="$requested $1"; shift ;;
     esac
 done
@@ -146,6 +148,13 @@ generate() {
                 -f lavfi -i 'color=c=0x24354f:s=320x180:r=30:d=120' \
                 -vf "drawbox=x=0:y=0:w=iw:h=ih:color=0xffcc00:t=fill:enable='between(t,42.2,43.2)'" -an \
                 -c:v libx264 -preset ultrafast -crf 28 -pix_fmt yuv420p -movflags +faststart "$stage" || status=$? ;;
+        subtitles)
+            printf '1\n00:00:01,000 --> 00:00:04,000\nSample caption one\n\n2\n00:00:05,000 --> 00:00:08,000\nSample caption two\n' > "$stage_dir/cues.srt"
+            ffmpeg -n -hide_banner -loglevel error \
+                -f lavfi -i "testsrc2=size=640x360:rate=30:duration=12" -i "$stage_dir/cues.srt" -an \
+                -c:v libx264 -preset veryfast -crf 23 -pix_fmt yuv420p -c:s mov_text \
+                -metadata:s:s:0 language=eng -movflags +faststart "$stage" || status=$?
+            rm -f "$stage_dir/cues.srt" ;;
     esac
     if (( status != 0 )) || [[ ! -s "$stage" ]]; then
         rm -f "$stage"

@@ -20,7 +20,7 @@ struct RootView: View {
                    onPrevious: { model.navigate(-1) }, onNext: { model.navigate(1) },
                    onFullscreen: onFullscreen, filmstripVisibility: $model.showFilmstrip, filmstripRange: $model.filmstripRange,
                    previousEnabled: model.canNavigate(-1), nextEnabled: model.canNavigate(1),
-                   onTogglePlaylist: model.togglePlaylist, playlistVisible: model.isPlaylistVisible,
+                   onTogglePlaylist: model.toggleSidebar, playlistVisible: model.showSidebar,
                    fullscreen: model.fullscreen, immersivePlayback: true, holdChromeVisible: sidebarHovered, allowsWindowDrag: true,
                    windowDragExclusion: { point, window in
                        guard chromeVisible, model.showSidebar, let size = window.contentView?.bounds.size else { return false }
@@ -88,30 +88,31 @@ struct RootView: View {
 
     private var sidebar: some View {
         VStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Picker(PlayerText.string("Sidebar"), selection: $model.sidebarPage) {
-                    Text(PlayerText.string("Playlist")).tag(SidebarPage.playlist)
-                    Text(PlayerText.string("Markers")).tag(SidebarPage.markers)
+            ScrollViewReader { proxy in
+                ScrollView {
+                    LazyVStack(alignment: .leading, spacing: 14) {
+                        if model.showPlaylistSection { playlistPanel }
+                        if model.showMarkerSection { markerPanel.id("marker-section") }
+                    }
+                    .padding(.vertical, 10)
                 }
-                .pickerStyle(.segmented).labelsHidden()
-                Button { model.toggleSidebar() } label: {
-                    PlayerIcon("x", size: 15).frame(width: 24, height: 28).contentShape(Rectangle())
-                }
-                .buttonStyle(.plain).help(PlayerText.string("Hide Sidebar"))
-                .accessibilityLabel(PlayerText.string("Hide Sidebar"))
-            }
-            .padding(.horizontal, 10).padding(.vertical, 9)
-            Rectangle().fill(PlayerPalette.separator).frame(height: 1)
-            switch model.sidebarPage {
-            case .playlist: playlistPanel
-            case .markers: markerPanel
+                .onChange(of: session.url) { _ in if model.showPlaylistSection { scrollToCurrent(proxy) } }
+                .onChange(of: model.showMarkerSection) { visible in if visible { proxy.scrollTo("marker-section", anchor: .top) } }
             }
         }
-        .background(PlayerPalette.panel)
+        .background(PlayerPalette.controlsOverlay)
         .foregroundStyle(PlayerPalette.primary)
         .frame(maxHeight: .infinity)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("player-sidebar")
+    }
+
+    private var closeSidebarButton: some View {
+        Button { model.toggleSidebar() } label: {
+            PlayerIcon("x", size: 15).frame(width: 24, height: 28).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain).help(PlayerText.string("Hide Sidebar"))
+        .accessibilityLabel(PlayerText.string("Hide Sidebar"))
     }
 
     private var playlistPanel: some View {
@@ -128,24 +129,20 @@ struct RootView: View {
                 }
                 .buttonStyle(.plain).help(PlayerText.string("Add Videos…"))
                 .accessibilityLabel(PlayerText.string("Add Videos…"))
+                closeSidebarButton
             }
             .padding(.horizontal, 12).padding(.vertical, 6)
             if model.playlist.isEmpty {
-                emptyPane(icon: "movie", title: "No videos", actionTitle: "Add Videos…", action: model.chooseVideosForPlaylist)
+                Text(PlayerText.string("No videos"))
+                    .font(.caption).foregroundStyle(PlayerPalette.secondary)
+                    .padding(.horizontal, 12).padding(.vertical, 4)
             } else {
-                ScrollViewReader { proxy in
-                    ScrollView {
-                        LazyVStack(spacing: 2) {
-                            ForEach(model.playlist, id: \.self) { url in
-                                playlistRow(url).id(url)
-                            }
-                        }
-                        .padding(.horizontal, 7).padding(.vertical, 4)
+                LazyVStack(spacing: 2) {
+                    ForEach(model.playlist, id: \.self) { url in
+                        playlistRow(url).id(url)
                     }
-                    .onAppear { scrollToCurrent(proxy) }
-                    .onChange(of: session.url) { _ in scrollToCurrent(proxy) }
-                    .onChange(of: model.playlist) { _ in scrollToCurrent(proxy) }
                 }
+                .padding(.horizontal, 7).padding(.vertical, 4)
             }
         }
         .accessibilityIdentifier("player-playlist-panel")
@@ -159,12 +156,9 @@ struct RootView: View {
         let current = session.url == url
         return Button { model.selectVideo(url) } label: {
             HStack(spacing: 9) {
-                ZStack {
-                    RoundedRectangle(cornerRadius: 5).fill(current ? Color.accentColor.opacity(0.25) : PlayerPalette.raised)
-                    PlayerIcon(current ? (session.isPlaying ? "player-pause" : "player-play") : "movie", size: 19)
-                        .foregroundStyle(current ? Color.accentColor : PlayerPalette.secondary)
-                }
-                .frame(width: 38, height: 28)
+                PlayerIcon(current ? (session.isPlaying ? "player-pause" : "player-play") : "movie", size: 19)
+                    .foregroundStyle(current ? Color.accentColor : PlayerPalette.secondary)
+                    .frame(width: 28, height: 28)
                 VStack(alignment: .leading, spacing: 3) {
                     Text(url.deletingPathExtension().lastPathComponent)
                         .font(.system(size: 12, weight: current ? .semibold : .regular))
@@ -187,27 +181,40 @@ struct RootView: View {
     }
 
     private var markerPanel: some View {
-        VStack(spacing: 0) {
+        VStack(alignment: .leading, spacing: 5) {
+            HStack {
+                Text(PlayerText.string("Markers")).font(.system(size: 13, weight: .semibold))
+                if model.catalogURL != nil {
+                    Text(model.hiddenLabels.isEmpty ? "\(model.markers.count)" : "\(model.visibleMarkers.count)/\(model.markers.count)")
+                        .font(.caption).foregroundStyle(PlayerPalette.secondary)
+                }
+                Spacer(minLength: 0)
+                if !model.showPlaylistSection { closeSidebarButton }
+            }
+            .padding(.horizontal, 12)
             if model.catalogURL == nil {
-                emptyPane(icon: "tag", title: "Browse saved video moments", detail: "Connect a marker database to view saved labels and time points.",
-                          actionTitle: "Connect Marker Database…", action: model.chooseCatalog)
+                Button(action: model.chooseCatalog) {
+                    HStack(spacing: 6) {
+                        PlayerIcon("tag", size: 15)
+                        Text(PlayerText.string("Connect Marker Database…")).font(.caption)
+                    }
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(PlayerPalette.secondary)
+                .padding(.horizontal, 12).padding(.vertical, 7)
             } else {
                 markerHeader
                 if model.visibleMarkers.isEmpty {
-                    Spacer(minLength: 12)
                     Text(PlayerText.string(model.markers.isEmpty ? model.catalogStatus : "Markers are hidden."))
-                        .font(.callout).foregroundStyle(PlayerPalette.secondary).multilineTextAlignment(.center)
-                        .frame(maxWidth: .infinity).padding(14)
-                    Spacer(minLength: 12)
+                        .font(.caption).foregroundStyle(PlayerPalette.secondary)
+                        .padding(.horizontal, 12).padding(.vertical, 5)
                 } else {
-                    ScrollView {
-                        LazyVStack(alignment: .leading, spacing: 2) {
-                            ForEach(model.visibleMarkers) { marker in
-                                markerRow(marker)
-                            }
+                    LazyVStack(alignment: .leading, spacing: 2) {
+                        ForEach(model.visibleMarkers) { marker in
+                            markerRow(marker)
                         }
-                        .padding(.horizontal, 7).padding(.vertical, 5)
                     }
+                    .padding(.horizontal, 7).padding(.vertical, 5)
                 }
             }
         }
@@ -245,16 +252,8 @@ struct RootView: View {
                 .help(PlayerText.string("Marker Data"))
                 .accessibilityLabel(PlayerText.string("Marker Data"))
             }
-            if !model.markers.isEmpty {
-                Text("\(model.visibleMarkers.count) / \(model.markers.count) \(PlayerText.string("Markers"))")
-                    .font(.caption).foregroundStyle(PlayerPalette.secondary)
-            } else {
-                Text(PlayerText.string(model.catalogStatus)).font(.caption).foregroundStyle(PlayerPalette.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-            }
         }
-        .padding(.horizontal, 12).padding(.vertical, 9)
-        .overlay(alignment: .bottom) { Rectangle().fill(PlayerPalette.separator).frame(height: 1) }
+        .padding(.horizontal, 12).padding(.vertical, 4)
     }
 
     private func markerRow(_ marker: PlaybackMarker) -> some View {
@@ -279,19 +278,4 @@ struct RootView: View {
         .accessibilityLabel("\(marker.label), \(PlayerTime.code(marker.time))")
     }
 
-    private func emptyPane(icon: String, title: String, detail: String? = nil, actionTitle: String, action: @escaping () -> Void) -> some View {
-        VStack(spacing: 11) {
-            Spacer(minLength: 0)
-            PlayerIcon(icon, size: 29).foregroundStyle(PlayerPalette.secondary)
-            Text(PlayerText.string(title)).font(.system(size: 13, weight: .medium))
-                .foregroundStyle(PlayerPalette.primary).multilineTextAlignment(.center)
-            if let detail {
-                Text(PlayerText.string(detail)).font(.caption).foregroundStyle(PlayerPalette.secondary).multilineTextAlignment(.center)
-            }
-            Button(PlayerText.string(actionTitle), action: action).controlSize(.small)
-            Spacer(minLength: 0)
-        }
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .padding(17)
-    }
 }

@@ -26,16 +26,17 @@ final class VideoWindowLayoutTests: XCTestCase {
             for _ in 0..<150 {
                 window.contentView?.layoutSubtreeIfNeeded()
                 if model.session.isReady,
-                   let size = model.session.presentationSize, abs(size.width / size.height - expectedAspect) < 0.01,
+                   let size = model.session.displaySize, abs(size.width / size.height - expectedAspect) < 0.01,
                    let layer = nativeLayer(in: window.contentView),
                    layer.videoRect.width > 0, layer.videoRect.height > 0,
                    let content = window.contentView?.bounds.size,
-                   abs(content.width - layer.bounds.width) <= 2,
-                   abs(content.height - layer.bounds.height) <= 2,
+                   abs(content.width / content.height - expectedAspect) < 0.01,
+                   abs(content.width - layer.frame.width) <= 2,
+                   abs(content.height - layer.frame.height) <= 2,
                    abs(layer.videoRect.width - layer.bounds.width) <= 2,
                    abs(layer.videoRect.height - layer.bounds.height) <= 2 {
                     print("Window fit \(label): \(layer.bounds.size) video \(layer.videoRect.size)")
-                    return layer.bounds.size
+                    return layer.frame.size
                 }
                 try await Task.sleep(for: .milliseconds(30))
             }
@@ -157,6 +158,19 @@ final class VideoWindowLayoutTests: XCTestCase {
         XCTAssertEqual(window.titleVisibility, .hidden)
         XCTAssertTrue(window.standardWindowButton(.closeButton)?.isHidden == false)
 
+        let beforeRotation = model.session.player.currentTime().seconds
+        let priorCommit = model.session.lastCommit
+        model.session.rotateVideo(by: 1)
+        let rotated = try await checkFit("manual rotation right", expectedAspect: 9.0 / 16)
+        XCTAssertEqual(rotated.width, playing.height, accuracy: 2)
+        XCTAssertEqual(model.session.player.currentTime().seconds, beforeRotation, accuracy: 0.01)
+        XCTAssertEqual(model.session.lastCommit, priorCommit)
+        let rotatedLayer = try XCTUnwrap(nativeLayer(in: window.contentView))
+        XCTAssertEqual(rotatedLayer.affineTransform().b, -1, accuracy: 0.001)
+        model.session.rotateVideo(by: -1)
+        _ = try await checkFit("manual rotation restored", expectedAspect: 16.0 / 9)
+        XCTAssertEqual(model.session.rotationQuarterTurns, 0)
+
         let fixtureDirectory = URL(fileURLWithPath: primary).deletingLastPathComponent()
         for (key, name) in [("NEXTFRAMEPLAYER_TEST_PORTRAIT", "h264-portrait-360x640-8s.mp4"),
                             ("NEXTFRAMEPLAYER_TEST_ROTATED", "h264-rotation90-640x360-8s.mp4")] {
@@ -194,6 +208,7 @@ final class VideoWindowLayoutTests: XCTestCase {
     private func nativeLayer(in view: NSView?) -> AVPlayerLayer? {
         guard let view else { return nil }
         if let layer = view.layer as? AVPlayerLayer { return layer }
+        if let layer = view.layer?.sublayers?.compactMap({ $0 as? AVPlayerLayer }).first { return layer }
         for subview in view.subviews {
             if let layer = nativeLayer(in: subview) { return layer }
         }

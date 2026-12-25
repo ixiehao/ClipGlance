@@ -13,10 +13,12 @@
 # 1. 生成夹具（首次或需要重建时）
 bash Scripts/make-fixtures.sh
 bash Scripts/make-fixtures.sh --out .build/seek-fixtures flash
+bash Scripts/make-fixtures.sh --out .build/subtitle-fixtures subtitles
 
 # 2. 跑测试：带上真实解码用例
 NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" \
 NEXTFRAMEPLAYER_TEST_FLASH_VIDEO="$PWD/.build/seek-fixtures/h264-flash-320x180-120s.mp4" \
+NEXTFRAMEPLAYER_TEST_SUBTITLE_VIDEO="$PWD/.build/subtitle-fixtures/h264-subtitles-640x360-30fps-12s.mp4" \
     swift test --disable-sandbox
 
 # 3. 兼容矩阵实测
@@ -45,6 +47,7 @@ bash Scripts/check-compatibility.sh
 | `portrait` | `h264-portrait-360x640-8s.mp4` | H.264 / 360×640 / 30fps / 8s | 竖屏画面及窄窗口贴合 |
 | `rotated` | `h264-rotation90-640x360-8s.mp4` | H.264 / 640×360 编码 / 90° 显示旋转 | 验证显示尺寸为 360×640，窗口按实际画面旋转 |
 | `flash`（单独生成） | `h264-flash-320x180-120s.mp4` | H.264 / 320×180 / 30fps / 120s | 42.2–43.2 秒唯一黄色场景，用于局部预览、采样帧点击定位和实际颜色验证 |
+| `subtitles`（单独生成） | `h264-subtitles-640x360-30fps-12s.mp4` | H.264 / 640×360 / 12s，内嵌 mov_text 字幕 | 内嵌轨选择/关闭、外置字幕切换、同步与旋转播放回归 |
 
 生成规则中两个不能省的细节：
 
@@ -74,6 +77,7 @@ bash Scripts/make-fixtures.sh --list         # 看名称与用途
 | `testNativeWindowMatchesPresentationWithPanelsAndVideoSwitches` | **是**（`primary`，建议同时生成 `portrait` 和 `rotated`） | 真实 AppKit 窗口与 AVPlayerLayer 显示矩形比较，验证贴合影片、面板开关、局部范围、调整窗口、播放沉浸隐藏上下栏时尺寸稳定、暂停恢复和换片 |
 | `FilmstripTests` 七项 | 六项需要合成夹具，时间轴映射测试无需夹具 | 缓存重排与换片隔离、旧范围解码取消、实际缩略图点击、播放中悬停独立取帧、真实 VFR PTS、120s 短场景局部寻帧及长 GOP/4K 缓存实测 |
 | `TimelineInteractionTests` 六项 | 一项需要合成夹具 | 双向自然滚动、按范围调整灵敏度、Option 微调、主轴锁定、限制惯性、触边共享时间轴与真实 seek |
+| `SubtitleTests` 三项 | 一项需要 `subtitles` 与 `primary` 夹具 | SRT/VTT/ASS 文本、UTF-16、重叠 cue、内嵌轨选择和关闭、外置载入与同名自动匹配、字幕同步和播放中旋转不重建媒体 |
 
 不设环境变量跑 `swift test` 会跳过原生媒体集成用例。原生窗口用例需要 macOS 显示服务，并自动查找与 `primary` 同目录的两个竖屏夹具；也可分别用 `NEXTFRAMEPLAYER_TEST_PORTRAIT`、`NEXTFRAMEPLAYER_TEST_ROTATED` 指定文件。若两者都缺少，用例仅覆盖横屏。完整验收执行默认的七种兼容夹具与独立 `flash` 夹具生成命令后，设置两个视频环境变量运行测试。
 
@@ -149,6 +153,8 @@ Build 10 集成 Debug 测试带齐夹具 **33/33 通过、0 跳过**，兼容矩
 Build 11 窗口与全屏 GUI 需检查播放开始后不到 1s 完成收栏，暂停时从底部恢复控件，窗口始终贴合视频且外框保持稳定。活动恢复上下栏，闲置再次收起，标题余留代理图标须消失。视频区拖动窗口、胶片/进度拖动定位及侧栏交互须互不干扰，倍速一次点击直接呈现全部选项。体感评估应记录真实设备自然滚动开关、惯性、斜向手势、鼠标单格、Option 及 10/30 秒档位差异。
 
 Build 12 取消底栏的预览范围独立行，保留原生视图菜单。实测检查原行区域已可用于视频与拖窗，标题栏与底栏半透明遮罩 alpha 分别为 0.56、0.64；播放开始、再次闲置和鼠标退出后的自动隐藏都使用 650ms 等待与 180ms 滑动动画，暂停及操作进行中控件可用。
+
+统一侧栏分别检查播放列表和标记同时显示、单独显隐和只读标记查询。旋转从「视频」菜单执行左转/右转/恢复时，检查横竖显示比例以及当前媒体和已确认时间未产生额外 seek；字幕按钮及字幕菜单验证嵌入轨、SRT/VTT/ASS 文本外置文件、精确同名加载、关闭和延迟调整。完整 ASS 特效与实际字幕显示样式另作实机目视验收。
 
 ### 构建可复现性
 

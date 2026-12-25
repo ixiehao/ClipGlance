@@ -36,7 +36,7 @@ struct FilmstripView: View {
                         ZStack {
                             Rectangle().fill(PlayerPalette.raised)
                             if displayed.indices.contains(index), let sample = displayed[index] {
-                                Image(decorative: sample.image, scale: 1).resizable().scaledToFit()
+                                thumbnail(sample.image, width: cellWidth, height: height)
                             } else if session.isReady {
                                 Rectangle().fill(.secondary.opacity(0.1))
                             }
@@ -120,10 +120,10 @@ struct FilmstripView: View {
             .overlay(alignment: .topLeading) {
                 if let hover, let sample = hoverSampler.sample, sample.mediaID == session.mediaID, axis.contains(sample.actualTime) {
                     let popupWidth = min(320, width)
-                    let popupHeight = popupWidth * 9 / 16
+                    let aspect = session.displaySize.map { $0.width / $0.height } ?? (16.0 / 9)
+                    let popupHeight = min(240, popupWidth / max(0.1, aspect))
                     VStack(spacing: 4) {
-                        Image(decorative: sample.image, scale: 1).resizable().scaledToFit()
-                            .frame(width: popupWidth, height: popupHeight)
+                        thumbnail(sample.image, width: popupWidth, height: popupHeight)
                         Text(PlayerTime.code(sample.actualTime))
                             .font(.system(.caption, design: .monospaced).weight(.medium))
                             .padding(.bottom, 5)
@@ -154,6 +154,14 @@ struct FilmstripView: View {
         }
         .frame(height: 62)
         .onDisappear { finishDrag(); session.finishScrub(.filmstripWheel); hoverSampler.clear() }
+    }
+
+    private func thumbnail(_ image: CGImage, width: CGFloat, height: CGFloat) -> some View {
+        let odd = !session.rotationQuarterTurns.isMultiple(of: 2)
+        return Image(decorative: image, scale: 1).resizable().scaledToFit()
+            .frame(width: odd ? height : width, height: odd ? width : height)
+            .rotationEffect(.degrees(Double(session.rotationQuarterTurns) * 90))
+            .frame(width: width, height: height)
     }
 
     private func requestPreview(at x: CGFloat, width: CGFloat, dragging: Bool = false) {

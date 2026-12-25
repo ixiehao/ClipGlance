@@ -109,3 +109,15 @@
 "Filter Tags" = "Filter Tags";
 "Language" = "Language";
 "Follow System" = "Follow System";
+
+"Subtitles" = "Subtitles";
+"Add Subtitle File…" = "Add Subtitle File…";
+"Disable Subtitles" = "Disable Subtitles";
+"Unable to read subtitle file." = "Unable to read subtitle file.";
+"This video requires an embedded subtitle track." = "This video requires an embedded subtitle track.";
+"Rotate Left" = "Rotate Left";
+"Rotate Right" = "Rotate Right";
+"Restore Orientation" = "Restore Orientation";
+"Advance Subtitles by 0.1s" = "Advance Subtitles by 0.1s";
+"Delay Subtitles by 0.1s" = "Delay Subtitles by 0.1s";
+"Reset Subtitle Sync" = "Reset Subtitle Sync";
