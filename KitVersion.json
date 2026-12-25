@@ -23,9 +23,9 @@
     "ImageIO", "UniformTypeIdentifiers"
   ],
   "integratedHosts": [
-    { "host": "ShotMap", "branch": "codex/nextframeplayer-integration", "commit": "6457cb61e27647ef7e183c7f660e46cc912bf16c", "env": "SHOTMAP_NEXTFRAMEPLAYER_PATH", "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55" },
-    { "host": "MP4Flow", "branch": "codex/nextframeplayer-integration", "commit": "8b55214a83be6596f9ca65c266b320e03847b0d5", "env": "MP4FLOW_NEXTFRAMEPLAYER_PATH", "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55" },
-    { "host": "VideoLocator", "branch": "codex/nextframeplayer-integration", "commit": "15d283ca8a27c9e3cea4462a0b281af659492594", "env": "VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH", "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55" }
+    { "host": "ShotMap", "branch": "codex/nextframeplayer-integration", "commit": "6457cb61e27647ef7e183c7f660e46cc912bf16c", "lockCommit": "25e792c9c36a9ff7f732d38d01d8017d8d74bdb1", "env": "SHOTMAP_NEXTFRAMEPLAYER_PATH", "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55" },
+    { "host": "MP4Flow", "branch": "codex/nextframeplayer-integration", "commit": "8b55214a83be6596f9ca65c266b320e03847b0d5", "lockCommit": "307e6612a1c5847df6ead512c73728691d00065f", "env": "MP4FLOW_NEXTFRAMEPLAYER_PATH", "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55" },
+    { "host": "VideoLocator", "branch": "codex/nextframeplayer-integration", "commit": "15d283ca8a27c9e3cea4462a0b281af659492594", "lockCommit": "ac33934cca4629f3800783efe8fe21586f856671", "env": "VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH", "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55" }
   ],
   "compatibilityContract": "Kit 0.x 阶段仅做向后兼容的增量修改；破坏性变更必须升主版本号并同步通知全部宿主。规范详见 docs/Kit接入与更新规范.md。",
   "spec": "docs/Kit接入与更新规范.md"

@@ -1,59 +1,77 @@
 #!/bin/bash
-# kit-status.sh — 显示 NextFramePlayerKit 版本状态与宿主锁定情况。
+# kit-status.sh — 显示 NextFramePlayerKit 版本、冻结输入和宿主实际版本锁。
 # 用法: Scripts/kit-status.sh [Kit仓库路径]   （默认: 脚本所在仓库）
 set -euo pipefail
 
 KIT="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 cd "$KIT"
-
-if [[ ! -f KitVersion.json ]]; then
-    echo "错误: $KIT 下未找到 KitVersion.json" >&2
-    exit 1
-fi
-
+KIT=$(pwd -P)
 MANIFEST="$KIT/KitVersion.json"
-VERSION=$(python3 -c "import json;print(json.load(open('$MANIFEST'))['version'])")
-TAG=$(python3 -c "import json;print(json.load(open('$MANIFEST'))['tag'])")
-BASELINE=$(python3 -c "import json;print(json.load(open('$MANIFEST'))['baselineCommit'])")
+[[ -f "$MANIFEST" ]] || { printf '错误: 未找到 %s\n' "$MANIFEST" >&2; exit 1; }
 
+VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$MANIFEST")
+TAG=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tag"])' "$MANIFEST")
+BASELINE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["baselineCommit"])' "$MANIFEST")
 HEAD_SHA=$(git rev-parse HEAD)
-DIRTY=$(git status --porcelain -- Sources Vendor | head -1)
+KIT_INPUTS=(Package.swift Package.resolved Sources/NextFramePlayerKit Vendor)
 
-echo "== NextFramePlayerKit 版本状态 =="
-echo "清单版本:     $VERSION  (标签 $TAG)"
-echo "冻结基线:     $BASELINE"
-echo "当前 HEAD:    $HEAD_SHA"
-if [[ -n "$DIRTY" ]]; then
-    echo "Kit 源码状态: ⚠️  Sources/Vendor 存在未提交改动"
-elif [[ "$HEAD_SHA" == "$BASELINE" ]]; then
-    echo "Kit 源码状态: ✅ 与 $TAG 基线完全一致"
+printf '== NextFramePlayerKit 版本状态 ==\n'
+printf '清单版本:     %s  (标签 %s)\n冻结基线:     %s\n当前 HEAD:    %s\n' "$VERSION" "$TAG" "$BASELINE" "$HEAD_SHA"
+if [[ -n "$(git status --porcelain -- "${KIT_INPUTS[@]}")" ]]; then
+    printf 'Kit 构建输入: ⚠️  存在未提交改动\n'
+elif git diff --quiet "$BASELINE" HEAD -- "${KIT_INPUTS[@]}"; then
+    printf 'Kit 构建输入: ✅ 与 %s 冻结基线一致\n' "$TAG"
 else
-    KITDIFF=$(git diff --stat "$BASELINE" HEAD -- Sources/NextFramePlayerKit Vendor | tail -1)
-    if [[ -z "$KITDIFF" ]]; then
-        echo "Kit 源码状态: ✅ Kit 源码与 $TAG 基线一致（HEAD 差异仅在文档/脚本/清单）"
-    else
-        echo "Kit 源码状态: ⚠️ 相对 $TAG 基线已变动:"
-        echo "  $KITDIFF"
-        echo "  → 发布新 Kit 版本前须完成全部宿主回归，见 docs/Kit接入与更新规范.md"
-    fi
+    printf 'Kit 构建输入: ⚠️  相对 %s 已变动\n' "$TAG"
+    git diff --stat "$BASELINE" HEAD -- "${KIT_INPUTS[@]}"
 fi
-
-if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
-    TAGGED=$(git rev-list -n 1 "$TAG"^{commit})
+if TAGGED=$(git rev-parse --verify --quiet "refs/tags/${TAG}^{commit}"); then
     if [[ "$TAGGED" == "$BASELINE" ]]; then
-        echo "标签校验:     ✅ $TAG 指向冻结基线"
+        printf '标签校验:     ✅ %s 指向冻结基线\n' "$TAG"
     else
-        echo "标签校验:     ⚠️ $TAG 指向 ${TAGGED}，与清单基线不符"
+        printf '标签校验:     ⚠️ %s 指向 %s，与清单基线不符\n' "$TAG" "$TAGGED"
     fi
 else
-    echo "标签校验:     ⚠️ 标签 $TAG 不存在"
+    printf '标签校验:     ⚠️ 标签 %s 不存在\n' "$TAG"
 fi
 
-echo
-echo "== 已登记宿主（KitVersion.json integratedHosts）=="
-python3 - "$MANIFEST" <<'EOF'
-import json, sys
-data = json.load(open(sys.argv[1]))
-for h in data.get("integratedHosts", []):
-    print(f"  {h['host']:<14} 分支 {h['branch']}  宿主提交 {h['commit'][:9]}  Kit {h['kitCommit'][:9]}  开关 {h['env']}")
-EOF
+printf '\n== 已登记宿主及实际版本锁 ==\n'
+python3 - "$MANIFEST" "$KIT" <<'PY'
+import json, pathlib, subprocess, sys
+manifest = json.loads(pathlib.Path(sys.argv[1]).read_text())
+workspace = pathlib.Path(sys.argv[2]).parent
+for host in manifest.get("integratedHosts", []):
+    print(f"  {host['host']} · {host['branch']} · 登记 Kit {host['kitCommit'][:9]} · {host['env']}")
+    repo = workspace / host["host"]
+    if not repo.is_dir():
+        print("    ⚠️ 本机未找到宿主仓库")
+        continue
+    try:
+        entries = subprocess.check_output(["git", "-C", str(repo), "worktree", "list", "--porcelain", "-z"], text=True).split("\0")
+    except subprocess.CalledProcessError:
+        print("    ⚠️ 无法读取宿主工作树")
+        continue
+    path = head = None
+    for entry in entries:
+        if entry.startswith("worktree "):
+            path, head = pathlib.Path(entry[9:]), None
+        elif entry.startswith("HEAD "):
+            head = entry[5:]
+        elif entry == f"branch refs/heads/{host['branch']}":
+            break
+    else:
+        print("    ⚠️ 未找到登记分支对应的工作树")
+        continue
+    lock_path = path / "NextFramePlayerKit.lock.json"
+    if not lock_path.is_file():
+        print(f"    ⚠️ 尚无版本锁（当前宿主 {head[:9]}）: {path}")
+        continue
+    try:
+        lock = json.loads(lock_path.read_text())
+        version, commit = lock["kitVersion"], lock["kitCommit"]
+    except (ValueError, OSError, KeyError, TypeError):
+        print(f"    ⚠️ 锁文件格式无效: {lock_path}")
+        continue
+    symbol = "✅" if commit == host["kitCommit"] else "⚠️"
+    print(f"    {symbol} 实际锁 Kit {version} ({commit[:9]}) · 宿主 HEAD {head[:9]} · {lock.get('verifiedAt','未知日期')}")
+PY

@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+"""Regression tests for Kit version resolution, source pinning and lock writes."""
+import json
+import os
+import pathlib
+import subprocess
+import tempfile
+import unittest
+
+SCRIPT = pathlib.Path(__file__).resolve().with_name("kit-host-upgrade.sh")
+
+
+class UpgradeTests(unittest.TestCase):
+    def setUp(self):
+        self.temporary = tempfile.TemporaryDirectory(prefix="kit upgrade '")
+        self.addCleanup(self.temporary.cleanup)
+        self.root = pathlib.Path(self.temporary.name)
+        self.kit = self.root / "NextFramePlayer"
+        self.host = self.root / "Host"
+        self.bin = self.root / "bin"
+        self.bin.mkdir()
+        for repo in (self.kit, self.host):
+            repo.mkdir()
+            self.git(repo, "init", "-q")
+        (self.kit / "Sources/NextFramePlayerKit").mkdir(parents=True)
+        (self.kit / "Package.swift").write_text("kit package")
+        self.source = self.kit / "Sources/NextFramePlayerKit/content.swift"
+        self.source.write_text("frozen")
+        self.commit(self.kit, "frozen kit")
+        self.target = self.git(self.kit, "rev-parse", "HEAD").strip()
+        for tag in ("Kit-v0.1.0", "Kit-0.1.0"):
+            self.git(self.kit, "tag", tag, self.target)
+        (self.kit / "KitVersion.json").write_text(json.dumps({"version": "0.1.0"}))
+        self.commit(self.kit, "later tooling")
+        self.control_head = self.git(self.kit, "rev-parse", "HEAD").strip()
+        (self.host / "Package.swift").write_text("host package")
+        self.commit(self.host, "host")
+        self.lock = self.host / "NextFramePlayerKit.lock.json"
+        # Stand in for SwiftPM manifest evaluation. No toolchain or external
+        # dependency is needed to test the script's own control flow.
+        swift = self.bin / "swift"
+        swift.write_text('''#!/usr/bin/env python3
+import json, os, pathlib
+root = os.environ.get("HOST_NEXTFRAMEPLAYER_PATH")
+if root:
+    name = pathlib.Path(root).name
+    print(json.dumps({"dependencies":[{"fileSystem":[{"path":root,"identity":name.lower()}]}],
+     "targets":[{"dependencies":[{"product":["NextFramePlayerKit",name,None,None]}]}]}))
+else:
+    print(json.dumps({"dependencies":[],"targets":[]}))
+''')
+        swift.chmod(0o755)
+        self.environment = os.environ.copy()
+        self.environment.pop("HOST_NEXTFRAMEPLAYER_PATH", None)
+        self.environment["PATH"] = str(self.bin) + os.pathsep + self.environment["PATH"]
+        self.environment["CLANG_MODULE_CACHE_PATH"] = str(self.root / "module-cache")
+        self.environment["SWIFTPM_MODULECACHE_OVERRIDE"] = str(self.root / "module-cache")
+
+    def git(self, repo, *args):
+        return subprocess.check_output(["git", "-C", str(repo), *args], text=True, stderr=subprocess.STDOUT)
+
+    def commit(self, repo, message):
+        self.git(repo, "add", ".")
+        self.git(repo, "-c", "user.name=Kit test", "-c", "user.email=kit-test@example.invalid", "commit", "-qm", message)
+
+    def run_upgrade(self, *args, env="HOST_NEXTFRAMEPLAYER_PATH"):
+        return subprocess.run(["bash", str(SCRIPT), "--host", str(self.host), "--kit", str(self.kit),
+                               "--env", env, *args], env=self.environment, text=True, capture_output=True)
+
+    def assert_success(self, result):
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+
+    def test_all_version_spellings_and_commit_use_canonical_version(self):
+        for target in ("0.1.0", "v0.1.0", "Kit-v0.1.0", "Kit-0.1.0", self.target):
+            with self.subTest(target=target):
+                result = self.run_upgrade("--to", target, "--skip-test")
+                self.assert_success(result)
+                self.assertIn("Kit 0.1.0", result.stdout)
+                self.assertIn(self.target, result.stdout)
+        self.assertFalse(self.lock.exists())
+        self.assertEqual(self.git(self.kit, "rev-parse", "HEAD").strip(), self.control_head)
+
+    def test_snapshot_uses_frozen_source_without_switching_checkout(self):
+        self.source.write_text("changed after the frozen version")
+        result = self.run_upgrade("--to", "0.1.0", "--skip-test")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse(self.lock.exists())
+        result = self.run_upgrade("--to", "Kit-v0.1.0", "--checkout", "--write-lock",
+                                  "--build-cmd", 'test "$(cat "$HOST_NEXTFRAMEPLAYER_PATH/Sources/NextFramePlayerKit/content.swift")" = frozen',
+                                  "--test-cmd", 'test ! -e "$HOST_NEXTFRAMEPLAYER_PATH/KitVersion.json"')
+        self.assert_success(result)
+        lock = json.loads(self.lock.read_text())
+        self.assertEqual(lock["kitVersion"], "0.1.0")
+        self.assertEqual(lock["kitCommit"], self.target)
+        self.assertEqual(lock["kitTag"], "Kit-v0.1.0")
+        self.assertEqual(self.git(self.kit, "rev-parse", "HEAD").strip(), self.control_head)
+        self.assertEqual(self.source.read_text(), "changed after the frozen version")
+
+    def test_wrong_switch_and_failed_build_cannot_write_lock(self):
+        bad_switch = self.run_upgrade("--to", "0.1.0", "--write-lock", "--build-cmd", "true", "--test-cmd", "true", env="WRONG_SWITCH")
+        self.assertNotEqual(bad_switch.returncode, 0)
+        self.assertFalse(self.lock.exists())
+        result = self.run_upgrade("--to", "0.1.0", "--write-lock", "--build-cmd", "exit 7", "--test-cmd", "touch test-ran")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertFalse((self.host / "test-ran").exists())
+        self.assertFalse(self.lock.exists())
+        self.assertNotEqual(self.run_upgrade("--skip-test", "--write-lock").returncode, 0)
+
+    def test_failed_regression_preserves_previous_lock(self):
+        original = '{"kitVersion":"0.0.9","kitCommit":"previous"}\n'
+        self.lock.write_text(original)
+        self.assertNotEqual(self.run_upgrade("--to", "0.1.0", "--skip-test").returncode, 0)
+        result = self.run_upgrade("--to", "0.1.0", "--force", "--write-lock", "--build-cmd", "true", "--test-cmd", "exit 8")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(self.lock.read_text(), original)
+
+    def test_lock_only_commit_is_idempotent_and_dirty_source_cannot_be_attested(self):
+        args = ("--to", "0.1.0", "--write-lock", "--build-cmd", "true", "--test-cmd", "true")
+        self.assert_success(self.run_upgrade(*args))
+        original = self.lock.read_text()
+        self.commit(self.host, "record verified kit lock")
+        self.assert_success(self.run_upgrade(*args))
+        self.assertEqual(self.lock.read_text(), original)
+        (self.host / "Package.swift").write_text("uncommitted host input")
+        self.assertNotEqual(self.run_upgrade(*args).returncode, 0)
+        self.assertEqual(self.lock.read_text(), original)
+
+
+if __name__ == "__main__":
+    unittest.main()

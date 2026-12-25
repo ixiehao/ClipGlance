@@ -1,150 +1,217 @@
 #!/bin/bash
-# kit-host-upgrade.sh — NextFramePlayerKit 宿主统一升级与回归校验。
-#
+# kit-host-upgrade.sh — 统一校验并更新 NextFramePlayerKit 宿主版本锁。
 # 用法:
-#   Scripts/kit-host-upgrade.sh --host <宿主仓库路径> --env <宿主Kit开关变量名> \
-#       [--kit <Kit仓库路径>] [--to <版本号|commit>] [--test-cmd "<测试命令>"] \
+#   Scripts/kit-host-upgrade.sh --host <宿主仓库> --env <Kit开关变量> \
+#       [--kit <Kit仓库>] [--to <版本号|标签|commit>] \
+#       [--build-cmd "<构建命令>"] [--test-cmd "<测试命令>"] [--log <日志路径>] \
 #       [--checkout] [--write-lock] [--skip-test] [--force]
 #
-# 流程:
-#   1. 解析目标 Kit 版本（--to 版本号 → 标签 Kit-<版本>；--to 也接受 commit）
-#   2. --checkout 时把 Kit 检出（detached）到目标 commit（要求 Kit 工作树干净）
-#   3. 核对宿主锁文件 NextFramePlayerKit.lock.json（如存在）
-#   4. 导出宿主开关变量指向 Kit 目录，执行 swift build + 回归测试
-#   5. --write-lock 时在测试通过后把本次锁定的版本/commit 写入宿主锁文件
-#
-# 退出码: 0 成功；非 0 表示校验或回归失败。
+# --checkout 从目标 commit 创建临时独立源码快照，保持共享 Kit 工作树不变。
+# 默认使用实际输入与冻结基线相同的现有 Kit 工作树，以复用 SwiftPM 构建缓存。
+# --write-lock 仅在构建和回归均成功后原子更新锁文件。
 set -euo pipefail
 
 SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
 DEFAULT_KIT=$(cd "$SCRIPT_DIR/.." && pwd)
-
-HOST="" ENV_VAR="" KIT="$DEFAULT_KIT" TO="" TEST_CMD="swift test --disable-sandbox"
+HOST="" ENV_VAR="" KIT="$DEFAULT_KIT" TO="" HOST_LOG=""
+BUILD_CMD="swift build --disable-sandbox --manifest-cache local"
+TEST_CMD="swift test --disable-sandbox --manifest-cache local"
 DO_CHECKOUT=0 WRITE_LOCK=0 SKIP_TEST=0 FORCE=0
+SNAPSHOT_DIR=""
+RESOLVED_MANIFEST=""
+
+fail() { printf '错误: %s\n' "$1" >&2; exit 1; }
+cleanup() {
+    if [[ -n "$RESOLVED_MANIFEST" ]]; then rm -f "$RESOLVED_MANIFEST"; fi
+    if [[ -n "$SNAPSHOT_DIR" ]]; then rm -rf "$SNAPSHOT_DIR"; fi
+}
+trap cleanup EXIT
 
 while [[ $# -gt 0 ]]; do
     case "$1" in
-        --host)      HOST="$2"; shift 2 ;;
-        --env)       ENV_VAR="$2"; shift 2 ;;
-        --kit)       KIT="$2"; shift 2 ;;
-        --to)        TO="$2"; shift 2 ;;
-        --test-cmd)  TEST_CMD="$2"; shift 2 ;;
-        --checkout)  DO_CHECKOUT=1; shift ;;
+        --host|--env|--kit|--to|--build-cmd|--test-cmd|--log)
+            [[ $# -ge 2 && -n "$2" ]] || fail "$1 需要参数"
+            case "$1" in
+                --host) HOST="$2" ;; --env) ENV_VAR="$2" ;; --kit) KIT="$2" ;;
+                --to) TO="$2" ;; --build-cmd) BUILD_CMD="$2" ;; --test-cmd) TEST_CMD="$2" ;;
+                --log) HOST_LOG="$2" ;;
+            esac
+            shift 2 ;;
+        --checkout) DO_CHECKOUT=1; shift ;;
         --write-lock) WRITE_LOCK=1; shift ;;
         --skip-test) SKIP_TEST=1; shift ;;
-        --force)     FORCE=1; shift ;;
-        -h|--help)   sed -n '2,17p' "$0"; exit 0 ;;
-        *) echo "未知参数: $1" >&2; exit 2 ;;
+        --force) FORCE=1; shift ;;
+        -h|--help) sed -n '2,12p' "$0"; exit 0 ;;
+        *) fail "未知参数: $1" ;;
     esac
 done
 
-[[ -n "$HOST" && -n "$ENV_VAR" ]] || { echo "错误: 必须提供 --host 与 --env（见 --help）" >&2; exit 2; }
-[[ -d "$HOST/.git" || -f "$HOST/.git" ]] || { echo "错误: 宿主路径不是 git 仓库: $HOST" >&2; exit 2; }
-[[ -f "$KIT/KitVersion.json" ]] || { echo "错误: $KIT 下未找到 KitVersion.json" >&2; exit 2; }
+[[ -n "$HOST" && -n "$ENV_VAR" ]] || fail "必须提供 --host 与 --env（见 --help）"
+[[ "$ENV_VAR" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ ]] || fail "无效的环境变量名: $ENV_VAR"
+[[ "$WRITE_LOCK" != 1 || "$SKIP_TEST" != 1 ]] || fail "--write-lock 不能与 --skip-test 同用"
+HOST=$(cd "$HOST" && pwd -P) || fail "宿主目录不可访问"
+KIT=$(cd "$KIT" && pwd -P) || fail "Kit 目录不可访问"
+[[ "$(git -C "$HOST" rev-parse --show-toplevel 2>/dev/null)" == "$HOST" ]] || fail "宿主路径不是仓库根目录: $HOST"
+[[ "$(git -C "$KIT" rev-parse --show-toplevel 2>/dev/null)" == "$KIT" ]] || fail "Kit 路径不是仓库根目录: $KIT"
+[[ "$HOST" != "$KIT" ]] || fail "宿主与 Kit 应为两个独立仓库"
 
+# 当前脚本所在控制仓的清单可以晚于被检出的冻结源码标签。
 MANIFEST="$KIT/KitVersion.json"
-LOCK_NAME="NextFramePlayerKit.lock.json"
-
-# ---------- 1. 解析目标版本 ----------
+[[ -f "$MANIFEST" ]] || MANIFEST="$DEFAULT_KIT/KitVersion.json"
 if [[ -z "$TO" ]]; then
-    TO=$(python3 -c "import json;print(json.load(open('$MANIFEST'))['version'])")
-    echo "[1/5] 未指定 --to，使用清单版本: $TO"
-fi
-if git -C "$KIT" rev-parse -q --verify "refs/tags/Kit-v$TO" >/dev/null; then
-    TARGET=$(git -C "$KIT" rev-list -n 1 "Kit-v$TO"^{commit})
-    echo "[1/5] 目标: Kit $TO → $TARGET"
-elif git -C "$KIT" rev-parse -q --verify "refs/tags/Kit-$TO" >/dev/null; then
-    TARGET=$(git -C "$KIT" rev-list -n 1 "Kit-$TO"^{commit})
-    echo "[1/5] 目标: Kit $TO → $TARGET"
-elif git -C "$KIT" cat-file -e "$TO^{commit}" 2>/dev/null; then
-    TARGET=$(git -C "$KIT" rev-parse "$TO^{commit}")
-    echo "[1/5] 目标: commit $TARGET"
-else
-    echo "错误: 无法解析目标版本 \"$TO\"（既不是 Kit-* 标签版本也不是有效 commit）" >&2
-    exit 2
+    [[ -f "$MANIFEST" ]] || fail "未找到版本清单，请使用 --to 指定目标"
+    TO=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$MANIFEST")
 fi
 
-# ---------- 2. 检出 Kit ----------
-KIT_ORIGINAL=$(git -C "$KIT" rev-parse HEAD)
-if [[ "$DO_CHECKOUT" == "1" ]]; then
-    if [[ -n "$(git -C "$KIT" status --porcelain)" ]]; then
-        echo "错误: Kit 工作树不干净，无法 --checkout。请先提交或 stash。" >&2
-        exit 1
-    fi
-    if [[ "$KIT_ORIGINAL" != "$TARGET" ]]; then
-        git -C "$KIT" checkout --detach "$TARGET" >/dev/null
-        echo "[2/5] Kit 已检出到 ${TARGET}（原 HEAD: ${KIT_ORIGINAL}，可用 git checkout main 恢复）"
-    else
-        echo "[2/5] Kit 已在目标 commit"
-    fi
+# ---------- 1. 解析目标与规范版本号 ----------
+VERSION_INPUT=${TO#Kit-}
+VERSION_INPUT=${VERSION_INPUT#v}
+TARGET="" TAG="" VERSION=""
+if [[ "$VERSION_INPUT" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?$ ]]; then
+    for candidate in "Kit-v$VERSION_INPUT" "Kit-$VERSION_INPUT"; do
+        if resolved=$(git -C "$KIT" rev-parse --verify --quiet "refs/tags/${candidate}^{commit}"); then
+            [[ -z "$TARGET" || "$TARGET" == "$resolved" ]] || fail "同一版本的两个标签指向不同提交"
+            if [[ -z "$TARGET" ]]; then TARGET="$resolved"; TAG="$candidate"; fi
+        fi
+    done
+    [[ -n "$TARGET" ]] || fail "未找到 Kit 版本 $VERSION_INPUT 对应标签"
+    VERSION="$VERSION_INPUT"
 else
-    echo "[2/5] 未启用 --checkout，使用 Kit 当前工作树（HEAD ${KIT_ORIGINAL:0:9}）"
+    TARGET=$(git -C "$KIT" rev-parse --verify --quiet --end-of-options "${TO}^{commit}") || fail "无法解析目标: $TO"
+    # 裸提交如果已有模块标签，锁文件仍使用统一的版本号。
+    while IFS= read -r candidate; do
+        [[ "$candidate" =~ ^Kit-v?([0-9]+\.[0-9]+\.[0-9]+([-+][0-9A-Za-z.+-]+)?)$ ]] || continue
+        candidate_version=${BASH_REMATCH[1]}
+        [[ -z "$VERSION" || "$VERSION" == "$candidate_version" ]] || fail "目标提交对应多个 Kit 版本，请明确指定 --to 版本号"
+        VERSION="$candidate_version"
+        if [[ -z "$TAG" || "$candidate" == Kit-v* ]]; then TAG="$candidate"; fi
+    done < <(git -C "$KIT" tag --points-at "$TARGET")
+    [[ -n "$VERSION" ]] || VERSION="unversioned"
 fi
-CURRENT_KIT=$(git -C "$KIT" rev-parse HEAD)
-if [[ "$CURRENT_KIT" != "$TARGET" ]]; then
-    echo "错误: Kit 当前 HEAD ($CURRENT_KIT) 与目标 ($TARGET) 不一致。" >&2
-    echo "      请使用 --checkout，或手动把 Kit 检出到目标 commit 后重试。" >&2
-    exit 1
+printf '[1/5] 目标 Kit %s%s → %s\n' "$VERSION" "${TAG:+ ($TAG)}" "$TARGET"
+
+# ---------- 2. 校验冻结输入或生成独立快照 ----------
+KIT_INPUTS=(Package.swift Package.resolved Sources/NextFramePlayerKit Vendor)
+KIT_SOURCE="$KIT"
+if [[ "$DO_CHECKOUT" == 1 ]]; then
+    SNAPSHOT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/nextframe-kit-source.XXXXXX")
+    KIT_SOURCE="$SNAPSHOT_DIR/NextFramePlayer"
+    mkdir "$KIT_SOURCE"
+    git -C "$KIT" archive "$TARGET" | tar -xf - -C "$KIT_SOURCE"
+    printf '[2/5] 已创建目标源码快照（共享工作树未切换）: %s\n' "$KIT_SOURCE"
+else
+    [[ -z "$(git -C "$KIT" status --porcelain -- "${KIT_INPUTS[@]}")" ]] || fail "Kit 构建输入存在未提交改动，请使用 --checkout 复验冻结版本"
+    git -C "$KIT" diff --quiet "$TARGET" HEAD -- "${KIT_INPUTS[@]}" || fail "Kit 构建输入与目标不同，请使用 --checkout 复验冻结版本"
+    printf '[2/5] Kit 构建输入与冻结目标完全一致，使用现有工作树: %s\n' "$KIT_SOURCE"
 fi
 
-# ---------- 3. 宿主锁文件核对 ----------
-HOST_LOCK="$HOST/$LOCK_NAME"
+# ---------- 3. 核对宿主锁文件 ----------
+HOST_LOCK="$HOST/NextFramePlayerKit.lock.json"
+HOST_HEAD=$(git -C "$HOST" rev-parse HEAD)
+# The lock attests the source commit. A commit containing only this lock does
+# not change that source or force an endless sequence of new lock commits.
+HOST_COMMIT=$(git -C "$HOST" log -1 --format=%H -- . ':(exclude)NextFramePlayerKit.lock.json')
+if [[ "$WRITE_LOCK" == 1 ]]; then
+    [[ -z "$(git -C "$HOST" status --porcelain -- . ':(exclude)NextFramePlayerKit.lock.json')" ]] ||
+        fail "宿主有未提交的源码或配置；可先完成回归，提交后再写入版本锁"
+fi
 if [[ -f "$HOST_LOCK" ]]; then
-    LOCK_VERSION=$(python3 -c "import json;print(json.load(open('$HOST_LOCK')).get('kitVersion','?'))")
-    LOCK_COMMIT=$(python3 -c "import json;print(json.load(open('$HOST_LOCK')).get('kitCommit','?'))")
+    LOCK_COMMIT=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert isinstance(d,dict); print(d["kitCommit"])' "$HOST_LOCK") || fail "锁文件格式无效: $HOST_LOCK"
     if [[ "$LOCK_COMMIT" == "$TARGET" ]]; then
-        echo "[3/5] 宿主锁文件一致: Kit $LOCK_VERSION ($LOCK_COMMIT)"
-    elif [[ "$FORCE" == "1" ]]; then
-        echo "[3/5] ⚠️ 宿主锁文件为 Kit $LOCK_VERSION ($LOCK_COMMIT)，与目标不同；--force 继续"
+        printf '[3/5] 宿主锁文件与目标一致: %s\n' "$LOCK_COMMIT"
+    elif [[ "$FORCE" == 1 ]]; then
+        printf '[3/5] 已明确升级旧锁 %s 到 %s\n' "$LOCK_COMMIT" "$TARGET"
     else
-        echo "错误: 宿主锁文件锁定 Kit ${LOCK_COMMIT}，与目标 ${TARGET} 不同。" >&2
-        echo "      确认要升级请加 --force；成功后用 --write-lock 更新锁文件。" >&2
-        exit 1
+        fail "锁文件指向 ${LOCK_COMMIT}；明确升级到 $TARGET 时请加 --force"
     fi
 else
-    echo "[3/5] 宿主暂无锁文件（试点期正常）；回归通过后可用 --write-lock 建立 $LOCK_NAME"
+    printf '[3/5] 宿主尚无版本锁，回归通过后可创建。\n'
 fi
 
-# ---------- 4. 构建与回归 ----------
-export "$ENV_VAR=$KIT"
-echo "[4/5] 已导出 $ENV_VAR=$KIT"
-if [[ "$SKIP_TEST" == "1" ]]; then
-    echo "[4/5] --skip-test：跳过构建与回归"
+# ---------- 4. 构建和回归 ----------
+export "$ENV_VAR=$KIT_SOURCE"
+printf '[4/5] 已导出 %s=%s\n' "$ENV_VAR" "$KIT_SOURCE"
+if [[ "$SKIP_TEST" == 1 ]]; then
+    printf '[4/5] --skip-test：仅校验版本及锁文件。\n'
 else
-    HOST_LOG=$(mktemp -t kithost-upgrade.XXXXXX.log)
-    echo "[4/5] 在宿主执行: swift build && $TEST_CMD  （日志: ${HOST_LOG}）"
-    (
-        cd "$HOST"
-        swift build 2>&1
-        $TEST_CMD 2>&1
-    ) | tee "$HOST_LOG" | tail -20
-    echo "      完整日志: $HOST_LOG"
+    if [[ -z "$HOST_LOG" ]]; then
+        HOST_LOG=$(mktemp "${TMPDIR:-/tmp}/kithost-upgrade.XXXXXX")
+    else
+        mkdir -p "$(dirname "$HOST_LOG")"
+        HOST_LOG=$(cd "$(dirname "$HOST_LOG")" && pwd -P)/$(basename "$HOST_LOG")
+    fi
+    [[ "$HOST_LOG" != "$HOST_LOCK" ]] || fail "日志路径不能与版本锁相同"
+    # 默认缓存放在宿主工作区内，避免访问未授权的用户全局缓存目录。
+    export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$HOST/.build/kit-module-cache}"
+    export SWIFTPM_MODULECACHE_OVERRIDE="${SWIFTPM_MODULECACHE_OVERRIDE:-$CLANG_MODULE_CACHE_PATH}"
+    mkdir -p "$CLANG_MODULE_CACHE_PATH" "$SWIFTPM_MODULECACHE_OVERRIDE"
+    printf '[4/5] 构建：%s\n      回归：%s\n      日志：%s\n' "$BUILD_CMD" "$TEST_CMD" "$HOST_LOG"
+    printf 'Kit %s (%s), commit %s\n宿主源码 %s\nKit 路径 %s\n构建 %s\n回归 %s\n' \
+        "$VERSION" "$TAG" "$TARGET" "$HOST_COMMIT" "$KIT_SOURCE" "$BUILD_CMD" "$TEST_CMD" > "$HOST_LOG"
+    # Verify the manifest actually selects this exact local product. An ignored
+    # or misspelled environment variable must never certify the no-Kit build.
+    RESOLVED_MANIFEST=$(mktemp "${TMPDIR:-/tmp}/kithost-manifest.XXXXXX")
+    if ! (cd "$HOST" && swift package --disable-sandbox --manifest-cache local dump-package) > "$RESOLVED_MANIFEST" 2>> "$HOST_LOG"; then
+        fail "无法求值宿主 SwiftPM 清单"
+    fi
+    python3 - "$RESOLVED_MANIFEST" "$KIT_SOURCE" <<'MANIFEST_CHECK' | tee -a "$HOST_LOG" || fail "宿主未启用指定 Kit 路径及 product；请核对 --env 和 Package.swift"
+import json, pathlib, sys
+package = json.loads(pathlib.Path(sys.argv[1]).read_text())
+expected = pathlib.Path(sys.argv[2]).resolve()
+identities = {dependency["identity"].lower()
+              for item in package.get("dependencies", [])
+              for dependency in item.get("fileSystem", [])
+              if pathlib.Path(dependency["path"]).resolve() == expected}
+products = [entry["product"] for target in package.get("targets", [])
+            for entry in target.get("dependencies", []) if "product" in entry]
+if not any(len(product) > 1 and product[0] == "NextFramePlayerKit" and
+           isinstance(product[1], str) and product[1].lower() in identities for product in products):
+    raise SystemExit(1)
+print("[4/5] SwiftPM 已实际解析冻结 Kit 路径和 NextFramePlayerKit product")
+MANIFEST_CHECK
+    if ! (cd "$HOST" && bash -c "$BUILD_CMD" && bash -c "$TEST_CMD") 2>&1 | tee -a "$HOST_LOG" | tail -20; then
+        fail "构建或回归失败，保留原版本锁；完整日志 $HOST_LOG"
+    fi
+    [[ "$(git -C "$HOST" rev-parse HEAD)" == "$HOST_HEAD" ]] || fail "宿主 HEAD 在回归期间变化，无法写入本次版本锁"
+    if [[ "$WRITE_LOCK" == 1 ]]; then
+        [[ -z "$(git -C "$HOST" status --porcelain -- . ':(exclude)NextFramePlayerKit.lock.json')" ]] ||
+            fail "宿主源码或配置在回归期间变化，保留原版本锁"
+    fi
+    if [[ "$DO_CHECKOUT" == 0 ]]; then
+        [[ -z "$(git -C "$KIT" status --porcelain -- "${KIT_INPUTS[@]}")" ]] &&
+            git -C "$KIT" diff --quiet "$TARGET" HEAD -- "${KIT_INPUTS[@]}" || fail "Kit 构建输入在回归期间变化"
+    fi
+    printf '      完整日志: %s\n' "$HOST_LOG"
 fi
 
-# ---------- 5. 写锁文件 ----------
-if [[ "$WRITE_LOCK" == "1" ]]; then
-    [[ "$SKIP_TEST" == "1" ]] && { echo "错误: --write-lock 需回归实际通过，不能与 --skip-test 同用" >&2; exit 2; }
-    TODAY=$(date +%F)
-    python3 - "$HOST_LOCK" "$TO" "$TARGET" "$TODAY" <<'EOF'
-import json, sys, os
-path, version, commit, date = sys.argv[1:5]
+# ---------- 5. 原子更新宿主锁 ----------
+if [[ "$WRITE_LOCK" == 1 ]]; then
+    python3 - "$HOST_LOCK" "$VERSION" "$TARGET" "$TAG" "$HOST_COMMIT" "$(date +%F)" <<'PY'
+import json, os, sys, tempfile
+path, version, commit, tag, host, date = sys.argv[1:]
 data = {}
 if os.path.exists(path):
-    try: data = json.load(open(path))
-    except Exception: data = {}
-data.update({
-    "kitVersion": version,
-    "kitCommit": commit,
-    "verifiedAt": date,
-    "regression": "kit-host-upgrade.sh 全流程通过（构建+回归）",
-})
-json.dump(data, open(path, "w"), ensure_ascii=False, indent=2)
-open(path, "a").write("\n")
-EOF
-    echo "[5/5] 已写入宿主锁文件: $HOST_LOCK"
+    with open(path, encoding="utf-8") as existing:
+        data = json.load(existing)
+data.update(kitVersion=version, kitCommit=commit, hostCommit=host,
+            verifiedAt=date, regression="kit-host-upgrade.sh 构建与回归通过")
+if tag:
+    data["kitTag"] = tag
+else:
+    data.pop("kitTag", None)
+with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=os.path.dirname(path),
+                                 prefix=".nextframe-lock-", delete=False) as output:
+    temporary = output.name
+    json.dump(data, output, ensure_ascii=False, indent=2)
+    output.write("\n")
+try:
+    os.replace(temporary, path)
+finally:
+    if os.path.exists(temporary):
+        os.unlink(temporary)
+PY
+    printf '[5/5] 已写入版本锁: %s\n' "$HOST_LOCK"
 else
-    echo "[5/5] 未写锁文件（加 --write-lock 可在回归通过后锁定本次版本）"
+    printf '[5/5] 未写入版本锁。\n'
 fi
-
-echo
-echo "✅ 宿主升级校验完成: $(basename "$HOST") @ Kit $TO ($TARGET)"
+printf '\n宿主升级校验完成: %s @ Kit %s (%s)\n' "$(basename "$HOST")" "$VERSION" "$TARGET"

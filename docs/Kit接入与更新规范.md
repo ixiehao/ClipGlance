@@ -10,6 +10,7 @@
 | Kit 版本标签 | `Kit-v<版本>`（如 `Kit-v0.1.0`，annotated） |
 | 版本状态自查 | `Scripts/kit-status.sh` |
 | 宿主统一升级与回归 | `Scripts/kit-host-upgrade.sh` |
+| 更新脚本回归测试 | `python3 Scripts/test-kit-host-upgrade.py` |
 | 开发与集成细节 | [docs/README.md](README.md) |
 | 测试与验收口径 | [docs/TESTING.md](TESTING.md) |
 
@@ -27,26 +28,22 @@
 宿主的 `Package.swift` 通过环境变量决定是否启用 Kit；**不设置变量时构建与接入前完全一致、零 Kit 依赖**。这是试点期的统一模式（三款宿主已验证），保证公开 CI 与默认构建不受影响：
 
 ```swift
-// 宿主 Package.swift 顶部
+// 宿主 Package.swift，导入 PackageDescription 和 Foundation
 let playerPath = ProcessInfo.processInfo.environment["<HOST>_NEXTFRAMEPLAYER_PATH"]
     .flatMap { $0.isEmpty ? nil : $0 }
+let playerDependencies: [Package.Dependency] = playerPath.map { [.package(path: $0)] } ?? []
+let playerTargets: [Target.Dependency] = playerPath.map {
+    [.product(name: "NextFramePlayerKit", package: URL(fileURLWithPath: $0).standardizedFileURL.lastPathComponent)]
+} ?? []
 
-// package 数组
-dependencies: playerPath.map {
-    [
-        // ...宿主原有依赖...
-        .package(path: $0),
-        .product(name: "NextFramePlayerKit", package: URL(fileURLWithPath: $0).standardizedFileURL.lastPathComponent),
-    ]
-]! + [/* 原有依赖 */]
-
-// target 数组（仅启用 Kit 的构建加入该依赖与源文件）
+// Package 的 dependencies: 原有依赖数组 + playerDependencies
+// 宿主 target 的 dependencies: 原有 target 依赖数组 + playerTargets
 ```
 
 约定：
 
 - 环境变量命名 `<HOST>_NEXTFRAMEPLAYER_PATH`（现有：`SHOTMAP_`、`MP4FLOW_`、`VIDEOLOCATOR_` 前缀）。
-- 只引入 `NextFramePlayerKit` product；需要标签联动才额外引入 `VideoLocatorBridge`。
+- 播放与胶片仅引入 `NextFramePlayerKit` product。已有标签数据库的宿主应通过自己的业务接口提供 `PlaybackMarker`；仅在需要读取用户主动选择的外部 VideoLocator 本地索引时才额外引入只读 `VideoLocatorBridge`。
 - Kit 源文件放在独立文件（如 `NextFrameManualVideoPlayback.swift`），并用条件编译或 typealias 保证无 Kit 时回退原实现，原逻辑不删改。
 
 ### 2.2 适配层规范
@@ -65,8 +62,10 @@ dependencies: playerPath.map {
 {
   "kitVersion": "0.1.0",
   "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55",
+  "kitTag": "Kit-v0.1.0",
+  "hostCommit": "6457cb61e27647ef7e183c7f660e46cc912bf16c",
   "verifiedAt": "2026-12-25",
-  "regression": "kit-host-upgrade.sh 全流程通过（构建+回归）"
+  "regression": "kit-host-upgrade.sh 构建与回归通过"
 }
 ```
 
@@ -74,6 +73,8 @@ dependencies: playerPath.map {
 
 - 锁文件随宿主接入分支提交，是「宿主当前验证过的 Kit 版本」的唯一凭据。
 - `kit-host-upgrade.sh` 会自动核对锁文件；升级目标与锁不一致时需要 `--force`，回归通过后用 `--write-lock` 更新。
+- `hostCommit` 是此次回归实际使用的宿主源码提交（跳过只更新版本锁的提交）。写入正式版本锁时需使用已提交的宿主源码与配置，以便复现结果。版本锁记录规范版本号（`0.1.0`），有效版本标签写入 `kitTag`。直接指定已有 Kit 标签的 commit 也使用相同版本号；无版本标签的开发提交记录 `unversioned`。
+- 脚本实际求值宿主的 SwiftPM 清单，核对指定本地路径及 `NextFramePlayerKit` product；只有构建和回归命令均成功才原子写入锁文件。
 - 试点期（尚无锁文件的宿主）允许缺省，脚本会提示；正式推广后锁文件为必备。
 
 ## 3. 版本管理
@@ -91,8 +92,8 @@ Kit 版本与 App 构建版本**分开编号**：
 
 ### 3.2 基线冻结规则
 
-- 一个 Kit 版本 = 一个经过完整验收的冻结 commit。发布新版本时：更新 `KitVersion.json` → 打 `Kit-v<版本>` annotated 标签 → 完成全部宿主回归。
-- 文档、脚本、清单类提交不影响 Kit 二进制行为；`Scripts/kit-status.sh` 会区分「Kit 源码相对基线是否变动」，只有 `Sources/NextFramePlayerKit` 与 `Vendor` 的变动才触发版本发布流程。
+- 一个 Kit 版本对应一个经过验收的冻结源码 commit。冻结源码、执行宿主回归并记录标签和清单；既有版本标签保持不变。清单和升级脚本可以位于此后提交，源代码标签无须包含它们。
+- `Scripts/kit-status.sh` 比较 `Package.swift`、`Package.resolved`（如有）、`Sources/NextFramePlayerKit` 与 `Vendor` 的实际构建输入及工作树改动，同时显示登记宿主的真实锁文件状态。仅文档、脚本、清单变化不触发 Kit 新版本。
 
 ### 3.3 API 兼容契约（0.x 阶段）
 
@@ -109,18 +110,16 @@ Kit 发布新版本后，单个宿主的标准升级步骤：
 # 1. 查看 Kit 当前状态与已登记宿主
 bash Scripts/kit-status.sh
 
-# 2. 对每个宿主执行统一升级（示例：ShotMap）
+# 2. 对每个宿主执行一次统一升级和回归（示例：ShotMap）
 bash Scripts/kit-host-upgrade.sh \
     --host /path/to/.worktrees/ShotMap-nextframeplayer \
     --env SHOTMAP_NEXTFRAMEPLAYER_PATH \
-    --to 0.2.0 \
-    --test-cmd "swift test --disable-sandbox --manifest-cache local"
-
-# 3. 回归全部通过后，更新宿主锁文件
-bash Scripts/kit-host-upgrade.sh ... --to 0.2.0 --write-lock
+    --to 0.2.0 --force --write-lock
 ```
 
-脚本行为：解析目标版本（`Kit-v<版本>` 标签或 commit）→ 可选 `--checkout` 把 Kit 检出到目标 → 核对宿主锁文件 → 导出开关变量、执行宿主 `swift build` + 回归 → 写锁文件。全程留日志。
+脚本接受 `0.2.0`、`v0.2.0`、`Kit-v0.2.0`（兼容旧标签 `Kit-0.2.0`）或 commit；锁文件统一记录标准版本号。默认使用构建输入与冻结目标完全一致的现有 Kit 工作树，可复用构建缓存；如源码不同或有未提交改动，`--checkout` 将从冻结提交生成独立临时源码快照，共享工作树保持原分支。随后核对旧锁文件、实际 SwiftPM 清单，执行构建与测试，成功后写锁文件。
+
+默认构建和测试均使用 `--disable-sandbox --manifest-cache local`，缓存优先保存在宿主的 `.build/`。宿主可用 `--build-cmd`、`--test-cmd` 指定自己的构建参数和测试命令（包括夹具环境）；`--log` 指定完整本地回归日志。真实媒体测试应提供宿主规定的合成或授权夹具。`--skip-test` 仅用于版本和锁文件校验，不能写版本锁。
 
 多款宿主可**并行升级**：各宿主回归相互独立，全部通过后一起切换；兼容更新不要求同批发布，宿主可按自己的节奏逐个升级（先例：ShotMap 在 Kit `d796924` → `fd2898a` 更新中适配层零修改，14/14 通过）。
 
@@ -138,4 +137,4 @@ Kit 侧发布新版本时额外执行本仓库全量测试、兼容矩阵与区�
 
 ## 6. 未来方向
 
-当前为本地路径依赖试点。待 Kit 有可公开访问的源仓与发布机制后，把宿主依赖从「环境变量 + 本地路径」切换为发布版本依赖（版本号即 `Kit-v*` 标签），锁文件与升级脚本流程不变；届时宿主普通构建即可默认启用 Kit，不再需要开关变量。
+当前为本地路径依赖试点。待 Kit 有可访问的独立发布源仓后，将宿主切换到符合 SwiftPM 语义版本约定的发布版本依赖，并使用 `Package.resolved` 及本规范相同的回归门槛。届时升级脚本的依赖校验部分相应支持版本解析与远端提交固定；宿主可以按产品需要默认启用 Kit。
