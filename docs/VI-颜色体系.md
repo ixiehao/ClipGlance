@@ -135,3 +135,4 @@
 - [可编辑 Sketch 定稿](../Packaging/AppIcon.sketch) 是视觉基准，`Scripts/make-icon.swift` 中的 `TriSpec` 同步保存几何参数及圆角比例。
 - `swift Scripts/make-icon.swift --install` 在正常 macOS 终端重生成不同尺寸的图标、浅深底透明标志及 `Packaging/AppIcon.icns`，后者随 App 打包。预览产物位于 `.build/icon/`。系统 `iconutil` 需可正常访问本机服务。
 - Build 8 的 1024px CoreGraphics 图标与 Sketch 导出图的播放三角像素外接框完全一致（314、464 至 480、644）。RGBA 通道差异大于 24 的像素占 0.1055%，主要位于轮廓抗锯齿边缘。
+- 当前定稿 ICNS 为 110,117 字节，SHA-256 `e313e145a386676727f90b984e1e3da124d72122cf1530306b76aa949c373395`。Build 7 的 107,366 字节、`f62967df…` 对应用户确认放大三角形之前的设计。Build 8、Build 9 及独立生成复核均为当前定稿哈希。
