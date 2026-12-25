@@ -177,18 +177,18 @@ Build 12 取消底栏的预览范围独立行，保留原生视图菜单。实�
 macOS 27.3 · arm64 · Swift 6.4.2，Debug 测试进程，带齐 `primary`、`flash`、`subtitles`、`audio` 四类夹具（同目录含 `longgop`、`vfr` 等 8 个合成视频）：
 
 - `swift test --disable-sandbox`：**75 项执行 / 75 项通过 / 0 跳过**（`VideoLocatorBridge` 4、`NextFramePlayerKit` 42、`NextFramePlayerApp` 29）。Kit 分项：Player 6、Filmstrip 7、FrameCapture 5、TimelineInteraction 6、Subtitle 3、AudioTrack 2、PictureInPicture 2、PlaybackModeAndRange 6、MediaInfo 3、Localization 1、RangeLoopProbe 1（未设探针变量时直接返回）。App 分项：Build14App 10、Build14Playback 2、PlaybackPosition 2、VideoWindowLayout 7、ViewState 8。
-- `bash Scripts/check-compatibility.sh`：8 个夹具 **8/8 通过**，定位误差均 0.0 ms，定位耗时 4.3–38.2 ms，零容差缩略图 10.0–38.7 ms，VFR 帧间隔 33–67 ms 被正确识别。
+- `bash Scripts/check-compatibility.sh`：8 个夹具 **8/8 通过**，定位误差均 0.0 ms，定位耗时 5.1–41.3 ms，零容差缩略图 9.0–61.4 ms，VFR 帧间隔 33–67 ms 被正确识别。同机重复运行时耗时列会有数毫秒波动，判定只看是否通过。
 
 | 文件 | 编码 | 分辨率 | 帧率 | 时长 | 变帧率 | 定位误差 | 定位耗时 | 逐帧 | 缩略图 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| `h264-640x360-30fps-12s.mp4` | avc1 | 640x360 | 30.00 | 12.00s | 否 | 0.0 ms | 4.9 ms | 支持 | 28.6 ms |
-| `h264-audio-tracks-640x360-30fps-12s.mp4` | avc1 | 640x360 | 30.00 | 12.00s | 否 | 0.0 ms | 12.3 ms | 支持 | 38.7 ms |
-| `h264-longgop-1280x720-30fps-20s.mp4` | avc1 | 1280x720 | 30.00 | 20.00s | 否 | 0.0 ms | 16.4 ms | 支持 | 14.6 ms |
-| `h264-portrait-360x640-8s.mp4` | avc1 | 360x640 | 30.00 | 8.00s | 否 | 0.0 ms | 15.1 ms | 支持 | 28.6 ms |
-| `h264-rotation90-640x360-8s.mp4` | avc1 | 360x640 | 30.00 | 8.00s | 否 | 0.0 ms | 14.8 ms | 支持 | 33.8 ms |
-| `h264-uhd-3840x2160-30fps-4s.mp4` | avc1 | 3840x2160 | 30.00 | 4.00s | 否 | 0.0 ms | 38.2 ms | 支持 | 31.7 ms |
-| `h264-vfr-640x360-8s.mp4` | avc1 | 640x360 | 29.88 | 8.03s | 是 | 0.0 ms | 12.4 ms | 支持 | 29.7 ms |
-| `hevc-1280x720-30fps-8s.mp4` | hvc1 | 1280x720 | 30.00 | 8.00s | 否 | 0.0 ms | 4.3 ms | 支持 | 10.0 ms |
+| `h264-640x360-30fps-12s.mp4` | avc1 | 640x360 | 30.00 | 12.00s | 否 | 0.0 ms | 7.6 ms | 支持 | 32.7 ms |
+| `h264-audio-tracks-640x360-30fps-12s.mp4` | avc1 | 640x360 | 30.00 | 12.00s | 否 | 0.0 ms | 17.6 ms | 支持 | 61.4 ms |
+| `h264-longgop-1280x720-30fps-20s.mp4` | avc1 | 1280x720 | 30.00 | 20.00s | 否 | 0.0 ms | 14.6 ms | 支持 | 9.0 ms |
+| `h264-portrait-360x640-8s.mp4` | avc1 | 360x640 | 30.00 | 8.00s | 否 | 0.0 ms | 14.5 ms | 支持 | 31.7 ms |
+| `h264-rotation90-640x360-8s.mp4` | avc1 | 360x640 | 30.00 | 8.00s | 否 | 0.0 ms | 22.5 ms | 支持 | 53.7 ms |
+| `h264-uhd-3840x2160-30fps-4s.mp4` | avc1 | 3840x2160 | 30.00 | 4.00s | 否 | 0.0 ms | 41.3 ms | 支持 | 44.1 ms |
+| `h264-vfr-640x360-8s.mp4` | avc1 | 640x360 | 29.88 | 8.03s | 是 | 0.0 ms | 18.1 ms | 支持 | 41.6 ms |
+| `hevc-1280x720-30fps-8s.mp4` | hvc1 | 1280x720 | 30.00 | 8.00s | 否 | 0.0 ms | 5.1 ms | 支持 | 21.4 ms |
 
 #### A–B 区间循环真实媒体探针
 
