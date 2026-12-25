@@ -19,14 +19,11 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private let model: PlayerModel
     private var window: NSWindow?
     private var titleObserver: AnyCancellable?
-    private var sidebarObserver: AnyCancellable?
     private var presentationObserver: AnyCancellable?
     private var layoutTask: Task<Void, Never>?
-    private var controlHeight: CGFloat = 0
     private var preferredLongEdge: CGFloat = 1080
     private var applyingWindowFit = false
     private var transitioningFullscreen = false
-    private var playbackPresentation = false
     private var chromeVisible = true
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
 
@@ -48,36 +45,43 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
     func makeWindow() -> NSWindow {
         let view = RootView(model: model, session: model.session, onFullscreen: { [weak self] in self?.fullscreen() },
-                            onControlHeightChange: { [weak self] height in self?.controlHeightChanged(height) },
-                            onPresentationChange: { [weak self] playing, visible in self?.presentationChanged(playing: playing, visible: visible) })
+                            onChromeVisibilityChange: { [weak self] visible in self?.presentationChanged(visible: visible) })
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 680),
-                              styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+                              styleMask: [.titled, .closable, .miniaturizable, .resizable, .fullSizeContentView], backing: .buffered, defer: false)
         window.title = model.session.url?.lastPathComponent ?? name
+        window.titleVisibility = .hidden
+        window.titlebarAppearsTransparent = true
+        window.titlebarSeparatorStyle = .none
+        window.appearance = NSAppearance(named: .darkAqua)
         window.contentView = NSHostingView(rootView: view)
         window.backgroundColor = .black
         window.acceptsMouseMovedEvents = true
+        window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.fullScreenPrimary]
         window.delegate = self
         window.center()
         self.window = window
-        updateMinimum(sidebar: model.showSidebar)
+        updateMinimum()
+        applyWindowChrome()
         titleObserver = model.session.$url.sink { [weak self, weak window] url in
             window?.title = url?.lastPathComponent ?? self?.name ?? "NextFramePlayer"
-            window?.representedURL = url
+            // A represented URL creates a document proxy icon in the titlebar.
+            // The file name is rendered by RootView instead.
+            window?.representedURL = nil
+            window?.standardWindowButton(.documentIconButton)?.isHidden = true
         }
-        sidebarObserver = model.$showSidebar.sink { [weak self] _ in self?.scheduleWindowFit() }
         presentationObserver = model.session.$state.combineLatest(model.session.$presentationSize).sink { [weak self] _ in
             self?.scheduleWindowFit()
         }
         return window
     }
 
-    private func updateMinimum(sidebar: Bool) {
+    private func updateMinimum() {
         guard let window else { return }
         let layout = videoLayout(for: window)
-        let emptyMinimum = NSSize(width: sidebar ? 760 : 560, height: 360)
-        let loadingMinimum = NSSize(width: 260 + (sidebar ? RootView.sidebarWidth : 0), height: 240)
+        let emptyMinimum = NSSize(width: 560, height: 360)
+        let loadingMinimum = NSSize(width: 260, height: 240)
         let minimum = layout?.minimumContentSize ?? (model.session.state == .empty ? emptyMinimum : loadingMinimum)
         window.contentMinSize = minimum
         if layout == nil, !window.styleMask.contains(.fullScreen), let content = window.contentView?.bounds.size,
@@ -89,40 +93,22 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private func videoLayout(for window: NSWindow) -> VideoWindowLayout? {
         guard model.session.isReady, let size = model.session.presentationSize,
               let screen = window.screen ?? NSScreen.main else { return nil }
-        return VideoWindowLayout(videoSize: size, sidebarWidth: !playbackPresentation && model.showSidebar ? RootView.sidebarWidth : 0,
-                                 controlsHeight: playbackPresentation ? 0 : controlHeight, available: window.contentRect(forFrameRect: screen.visibleFrame).size)
+        return VideoWindowLayout(videoSize: size, sidebarWidth: 0, controlsHeight: 0,
+                                 available: window.contentRect(forFrameRect: screen.visibleFrame).size, minimumVideoHeight: 220)
     }
 
-    private func presentationChanged(playing: Bool, visible: Bool) {
-        playbackPresentation = playing
+    private func presentationChanged(visible: Bool) {
         chromeVisible = visible
         applyWindowChrome()
     }
 
     private func applyWindowChrome() {
         guard let window, !transitioningFullscreen, !window.styleMask.contains(.fullScreen) else { return }
-        let wasOverlay = window.styleMask.contains(.fullSizeContentView)
-        if wasOverlay != playbackPresentation {
-            applyingWindowFit = true
-            if playbackPresentation { window.styleMask.insert(.fullSizeContentView) }
-            else { window.styleMask.remove(.fullSizeContentView) }
-            applyingWindowFit = false
-            scheduleWindowFit()
-        }
-        window.titlebarAppearsTransparent = playbackPresentation
-        window.appearance = playbackPresentation ? NSAppearance(named: .darkAqua) : nil
-        window.titlebarSeparatorStyle = playbackPresentation ? .none : .automatic
-        let showTitle = !playbackPresentation || chromeVisible
-        window.titleVisibility = showTitle ? .visible : .hidden
+        window.titleVisibility = .hidden
+        window.standardWindowButton(.documentIconButton)?.isHidden = true
         for button in [NSWindow.ButtonType.closeButton, .miniaturizeButton, .zoomButton] {
-            window.standardWindowButton(button)?.isHidden = !showTitle
+            window.standardWindowButton(button)?.isHidden = !chromeVisible
         }
-    }
-
-    private func controlHeightChanged(_ height: CGFloat) {
-        guard height.isFinite, height >= 0, abs(height - controlHeight) > 0.5 else { return }
-        controlHeight = height
-        scheduleWindowFit()
     }
 
     private func scheduleWindowFit() {
@@ -137,7 +123,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
     private func fitWindowToVideo() {
         guard let window, !transitioningFullscreen, !window.styleMask.contains(.fullScreen), !window.inLiveResize else { return }
-        updateMinimum(sidebar: model.showSidebar)
+        updateMinimum()
         guard let layout = videoLayout(for: window), let screen = window.screen ?? NSScreen.main else { return }
         let size = layout.fittedContentSize(longEdge: preferredLongEdge)
         let frameSize = window.frameRect(forContentRect: NSRect(origin: .zero, size: size)).size
@@ -156,7 +142,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         let proposed = sender.contentRect(forFrameRect: NSRect(origin: .zero, size: frameSize)).size
         guard let layout = videoLayout(for: sender) else {
             // Keep the user's chosen scale when they resize the initial window.
-            if sender.inLiveResize { preferredLongEdge = max(proposed.width - (model.showSidebar ? RootView.sidebarWidth : 0), proposed.height) }
+            if sender.inLiveResize { preferredLongEdge = max(proposed.width, proposed.height) }
             return frameSize
         }
         let current = sender.contentRect(forFrameRect: sender.frame).size

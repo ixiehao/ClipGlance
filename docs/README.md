@@ -13,7 +13,7 @@
 
 三种预览范围（全片、当前时间附近 10/30s）由共同的 `TimeAxis` 映射到胶片、标记带与细进度轨。局部范围保持稳定，手势到边缘时以四分之一窗平移，非手势以半窗平移；标记带只显示当前范围内的标签。隐藏胶片条时进度轨可浏览全片。Kit 的滚轮路由按当前范围调整位移、锁定主轴、限制惯性并将重叠区域的滚轮优先交给胶片或进度轨。MediaPlayback 供应商快照保持原样。
 
-播放会话提供可观察的 `presentationSize`（AVFoundation 实际显示尺寸，包含旋转等显示信息），关闭或换片时清空。独立 App 暂停浏览时根据此尺寸、实际控制栏高度与侧栏宽度计算窗口尺寸；播放及恢复播放的定位手势期间使用覆盖式控制栏与临时侧栏，标题栏、控制栏显隐期间保持画面尺寸和窗口外框稳定。宿主可按自身布局消费该属性，`PlayerView` 保持等比完整显示，也可通过可选 `onWindowedControlHeightChange` 接收窗口模式的实际控制栏高度；`immersivePlayback` 可选开启窗口沉浸式播放，`onChromeVisibilityChange` 将显隐同步给宿主窗口。
+播放会话提供可观察的 `presentationSize`（AVFoundation 实际显示尺寸，包含旋转等显示信息），关闭或换片时清空。独立 App 按画面显示比例拟合窗口，暂停与播放都使用覆盖式控制栏、标题及侧栏，控制栏向下滑出及唤醒时保持画面和外框稳定。原生窗口不设置文件代理 URL，避免沉浸时残留代理图标。宿主可按自身布局消费 `presentationSize`，`PlayerView` 保持等比完整显示，也可通过可选 `onWindowedControlHeightChange` 接收实际控制栏高度；`immersivePlayback` 可选开启覆盖式沉浸控件，`onChromeVisibilityChange` 将显隐同步给宿主窗口。`allowsWindowDrag` 可选允许从视频画面拖动窗口，宿主通过 `windowDragExclusion` 排除额外交互区域，胶片、进度轨与侧栏保留各自的输入。
 
 ## SwiftPM 接入
 

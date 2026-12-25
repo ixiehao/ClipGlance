@@ -1,3 +1,4 @@
+import AppKit
 import AVFoundation
 import XCTest
 @testable import NextFramePlayerKit
@@ -31,6 +32,16 @@ final class PlayerTests: XCTestCase {
         XCTAssertEqual(PlaybackSession().openTimeout, 30)
         XCTAssertEqual(PlaybackSession(openTimeout: 60).openTimeout, 60)
         XCTAssertNil(PlaybackSession(openTimeout: nil).openTimeout)
+    }
+
+    @MainActor
+    func testCustomControlIconsAreBundledTablerSVGs() throws {
+        for name in ["player-play", "player-pause", "movie", "list-details", "volume", "volume-off", "maximize", "minimize",
+                     "chevron-down", "check", "dots", "tag", "x", "plus", "info-circle"] {
+            let url = try XCTUnwrap(PlayerText.iconURL(name), "Missing Tabler icon: \(name)")
+            XCTAssertEqual(url.lastPathComponent, "tabler-\(name).svg")
+            XCTAssertNotNil(NSImage(contentsOf: url))
+        }
     }
 
     @MainActor

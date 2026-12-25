@@ -8,62 +8,53 @@ struct RootView: View {
     @ObservedObject var model: PlayerModel
     @ObservedObject var session: PlaybackSession
     let onFullscreen: () -> Void
-    let onControlHeightChange: (CGFloat) -> Void
-    let onPresentationChange: (Bool, Bool) -> Void
+    let onChromeVisibilityChange: (Bool) -> Void
     @State private var dropTargeted = false
     @State private var chromeVisible = true
     @State private var sidebarHovered = false
     @State private var deckHeight: CGFloat = 165
 
-    private var overlaysChrome: Bool { model.fullscreen || session.hasPlaybackIntent }
-
     var body: some View {
-        HStack(spacing: 0) {
-            PlayerView(session: session, markers: model.timelineMarkers,
-                       onOpen: model.chooseVideo,
-                       onPrevious: { model.navigate(-1) }, onNext: { model.navigate(1) },
-                       onFullscreen: onFullscreen, filmstripVisibility: $model.showFilmstrip, filmstripRange: $model.filmstripRange,
-                       previousEnabled: model.canNavigate(-1), nextEnabled: model.canNavigate(1),
-                       onTogglePlaylist: model.togglePlaylist, playlistVisible: model.isPlaylistVisible,
-                       fullscreen: model.fullscreen, immersivePlayback: true, holdChromeVisible: sidebarHovered,
-                       onChromeVisibilityChange: { chromeVisible = $0 },
-                       onWindowedControlHeightChange: { height in
-                           deckHeight = height
-                           onControlHeightChange(height)
-                       })
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .overlay(alignment: .topLeading) {
-                    if let status = model.fileStatus {
-                        Text(PlayerText.string(status))
-                            .font(.caption).foregroundStyle(PlayerPalette.secondary)
-                            .padding(.horizontal, 9).padding(.vertical, 6)
-                            .background(PlayerPalette.raised, in: RoundedRectangle(cornerRadius: 5))
-                            .padding(12).allowsHitTesting(false)
-                    }
-                }
-            if model.showSidebar, !overlaysChrome {
-                Rectangle().fill(PlayerPalette.separator).frame(width: 1)
-                sidebar.frame(width: Self.sidebarWidth - 1)
+        PlayerView(session: session, markers: model.timelineMarkers,
+                   onOpen: model.chooseVideo,
+                   onPrevious: { model.navigate(-1) }, onNext: { model.navigate(1) },
+                   onFullscreen: onFullscreen, filmstripVisibility: $model.showFilmstrip, filmstripRange: $model.filmstripRange,
+                   previousEnabled: model.canNavigate(-1), nextEnabled: model.canNavigate(1),
+                   onTogglePlaylist: model.togglePlaylist, playlistVisible: model.isPlaylistVisible,
+                   fullscreen: model.fullscreen, immersivePlayback: true, holdChromeVisible: sidebarHovered, allowsWindowDrag: true,
+                   windowDragExclusion: { point, window in
+                       guard chromeVisible, model.showSidebar, let size = window.contentView?.bounds.size else { return false }
+                       let width = min(Self.sidebarWidth, size.width * 0.75)
+                       return point.x >= size.width - width && point.y >= deckHeight && point.y <= size.height - 32
+                   },
+                   onChromeVisibilityChange: { chromeVisible = $0 },
+                   onWindowedControlHeightChange: { deckHeight = $0 })
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .overlay(alignment: .topLeading) {
+            if chromeVisible, let status = model.fileStatus {
+                Text(PlayerText.string(status))
+                    .font(.caption).foregroundStyle(PlayerPalette.secondary)
+                    .padding(.horizontal, 9).padding(.vertical, 6)
+                    .background(PlayerPalette.raised, in: RoundedRectangle(cornerRadius: 5))
+                    .padding(.top, 38).padding(.leading, 12).allowsHitTesting(false)
             }
         }
         .overlay(alignment: .top) {
-            if overlaysChrome, chromeVisible, session.isReady {
+            if chromeVisible {
                 ZStack {
                     Color.black.opacity(0.68)
-                    if model.fullscreen {
-                        Text(session.url?.lastPathComponent ?? "NextFramePlayer")
-                            .font(.system(size: 13, weight: .medium))
-                            .foregroundStyle(PlayerPalette.primary)
-                            .lineLimit(1).truncationMode(.middle)
-                            .padding(.horizontal, 80)
-                    }
+                    Text(session.url?.lastPathComponent ?? "NextFramePlayer")
+                        .font(.system(size: 13, weight: .medium))
+                        .foregroundStyle(PlayerPalette.primary)
+                        .lineLimit(1).truncationMode(.middle)
+                        .padding(.horizontal, 80)
                 }
                 .frame(height: 32)
                 .allowsHitTesting(false)
             }
         }
         .overlay {
-            if overlaysChrome, chromeVisible, model.showSidebar {
+            if chromeVisible, model.showSidebar {
                 GeometryReader { geometry in
                     sidebar
                         .frame(width: min(Self.sidebarWidth, geometry.size.width * 0.75),
@@ -74,18 +65,13 @@ struct RootView: View {
                 }
             }
         }
-        .ignoresSafeArea(.container, edges: overlaysChrome ? .top : [])
-        .onChange(of: overlaysChrome) { _ in
-            sidebarHovered = false
-            onPresentationChange(session.hasPlaybackIntent, chromeVisible)
-        }
-        .onChange(of: session.hasPlaybackIntent) { _ in onPresentationChange(session.hasPlaybackIntent, chromeVisible) }
+        .ignoresSafeArea(.container, edges: .top)
         .onChange(of: chromeVisible) { visible in
             if !visible { sidebarHovered = false }
-            onPresentationChange(session.hasPlaybackIntent, visible)
+            onChromeVisibilityChange(visible)
         }
         .onChange(of: model.showSidebar) { visible in if !visible { sidebarHovered = false } }
-        .onAppear { onPresentationChange(session.hasPlaybackIntent, chromeVisible) }
+        .onAppear { onChromeVisibilityChange(chromeVisible) }
         .background(PlayerPalette.canvas)
         .environment(\.colorScheme, .dark)
         .environment(\.locale, model.language.locale)

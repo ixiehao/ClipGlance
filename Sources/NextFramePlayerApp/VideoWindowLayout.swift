@@ -6,12 +6,13 @@ struct VideoWindowLayout {
     let sidebarWidth: CGFloat
     let controlsHeight: CGFloat
     let available: CGSize
+    var minimumVideoHeight: CGFloat = 100
 
     private var aspect: CGFloat { videoSize.width / videoSize.height }
 
     var minimumContentSize: CGSize {
         CGSize(width: min(available.width, sidebarWidth + 260),
-               height: min(available.height, controlsHeight + 100))
+               height: min(available.height, controlsHeight + minimumVideoHeight))
     }
 
     func videoSize(in content: CGSize) -> CGSize {

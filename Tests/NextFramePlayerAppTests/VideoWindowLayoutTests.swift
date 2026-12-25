@@ -2,6 +2,7 @@ import AppKit
 import AVFoundation
 import XCTest
 @testable import NextFramePlayerApp
+@testable import NextFramePlayerKit
 
 final class VideoWindowLayoutTests: XCTestCase {
     @MainActor
@@ -21,7 +22,7 @@ final class VideoWindowLayoutTests: XCTestCase {
         defer { window.orderOut(nil); model.close(); window.delegate = nil }
         window.orderBack(nil)
 
-        func checkFit(_ label: String, expectedAspect: CGFloat, deckCondition: (CGFloat) -> Bool = { _ in true }) async throws -> CGSize {
+        func checkFit(_ label: String, expectedAspect: CGFloat) async throws -> CGSize {
             for _ in 0..<150 {
                 window.contentView?.layoutSubtreeIfNeeded()
                 if model.session.isReady,
@@ -29,8 +30,8 @@ final class VideoWindowLayoutTests: XCTestCase {
                    let layer = nativeLayer(in: window.contentView),
                    layer.videoRect.width > 0, layer.videoRect.height > 0,
                    let content = window.contentView?.bounds.size,
-                   abs(content.width - layer.bounds.width - (model.showSidebar && !model.session.hasPlaybackIntent ? RootView.sidebarWidth : 0)) <= 2,
-                   deckCondition(content.height - layer.bounds.height),
+                   abs(content.width - layer.bounds.width) <= 2,
+                   abs(content.height - layer.bounds.height) <= 2,
                    abs(layer.videoRect.width - layer.bounds.width) <= 2,
                    abs(layer.videoRect.height - layer.bounds.height) <= 2 {
                     print("Window fit \(label): \(layer.bounds.size) video \(layer.videoRect.size)")
@@ -44,18 +45,28 @@ final class VideoWindowLayoutTests: XCTestCase {
         }
 
         model.open([URL(fileURLWithPath: primary)])
-        let landscape = try await checkFit("landscape", expectedAspect: 16.0 / 9) { $0 >= 120 }
-        let fullDeck = window.contentView!.bounds.height - landscape.height
+        let landscape = try await checkFit("landscape", expectedAspect: 16.0 / 9)
+        let initialFrame = window.frame
+        XCTAssertTrue(window.styleMask.contains(.fullSizeContentView))
+        XCTAssertNil(window.representedURL)
+        XCTAssertTrue(window.standardWindowButton(.documentIconButton)?.isHidden ?? true)
         model.showFilmstrip = false
-        _ = try await checkFit("filmstrip hidden", expectedAspect: 16.0 / 9) { $0 <= fullDeck - 60 }
+        _ = try await checkFit("filmstrip hidden", expectedAspect: 16.0 / 9)
         model.showSidebar = true
         _ = try await checkFit("sidebar visible", expectedAspect: 16.0 / 9)
+        XCTAssertEqual(window.frame, initialFrame)
+        let sideContent = try XCTUnwrap(window.contentView)
+        let sidePointer = try XCTUnwrap(videoPointer(in: sideContent))
+        let sidePoint = NSPoint(x: landscape.width - 80, y: landscape.height / 2)
+        let sideHit = sideContent.hitTest(sideContent.superview?.convert(sidePoint, from: nil) ?? sidePoint)
+        XCTAssertNotNil(sideHit)
+        XCTAssertFalse(sideHit === sidePointer, "The sidebar must retain its own input")
         model.showSidebar = false
         model.showFilmstrip = true
-        let restored = try await checkFit("panels restored", expectedAspect: 16.0 / 9) { abs($0 - fullDeck) <= 2 }
+        let restored = try await checkFit("panels restored", expectedAspect: 16.0 / 9)
         XCTAssertEqual(landscape.width, restored.width, accuracy: 2)
         model.filmstripRange = .tenSeconds
-        let localRange = try await checkFit("local filmstrip range", expectedAspect: 16.0 / 9) { abs($0 - fullDeck) <= 2 }
+        let localRange = try await checkFit("local filmstrip range", expectedAspect: 16.0 / 9)
         XCTAssertEqual(localRange.width, restored.width, accuracy: 2)
         model.filmstripRange = .whole
         let smaller = delegate.windowWillResize(window, to: CGSize(width: window.frame.width - 160, height: window.frame.height))
@@ -63,31 +74,62 @@ final class VideoWindowLayoutTests: XCTestCase {
         delegate.windowDidEndLiveResize(Notification(name: NSWindow.didEndLiveResizeNotification, object: window))
         let resized = try await checkFit("window resized", expectedAspect: 16.0 / 9)
         XCTAssertEqual(resized.width, restored.width - 160, accuracy: 2)
-        model.session.togglePlayback()
-        let playing = try await checkFit("playing with overlay", expectedAspect: 16.0 / 9) { abs($0) <= 2 }
+
+        let pointer = try XCTUnwrap(videoPointer(in: window.contentView))
+        let start = NSPoint(x: resized.width / 2, y: resized.height / 2)
+        let content = try XCTUnwrap(window.contentView)
+        let hit = content.hitTest(content.superview?.convert(start, from: nil) ?? start)
+        XCTAssertTrue(hit === pointer, "A drag in the video should reach the native pointer surface")
+        let controlPoint = NSPoint(x: start.x, y: 26)
+        let controlsHit = content.hitTest(content.superview?.convert(controlPoint, from: nil) ?? controlPoint)
+        XCTAssertFalse(controlsHit === pointer, "The control deck must receive its own clicks and drags")
+        let dragOrigin = window.frame.origin
+        func mouse(_ type: NSEvent.EventType, at point: NSPoint, clicks: Int = 1) throws -> NSEvent {
+            try XCTUnwrap(NSEvent.mouseEvent(with: type, location: point, modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: 1, clickCount: clicks, pressure: 1))
+        }
+        pointer.mouseDown(with: try mouse(.leftMouseDown, at: start))
+        pointer.mouseDragged(with: try mouse(.leftMouseDragged, at: NSPoint(x: start.x + 30, y: start.y + 20)))
+        pointer.mouseUp(with: try mouse(.leftMouseUp, at: start))
+        XCTAssertEqual(window.frame.origin.x, dragOrigin.x + 30, accuracy: 1)
+        XCTAssertEqual(window.frame.origin.y, dragOrigin.y + 20, accuracy: 1)
+        XCTAssertFalse(model.session.isPlaying)
+
+        let playbackFrame = window.frame
+        pointer.mouseDown(with: try mouse(.leftMouseDown, at: start))
+        pointer.mouseUp(with: try mouse(.leftMouseUp, at: start))
+        for _ in 0..<100 where !model.session.isPlaying { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertTrue(model.session.isPlaying, "A click without drag still starts playback")
+        let begin = ContinuousClock.now
+        let playing = try await checkFit("playing with overlay", expectedAspect: 16.0 / 9)
         XCTAssertEqual(playing.width, resized.width, accuracy: 2)
         XCTAssertTrue(window.styleMask.contains(.fullSizeContentView))
-        let playbackFrame = window.frame
-        // The overlay hides without resizing the video during playback.
-        for _ in 0..<180 where window.titleVisibility != .hidden { try await Task.sleep(for: .milliseconds(30)) }
-        _ = try await checkFit("playing after idle", expectedAspect: 16.0 / 9) { abs($0) <= 2 }
+        for _ in 0..<35 where window.standardWindowButton(.closeButton)?.isHidden != true { try await Task.sleep(for: .milliseconds(30)) }
+        let initialHideTime = begin.duration(to: .now)
+        print("Initial playback chrome hidden after \(initialHideTime)")
+        XCTAssertLessThan(initialHideTime, .seconds(1), "Initial playback chrome should hide in under one second")
+        _ = try await checkFit("playing after idle", expectedAspect: 16.0 / 9)
         XCTAssertEqual(window.frame, playbackFrame)
         XCTAssertEqual(window.titleVisibility, .hidden)
         XCTAssertTrue(window.standardWindowButton(.closeButton)?.isHidden == true)
+        XCTAssertTrue(window.standardWindowButton(.documentIconButton)?.isHidden ?? true)
 
         let move = try XCTUnwrap(NSEvent.mouseEvent(with: .mouseMoved,
             location: NSPoint(x: playing.width / 2, y: playing.height / 2), modifierFlags: [],
             timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
             context: nil, eventNumber: 1, clickCount: 0, pressure: 0))
         NSApp.sendEvent(move)
-        for _ in 0..<30 where window.titleVisibility == .hidden { try await Task.sleep(for: .milliseconds(30)) }
-        XCTAssertEqual(window.titleVisibility, .visible, "Pointer activity should reveal the playback chrome")
+        for _ in 0..<30 where window.standardWindowButton(.closeButton)?.isHidden == true { try await Task.sleep(for: .milliseconds(30)) }
+        XCTAssertTrue(window.standardWindowButton(.closeButton)?.isHidden == false, "Pointer activity should reveal the playback chrome")
         XCTAssertEqual(window.frame, playbackFrame)
         XCTAssertTrue(model.session.isPlaying)
         model.session.togglePlayback()
-        _ = try await checkFit("paused", expectedAspect: 16.0 / 9) { abs($0 - fullDeck) <= 2 }
-        XCTAssertFalse(window.styleMask.contains(.fullSizeContentView))
-        XCTAssertEqual(window.titleVisibility, .visible)
+        _ = try await checkFit("paused", expectedAspect: 16.0 / 9)
+        XCTAssertTrue(window.styleMask.contains(.fullSizeContentView))
+        XCTAssertEqual(window.frame, playbackFrame)
+        XCTAssertEqual(window.titleVisibility, .hidden)
+        XCTAssertTrue(window.standardWindowButton(.closeButton)?.isHidden == false)
 
         let fixtureDirectory = URL(fileURLWithPath: primary).deletingLastPathComponent()
         for (key, name) in [("NEXTFRAMEPLAYER_TEST_PORTRAIT", "h264-portrait-360x640-8s.mp4"),
@@ -100,6 +142,16 @@ final class VideoWindowLayoutTests: XCTestCase {
         }
         model.open([URL(fileURLWithPath: primary)])
         _ = try await checkFit("back to landscape", expectedAspect: 16.0 / 9)
+    }
+
+    @MainActor
+    private func videoPointer(in view: NSView?) -> VideoWindowPointer.PointerView? {
+        guard let view else { return nil }
+        if let pointer = view as? VideoWindowPointer.PointerView { return pointer }
+        for subview in view.subviews {
+            if let pointer = videoPointer(in: subview) { return pointer }
+        }
+        return nil
     }
 
     @MainActor

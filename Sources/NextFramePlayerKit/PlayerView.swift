@@ -23,6 +23,8 @@ public struct PlayerView: View {
     private let fullscreen: Bool
     private let immersivePlayback: Bool
     private let holdChromeVisible: Bool
+    private let allowsWindowDrag: Bool
+    private let windowDragExclusion: (NSPoint, NSWindow) -> Bool
     private let onChromeVisibilityChange: ((Bool) -> Void)?
     private let onWindowedControlHeightChange: ((CGFloat) -> Void)?
     @StateObject private var filmstripSampler = FilmstripSampler()
@@ -36,6 +38,7 @@ public struct PlayerView: View {
     @State private var controlHoverRegion = ControlHoverRegion()
     @State private var menuTracking = false
     @State private var hideTask: Task<Void, Never>?
+    @State private var firstPlaybackHide = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOverEnabled
     @Environment(\.locale) private var locale
@@ -47,7 +50,8 @@ public struct PlayerView: View {
                 previousEnabled: Bool = true,
                 nextEnabled: Bool = true, onTogglePlaylist: (() -> Void)? = nil,
                 playlistVisible: Bool = false, keyboardEnabled: Bool = true,
-                fullscreen: Bool = false, immersivePlayback: Bool = false, holdChromeVisible: Bool = false,
+                fullscreen: Bool = false, immersivePlayback: Bool = false, holdChromeVisible: Bool = false, allowsWindowDrag: Bool = false,
+                windowDragExclusion: @escaping (NSPoint, NSWindow) -> Bool = { _, _ in false },
                 onChromeVisibilityChange: ((Bool) -> Void)? = nil,
                 onWindowedControlHeightChange: ((CGFloat) -> Void)? = nil,
                 onActivate: @escaping () -> Void = {}) {
@@ -67,6 +71,8 @@ public struct PlayerView: View {
         self.fullscreen = fullscreen
         self.immersivePlayback = immersivePlayback
         self.holdChromeVisible = holdChromeVisible
+        self.allowsWindowDrag = allowsWindowDrag
+        self.windowDragExclusion = windowDragExclusion
         self.onChromeVisibilityChange = onChromeVisibilityChange
         self.onWindowedControlHeightChange = onWindowedControlHeightChange
         self.onActivate = onActivate
@@ -78,7 +84,7 @@ public struct PlayerView: View {
         TimeAxis(duration: session.duration, window: filmstripVisibility.wrappedValue ? filmstripRange.wrappedValue.duration : nil,
                  center: timelineAnchor)
     }
-    private var overlaysControls: Bool { fullscreen || (immersivePlayback && session.hasPlaybackIntent) }
+    private var overlaysControls: Bool { fullscreen || immersivePlayback }
     private var showControls: Bool {
         !overlaysControls || controlsVisible || !session.isPlaying || session.isSeeking || session.activeScrub != nil || holdChromeVisible || voiceOverEnabled
     }
@@ -94,15 +100,22 @@ public struct PlayerView: View {
             if overlaysControls, session.url != nil, showControls {
                 measuredControlDeck
                     .background(PlayerPalette.chrome.opacity(0.98))
-                    .transition(.opacity)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
             }
         }
+        .clipped()
+        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: showControls)
         .background(PlayerPalette.canvas)
         .environment(\.colorScheme, .dark)
         .environment(\.locale, locale)
         .overlay { PlaybackKeyboard(session: session, enabled: keyboardEnabled, onActivity: revealControls).allowsHitTesting(false).accessibilityHidden(true) }
         .onChange(of: fullscreen) { _ in revealControls() }
-        .onChange(of: session.isPlaying) { _ in revealControls() }
+        .onChange(of: session.isPlaying) { playing in
+            hideTask?.cancel()
+            hideTask = nil
+            firstPlaybackHide = playing
+            revealControls()
+        }
         .onChange(of: session.isSeeking) { _ in revealControls() }
         .onChange(of: session.activeScrub) { active in
             if active == nil { followTimelinePosition(session.position) }
@@ -130,6 +143,7 @@ public struct PlayerView: View {
         }
         .onAppear {
             timelineAnchor = session.position
+            firstPlaybackHide = session.isPlaying
             onChromeVisibilityChange?(showControls)
             revealControls()
         }
@@ -196,7 +210,7 @@ public struct PlayerView: View {
         }
         .contentShape(Rectangle())
         .gesture(TapGesture(count: 2).exclusively(before: TapGesture(count: 1)).onEnded { result in
-            guard session.isReady else { return }
+            guard session.isReady, !allowsWindowDrag else { return }
             onActivate()
             revealControls()
             switch result {
@@ -204,12 +218,21 @@ public struct PlayerView: View {
             case .second: session.togglePlayback()
             }
         })
+        .overlay {
+            if allowsWindowDrag, session.isReady {
+                VideoWindowPointer(allowsDrag: !fullscreen, acceptsPosition: { point, window in
+                    !controlHoverRegion.contains(point, in: window) && !windowDragExclusion(point, window)
+                }, onActivity: revealControls,
+                                   onClick: { onActivate(); session.togglePlayback() }, onDoubleClick: { onActivate(); onFullscreen?() })
+                    .accessibilityHidden(true)
+            }
+        }
         .timelineWheelSeek(isEnabled: session.isReady, session: session, axis: timelineAxis,
                            acceptsNewGesture: { !holdChromeVisible && !controlHoverRegion.containsPointer },
                            onMove: { onActivate(); revealControls(); session.scrubByWheel($0, surface: .videoWheel) },
                            onEnd: { session.finishScrub(.videoWheel); revealControls() })
         .onContinuousHover { phase in
-            if case .active = phase { revealControls() }
+            if !allowsWindowDrag, case .active = phase { revealControls() }
         }
         .id(session.mediaID)
         .accessibilityHint(PlayerText.string("Scroll to browse, Option to fine-tune"))
@@ -218,7 +241,7 @@ public struct PlayerView: View {
     private var measuredControlDeck: some View {
         controlDeck.background {
             ControlDeckMeasurement(hoverRegion: controlHoverRegion,
-                                   onChange: fullscreen ? nil : onWindowedControlHeightChange)
+                                   onChange: fullscreen && !immersivePlayback ? nil : onWindowedControlHeightChange)
                 .allowsHitTesting(false)
         }
     }
@@ -242,7 +265,7 @@ public struct PlayerView: View {
         .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 9)
         .background(PlayerPalette.chrome)
         .overlay(alignment: .top) { Rectangle().fill(PlayerPalette.separator).frame(height: 1 / (NSScreen.main?.backingScaleFactor ?? 2)) }
-        .onHover { _ in revealControls() }
+        .onHover { hovered in if hovered || controlsVisible { revealControls() } }
     }
 
     private var filmstripRangeRow: some View {
@@ -332,11 +355,6 @@ public struct PlayerView: View {
             if full {
                 PlayerControl(icon: volumeIcon, title: session.isMuted ? "Unmute" : "Mute") { session.setMuted(!session.isMuted) }
                 volumeSlider.frame(width: 64)
-                speedMenu
-                PlayerControl(icon: "movie", title: filmstripVisibility.wrappedValue ? "Hide filmstrip" : "Show filmstrip", selected: filmstripVisibility.wrappedValue) {
-                    filmstripVisibility.wrappedValue.toggle()
-                }
-                if !immersivePlayback { moreMenu }
             } else {
                 PlayerControl(icon: volumeIcon, title: "Volume") { showVolume.toggle() }
                     .popover(isPresented: $showVolume) {
@@ -346,8 +364,12 @@ public struct PlayerView: View {
                         }
                         .padding(10)
                     }
-                moreMenu
             }
+            speedMenu
+            PlayerControl(icon: "movie", title: filmstripVisibility.wrappedValue ? "Hide filmstrip" : "Show filmstrip", selected: filmstripVisibility.wrappedValue) {
+                filmstripVisibility.wrappedValue.toggle()
+            }
+            if !immersivePlayback { moreMenu }
             if let onTogglePlaylist {
                 PlayerControl(icon: "list-details", title: playlistVisible ? "Hide playlist" : "Show playlist", selected: playlistVisible, action: onTogglePlaylist)
                     .accessibilityIdentifier("player-playlist")
@@ -367,18 +389,13 @@ public struct PlayerView: View {
 
     private var moreMenu: some View {
         Menu {
-            Picker(PlayerText.string("Playback speed"), selection: Binding(get: { session.rate }, set: { session.setRate($0) })) { speeds }
-            Toggle(PlayerText.string("Show filmstrip"), isOn: filmstripVisibility)
-            if !immersivePlayback {
-                Divider()
-                Button(PlayerText.string("Back 5 seconds")) { session.skip(by: -5) }.disabled(!session.isReady)
-                Button(PlayerText.string("Forward 5 seconds")) { session.skip(by: 5) }.disabled(!session.isReady)
-                Button(PlayerText.string("Previous frame")) { session.step(by: -1) }.disabled(!session.canStep)
-                Button(PlayerText.string("Next frame")) { session.step(by: 1) }.disabled(!session.canStep)
-                if let onPrevious { Button(PlayerText.string("Previous video"), action: onPrevious).disabled(!previousEnabled) }
-                if let onNext { Button(PlayerText.string("Next video"), action: onNext).disabled(!nextEnabled) }
-                Button(PlayerText.string("Copy confirmed time"), action: copyTime).disabled(!canCopyTime)
-            }
+            Button(PlayerText.string("Back 5 seconds")) { session.skip(by: -5) }.disabled(!session.isReady)
+            Button(PlayerText.string("Forward 5 seconds")) { session.skip(by: 5) }.disabled(!session.isReady)
+            Button(PlayerText.string("Previous frame")) { session.step(by: -1) }.disabled(!session.canStep)
+            Button(PlayerText.string("Next frame")) { session.step(by: 1) }.disabled(!session.canStep)
+            if let onPrevious { Button(PlayerText.string("Previous video"), action: onPrevious).disabled(!previousEnabled) }
+            if let onNext { Button(PlayerText.string("Next video"), action: onNext).disabled(!nextEnabled) }
+            Button(PlayerText.string("Copy confirmed time"), action: copyTime).disabled(!canCopyTime)
         } label: { PlayerIcon("dots", size: 19).frame(width: 30, height: 32) }
         .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         .accessibilityLabel(PlayerText.string("More playback controls"))
@@ -415,19 +432,28 @@ public struct PlayerView: View {
 
     private var canCopyTime: Bool { session.isReady && !session.isSeeking && session.activeScrub == nil }
 
-    private var speeds: some View {
-        ForEach([Float(0.5), 0.75, 1, 1.25, 1.5, 2], id: \.self) { speed in
-            Text(speedLabel(speed)).tag(speed)
-        }
-    }
-
     private var speedMenu: some View {
         Menu {
-            Picker(PlayerText.string("Playback speed"), selection: Binding(get: { session.rate }, set: { session.setRate($0) })) { speeds }
-        } label: { Text(speedLabel(session.rate)).font(.system(size: 12, weight: .medium)).fixedSize() }
-        .menuStyle(.borderlessButton).fixedSize()
+            ForEach([Float(0.5), 0.75, 1, 1.25, 1.5, 2], id: \.self) { speed in
+                Button { session.setRate(speed) } label: {
+                    if session.rate == speed {
+                        Label { Text(speedLabel(speed)) } icon: { PlayerIcon("check", size: 14) }
+                    } else {
+                        Text(speedLabel(speed))
+                    }
+                }
+            }
+        } label: {
+            HStack(spacing: 3) {
+                Text(speedLabel(session.rate)).font(.system(size: 12, weight: .medium))
+                PlayerIcon("chevron-down", size: 12)
+            }
+            .fixedSize()
+        }
+        .menuStyle(.borderlessButton).menuIndicator(.hidden).fixedSize()
         .help(PlayerText.string("Playback speed"))
         .accessibilityLabel(PlayerText.string("Playback speed"))
+        .accessibilityValue(speedLabel(session.rate))
     }
 
     private func speedLabel(_ speed: Float) -> String { "\(speed.formatted(.number.precision(.fractionLength(0...2)).locale(locale)))×" }
@@ -457,17 +483,26 @@ public struct PlayerView: View {
 
     private func revealControls() {
         controlsVisible = true
-        hideTask?.cancel()
-        hideTask = nil
         guard overlaysControls, session.isPlaying, session.activeScrub == nil, !session.isSeeking,
-              !showTimeEntry, !showVolume, !menuTracking, !holdChromeVisible, !voiceOverEnabled else { return }
+              !showTimeEntry, !showVolume, !menuTracking, !holdChromeVisible, !voiceOverEnabled else {
+            hideTask?.cancel()
+            hideTask = nil
+            return
+        }
+        // The initial slide-out must finish in under a second, even when the
+        // pointer stays over the play button. Real subsequent activity holds
+        // an open control deck until the user leaves it.
+        if firstPlaybackHide, hideTask != nil { return }
+        hideTask?.cancel()
+        let initial = firstPlaybackHide
         hideTask = Task { @MainActor in
-            try? await Task.sleep(nanoseconds: 3_000_000_000)
-            // Layout changes can leave SwiftUI's hover state stale. Check the
-            // actual pointer against the current deck in its hosting window.
-            guard !Task.isCancelled, overlaysControls, session.isPlaying, !controlHoverRegion.containsPointer,
+            try? await Task.sleep(for: initial ? .milliseconds(650) : .seconds(2.5))
+            guard !Task.isCancelled else { return }
+            hideTask = nil
+            firstPlaybackHide = false
+            guard overlaysControls, session.isPlaying, initial || !controlHoverRegion.containsPointer,
                   session.activeScrub == nil, !session.isSeeking, !showTimeEntry, !showVolume, !menuTracking, !holdChromeVisible, !voiceOverEnabled else { return }
-            withAnimation(reduceMotion ? nil : .easeOut(duration: 0.18)) { controlsVisible = false }
+            controlsVisible = false
         }
     }
 }
@@ -476,10 +511,17 @@ public struct PlayerView: View {
 private final class ControlHoverRegion {
     weak var view: NSView?
 
+    func contains(_ point: NSPoint, in window: NSWindow) -> Bool {
+        guard let view, let parent = view.superview, view.window === window, !view.isHiddenOrHasHiddenAncestor else { return false }
+        // SwiftUI can keep a representable's bounds at the hosting size during
+        // a transition. Its laid-out frame is the actual interactive region.
+        return parent.convert(view.frame, to: nil).contains(point)
+    }
+
     var containsPointer: Bool {
-        guard let view, let window = view.window, window.isKeyWindow, !view.isHiddenOrHasHiddenAncestor else { return false }
+        guard let window = view?.window, window.isKeyWindow else { return false }
         let location = window.convertPoint(fromScreen: NSEvent.mouseLocation)
-        return view.visibleRect.contains(view.convert(location, from: nil))
+        return contains(location, in: window)
     }
 }
 
@@ -517,7 +559,7 @@ private struct ControlDeckMeasurement: NSViewRepresentable {
         }
 
         func reportHeight() {
-            let height = bounds.height
+            let height = frame.height
             guard window != nil, height > 0, abs(height - lastHeight) > 0.5 else { return }
             lastHeight = height
             // Let SwiftUI complete the current layout before resizing the host window.

@@ -73,10 +73,8 @@ public struct PlayerIcon: View {
 
     public var body: some View {
         Group {
-            if let image = Self.icon(name) {
+            if let image = Self.icon(name) ?? Self.icon("info-circle") {
                 Image(nsImage: image).resizable().renderingMode(.template).scaledToFit()
-            } else {
-                Image(systemName: "questionmark.circle").resizable().scaledToFit()
             }
         }
         .frame(width: size, height: size)
@@ -135,10 +133,99 @@ struct NativePlayerSurface: NSViewRepresentable {
         private let backing = AVPlayerLayer()
         var playerLayer: AVPlayerLayer { backing }
 
+        override func hitTest(_ point: NSPoint) -> NSView? { nil }
+
         override func makeBackingLayer() -> CALayer {
             backing.videoGravity = .resizeAspect
             backing.backgroundColor = NSColor.black.cgColor
             return backing
+        }
+    }
+}
+
+/// Only the video surface participates in window dragging. The control deck,
+/// marker/playlist panels and the system resize edges keep their own gestures.
+struct VideoWindowPointer: NSViewRepresentable {
+    let allowsDrag: Bool
+    let acceptsPosition: (NSPoint, NSWindow) -> Bool
+    let onActivity: () -> Void
+    let onClick: () -> Void
+    let onDoubleClick: () -> Void
+
+    func makeNSView(context: Context) -> PointerView { PointerView() }
+
+    func updateNSView(_ view: PointerView, context: Context) {
+        view.allowsDrag = allowsDrag
+        view.acceptsPosition = acceptsPosition
+        view.onActivity = onActivity
+        view.onClick = onClick
+        view.onDoubleClick = onDoubleClick
+    }
+
+    static func dismantleNSView(_ view: PointerView, coordinator: ()) { view.cancelClick() }
+
+    final class PointerView: NSView {
+        var allowsDrag = true
+        var acceptsPosition: (NSPoint, NSWindow) -> Bool = { _, _ in true }
+        var onActivity: () -> Void = {}
+        var onClick: () -> Void = {}
+        var onDoubleClick: () -> Void = {}
+        private var startPoint: NSPoint?
+        private var startOrigin = NSPoint.zero
+        private var dragged = false
+        private var pendingClick: Task<Void, Never>?
+
+        override var mouseDownCanMoveWindow: Bool { false }
+        override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+        override func hitTest(_ point: NSPoint) -> NSView? {
+            guard let target = super.hitTest(point), let window else { return nil }
+            let location = convert(convert(point, from: superview), to: nil)
+            return acceptsPosition(location, window) ? target : nil
+        }
+
+        override func mouseDown(with event: NSEvent) {
+            guard let window else { return }
+            onActivity()
+            if event.clickCount > 1 { cancelClick() }
+            startPoint = window.convertPoint(toScreen: event.locationInWindow)
+            startOrigin = window.frame.origin
+            dragged = false
+        }
+
+        override func mouseDragged(with event: NSEvent) {
+            guard let window, let startPoint else { return }
+            let point = window.convertPoint(toScreen: event.locationInWindow)
+            let delta = NSPoint(x: point.x - startPoint.x, y: point.y - startPoint.y)
+            guard dragged || hypot(delta.x, delta.y) >= 4 else { return }
+            dragged = true
+            cancelClick()
+            onActivity()
+            guard allowsDrag, window.isMovable, !window.styleMask.contains(.fullScreen) else { return }
+            window.setFrameOrigin(NSPoint(x: startOrigin.x + delta.x, y: startOrigin.y + delta.y))
+        }
+
+        override func mouseUp(with event: NSEvent) {
+            guard startPoint != nil else { return }
+            startPoint = nil
+            guard !dragged else { return }
+            onActivity()
+            cancelClick()
+            if event.clickCount > 1 {
+                onDoubleClick()
+            } else {
+                pendingClick = Task { @MainActor [weak self] in
+                    try? await Task.sleep(for: .seconds(NSEvent.doubleClickInterval))
+                    guard !Task.isCancelled else { return }
+                    self?.pendingClick = nil
+                    self?.onClick()
+                }
+            }
+        }
+
+        func cancelClick() {
+            pendingClick?.cancel()
+            pendingClick = nil
         }
     }
 }
