@@ -75,6 +75,7 @@ bash Scripts/make-fixtures.sh --list         # 看名称与用途
 | 用例 | 需要夹具 | 说明 |
 | --- | --- | --- |
 | `testTimelineBoundsAndTimeParser` | 否 | 时间轴映射与时间码解析 |
+| `TimeEntryFocusTests` | 否 | 中文时间格式、即时点击和回车、组合输入保护、弹窗重开与全选、辅助功能事件早到和取消 |
 | `testHorizontalWheelMatchesTimelineDirectionAndPreservesVertical` | 否 | 滚轮方向与 Option 细调系数 |
 | `testFilmstripSamplingAndTimeEntry` | 否 | 胶片条取样时刻与时间输入解析 |
 | `testNativePlaybackSeekAndSwitch` | **是**（`primary`） | 真实解码、定位、步进、切换与实际显示尺寸，需设置 `NEXTFRAMEPLAYER_TEST_VIDEO` |
@@ -373,6 +374,12 @@ NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" 
 | A–B 区间循环探针 | 仅在 Apple Silicon + 8 个合成素材、无并行负载的 Debug 环境运行；覆盖 0.5×/1×/2×、长 GOP、VFR 与 4 类区间窗。未覆盖慢盘、Intel 实机、系统画中画及外部传输竞争；落点读数为播放器自报位置，`flash` 场景另有黄色帧解码核对 |
 | Build 14 桌面交互（菜单点击、设置面板、信息面板、置顶/全屏/PiP 切换、Retina/非 Retina 尺寸、最近打开失效路径弹窗、播放列表拖放） | 由单元测试与独立验收覆盖；实际指针操作、实体屏幕与重启后偏好由实机验收补录 |
 | 修订候选的语言控件断言 | 主窗口控件的辅助功能名称只在连接辅助功能客户端时由 AppKit 发布，`swift test` 进程内通常取不到 AX 树；此时该用例降级为菜单栏与本地化解析校验，控件名称仍建议用 AX 探针或实机核对 |
+
+### 中文输入法与即时跳转
+
+在可显示窗口的 macOS 会话中执行 `swift test --disable-sandbox --filter TimeEntryFocusTests`。其中即时提交用例固定 SwiftUI 绑定为 9 秒，确保操作读取编辑器最新内容。弹窗用例让辅助功能按压先于文本到达，再检查取消不会重复跳转。
+
+桌面复验使用 12 秒合成片，暂停后切换到系统拼音。分别以 ⌘J 和点击当前时间打开弹窗，确认焦点及全选。连续键入 `6.5`、`2.5`、`00:07.125`，每次末键后立即点击「跳转」，另测回车和粘贴 `５。２５`。每次都要核对播放器实际位置，不能只看输入框。另测 `2.`、`00:60`、超长、候选未确认、Esc、换片和重开，不能提交旧值。结束后恢复输入源。自动化按压和物理鼠标分开记录。
 
 ## 八、维护夹具
 

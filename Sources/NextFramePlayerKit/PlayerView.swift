@@ -39,7 +39,12 @@ public struct PlayerView: View {
     @State private var localFilmstripRange: FilmstripRange = .whole
     @State private var localTimeDisplay: TimeDisplayMode = .elapsed
     @State private var timelineAnchor = 0.0
-    @State private var showTimeEntry = false
+    private struct TimePrompt: Identifiable {
+        let id = UUID()
+        let mediaID: UUID
+    }
+    @State private var timePrompt: TimePrompt?
+    private var showTimeEntry: Bool { timePrompt != nil }
     @State private var showVolume = false
     @State private var entry = ""
     @State private var controlsVisible = true
@@ -131,7 +136,7 @@ public struct PlayerView: View {
         .environment(\.locale, interfaceLocale)
         .environment(\.playerLanguage, resolvedLanguage)
         .overlay {
-            PlaybackKeyboard(session: session, enabled: keyboardEnabled, onActivity: revealControls, onPointerExit: {
+            PlaybackKeyboard(session: session, enabled: keyboardEnabled && !showTimeEntry, onActivity: revealControls, onPointerExit: {
                 onWindowPointerExit()
                 if controlsVisible { revealControls() }
             })
@@ -167,7 +172,7 @@ public struct PlayerView: View {
             filmstripSampler.reset(for: media)
             timelineAnchor = session.position
             revealControls()
-            showTimeEntry = false
+            timePrompt = nil
         }
         .onAppear {
             timelineAnchor = session.position
@@ -452,15 +457,13 @@ public struct PlayerView: View {
             .accessibilityIdentifier("player-time")
             .help(text("Go to time"))
             .disabled(!session.isReady)
-            .popover(isPresented: $showTimeEntry) {
+            .popover(item: $timePrompt) { prompt in
                 VStack(alignment: .leading, spacing: 6) {
-                    HStack {
-                        TimeEntryField(value: $entry, label: text("Go to time"),
-                                       onSubmit: { goToEntry($0) }, onCancel: { showTimeEntry = false })
-                            .frame(width: 132, height: 22)
-                        Button(text("Go")) { goToEntry(entry) }
-                            .disabled(Self.validatedTime(entry, duration: session.duration) == nil)
-                    }
+                    TimeEntryField(value: $entry, label: text("Go to time"),
+                                   goTitle: text("Go"), duration: session.duration,
+                                   onSubmit: { goToEntry($0, prompt: prompt) },
+                                   onCancel: { if timePrompt?.id == prompt.id { timePrompt = nil } })
+                        .id(prompt.id)
                     if let hint = timeEntryHint {
                         Text(text(hint))
                             .font(.caption).foregroundStyle(.red)
@@ -503,22 +506,28 @@ public struct PlayerView: View {
     }
 
     private func presentTimeEntry() {
-        guard session.isReady else { return }
+        guard session.isReady, timePrompt == nil else { return }
         // Start from the confirmed time rather than a drag preview position.
         entry = PlayerTime.code(session.confirmedTime)
-        showTimeEntry = true
+        timePrompt = TimePrompt(mediaID: session.mediaID)
         revealControls()
     }
 
     private var timeEntryHint: String? {
         let trimmed = entry.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
+        // Keep the button stationary while typing a separator and the next digit.
+        // The incomplete value still cannot be submitted.
+        if let last = trimmed.unicodeScalars.last, let separator = TimeEntrySyntax.token(last),
+           separator == "." || separator == ":", Self.parseTime(String(trimmed.dropLast()) + String(separator) + "0") != nil {
+            return nil
+        }
         guard let parsed = Self.parseTime(trimmed) else { return "Enter a time such as 00:01:23.500." }
         if session.duration > 0, parsed > session.duration + 0.0005 { return "Time is beyond the end of the video." }
         return nil
     }
 
-    /// Same parser as before, bounded to the loaded media duration.
+    /// Bound the parsed time to the loaded media duration.
     static func validatedTime(_ input: String, duration: Double) -> Double? {
         guard let time = parseTime(input), duration.isFinite, duration > 0 else { return nil }
         return time <= duration + 0.0005 ? min(time, duration) : nil
@@ -592,15 +601,19 @@ public struct PlayerView: View {
 
     private func speedLabel(_ speed: Float) -> String { "\(speed.formatted(.number.precision(.fractionLength(0...2)).locale(interfaceLocale)))×" }
 
-    private func goToEntry(_ input: String) {
-        guard let time = Self.validatedTime(input, duration: session.duration) else { return }
-        showTimeEntry = false
+    private func goToEntry(_ input: String, prompt: TimePrompt) {
+        guard prompt.id == timePrompt?.id, prompt.mediaID == session.mediaID, session.isReady,
+              let time = Self.validatedTime(input, duration: session.duration) else { return }
+        timePrompt = nil
         session.seek(to: time)
     }
 
     static func parseTime(_ input: String) -> Double? {
-        let pieces = input.trimmingCharacters(in: .whitespacesAndNewlines).split(separator: ":", omittingEmptySubsequences: false)
-        guard (1...3).contains(pieces.count) else { return nil }
+        guard let normalized = TimeEntrySyntax.normalized(input) else { return nil }
+        let pieces = normalized.split(separator: ":", omittingEmptySubsequences: false)
+        guard (1...3).contains(pieces.count), let seconds = pieces.last,
+              !seconds.hasPrefix("."), !seconds.hasSuffix("."),
+              pieces.dropLast().allSatisfy({ !$0.contains(".") }) else { return nil }
         let values = pieces.compactMap { Double($0) }
         guard values.count == pieces.count, values.allSatisfy({ $0.isFinite && $0 >= 0 }) else { return nil }
         if values.count > 1, (values.last ?? 0) >= 60 { return nil }
