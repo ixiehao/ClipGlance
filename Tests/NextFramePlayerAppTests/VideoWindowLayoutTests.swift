@@ -263,6 +263,74 @@ final class VideoWindowLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(content.height, available.height)
     }
 
+    @MainActor
+    func testFullscreenExitButtonExcludesOnlyItsVisibleHitRegion() async throws {
+        guard let primary = ProcessInfo.processInfo.environment["NEXTFRAMEPLAYER_TEST_VIDEO"] else {
+            throw XCTSkip("Set NEXTFRAMEPLAYER_TEST_VIDEO to the landscape fixture.")
+        }
+        _ = NSApplication.shared
+        guard NSScreen.main != nil else { throw XCTSkip("A macOS display is required.") }
+        let domain = "NextFramePlayer.FullscreenExitTests.\(UUID())"
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let model = PlayerModel(defaults: defaults)
+        let delegate = PlayerAppDelegate(model: model)
+        let window = delegate.makeWindow()
+        defer { window.orderOut(nil); model.close(); window.delegate = nil }
+        window.orderBack(nil)
+        model.open([URL(fileURLWithPath: primary)])
+        for _ in 0..<150 where !model.session.isReady { try await Task.sleep(for: .milliseconds(30)) }
+        XCTAssertTrue(model.session.isReady)
+        let content = try XCTUnwrap(window.contentView)
+        func pointerAccepts(_ point: NSPoint) throws -> Bool {
+            content.layoutSubtreeIfNeeded()
+            let pointer = try XCTUnwrap(videoPointer(in: content))
+            return pointer.acceptsPosition(point, window)
+        }
+        func exitFrame() -> NSRect {
+            content.layoutSubtreeIfNeeded()
+            let bounds = content.convert(content.bounds, to: nil)
+            let rect = RootView.fullscreenExitButtonFrame(in: bounds)
+            XCTAssertEqual(rect.height, 28)
+            XCTAssertTrue(bounds.contains(rect))
+            return rect
+        }
+        func buttonCenter() -> NSPoint {
+            let rect = exitFrame()
+            return NSPoint(x: rect.midX, y: rect.midY)
+        }
+        XCTAssertTrue(try pointerAccepts(buttonCenter()))
+        // Exercise the full-screen presentation without changing the user's Spaces.
+        // AppKit may itself handle the ordinary native title area. The pointer's
+        // exclusion callback isolates our own overlay hit-testing decision.
+        model.fullscreen = true
+        try await Task.sleep(for: .milliseconds(150))
+        let bounds = content.convert(content.bounds, to: nil)
+        let buttonPoint = buttonCenter()
+        let titleCenter = NSPoint(x: bounds.midX, y: buttonPoint.y)
+        XCTAssertFalse(try pointerAccepts(buttonPoint), "Fullscreen exit must receive its own click")
+        XCTAssertTrue(try pointerAccepts(titleCenter), "Passive title text should not exclude video input")
+        let pointer = try XCTUnwrap(videoPointer(in: content))
+        XCTAssertFalse(content.hitTest(content.superview?.convert(buttonPoint, from: nil) ?? buttonPoint) === pointer)
+
+        model.session.togglePlayback()
+        XCTAssertTrue(model.session.isPlaying)
+        var restoredVideoHit = false
+        for _ in 0..<50 {
+            if try pointerAccepts(buttonCenter()) { restoredVideoHit = true; break }
+            try await Task.sleep(for: .milliseconds(30))
+        }
+        XCTAssertTrue(restoredVideoHit, "Hidden exit control must return its area to the video")
+        model.session.togglePlayback()
+        XCTAssertFalse(model.session.isPlaying)
+        try await Task.sleep(for: .milliseconds(100))
+        XCTAssertFalse(try pointerAccepts(buttonCenter()), "Pausing must reveal the fullscreen exit control again")
+
+        model.fullscreen = false
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertTrue(try pointerAccepts(buttonCenter()), "Ordinary windows must not retain a hidden fullscreen exit target")
+    }
+
     func testWindowLevelPolicyYieldsToFullscreenAndPictureInPicture() {
         XCTAssertEqual(WindowLevelPolicy.level(alwaysOnTop: true, fullscreen: false, pictureInPicture: false, transitioning: false), .floating)
         XCTAssertEqual(WindowLevelPolicy.level(alwaysOnTop: false, fullscreen: false, pictureInPicture: false, transitioning: false), .normal)

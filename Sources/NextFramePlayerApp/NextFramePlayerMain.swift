@@ -615,7 +615,10 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     @objc private func openDatabase() { model.chooseCatalog() }
     @objc private func refreshDatabase() { model.refreshMarkers() }
     @objc private func disconnectDatabase() { model.disconnectCatalog() }
-    @objc private func fullscreen() { window?.toggleFullScreen(nil) }
+    @objc private func fullscreen() {
+        guard !transitioningFullscreen else { return }
+        window?.toggleFullScreen(nil)
+    }
     @objc private func fitVideoWindow() { fitWindowToVideo() }
     @objc private func toggleRememberPosition() { model.remembersPlaybackPosition.toggle() }
     @objc private func restartFromBeginning() { model.restartFromBeginning() }

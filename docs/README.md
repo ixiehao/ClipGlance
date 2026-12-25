@@ -51,7 +51,7 @@ struct HostPreview: View {
 }
 ```
 
-独立播放应用默认手势结束后恢复原播放状态，宿主根据任务选择是否恢复。`PlaybackSession(openTimeout:)` 支持指定本地文件打开超时（默认 30 秒，传入 nil 可取消截止时间）。逐帧操作仅在确认实际位置变化时提交 `lastCommit`，超时给出明确反馈。`PlayerView` 的可选文件打开、上一下一个视频和全屏动作按宿主窗口提供；可向 `filmstripVisibility`、`filmstripRange` 传入宿主的 Binding，以共享菜单及预览范围状态。宿主传入自定义 `PlaybackMarker` 标签，可监听 `lastCommit` 获取精确定位完成事件。源/代理/合成时间轴的映射和高精度取帧仍需要由对应宿主适配。
+独立应用全屏时在半透明标题栏右端提供文字加 Tabler `minimize` 图标的退出按钮，共用已有全屏切换动作和沉浸显隐状态，按钮自身悬停期间延迟隐藏，原生视频输入排除可见按钮区域。独立播放应用默认手势结束后恢复原播放状态，宿主根据任务选择是否恢复。`PlaybackSession(openTimeout:)` 支持指定本地文件打开超时（默认 30 秒，传入 nil 可取消截止时间）。逐帧操作仅在确认实际位置变化时提交 `lastCommit`，超时给出明确反馈。`PlayerView` 的可选文件打开、上一下一个视频和全屏动作按宿主窗口提供；可向 `filmstripVisibility`、`filmstripRange` 传入宿主的 Binding，以共享菜单及预览范围状态。宿主传入自定义 `PlaybackMarker` 标签，可监听 `lastCommit` 获取精确定位完成事件。源/代理/合成时间轴的映射和高精度取帧仍需要由对应宿主适配。
 
 ## 验证
 

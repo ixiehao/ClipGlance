@@ -6,6 +6,17 @@ import NextFramePlayerKit
 @MainActor
 struct RootView: View {
     static let sidebarWidth: CGFloat = 251
+    static let titleBarHeight: CGFloat = 32
+    static let fullscreenExitWidth: CGFloat = 152
+    static let fullscreenExitHeight: CGFloat = 28
+    static let fullscreenExitTrailing: CGFloat = 8
+
+    /// The visible exit control must receive its click instead of the native video pointer.
+    static func fullscreenExitButtonFrame(in contentBounds: NSRect) -> NSRect {
+        NSRect(x: contentBounds.maxX - fullscreenExitTrailing - fullscreenExitWidth,
+               y: contentBounds.maxY - (titleBarHeight + fullscreenExitHeight) / 2,
+               width: fullscreenExitWidth, height: fullscreenExitHeight)
+    }
     @ObservedObject var model: PlayerModel
     @ObservedObject var session: PlaybackSession
     let pictureInPicture: PlaybackPictureInPicture
@@ -15,6 +26,7 @@ struct RootView: View {
     @State private var dropTargetURL: URL?
     @State private var chromeVisible = true
     @State private var sidebarHovered = false
+    @State private var fullscreenExitHovered = false
     @State private var deckHeight: CGFloat = 165
 
     var body: some View {
@@ -24,14 +36,18 @@ struct RootView: View {
                    onFullscreen: onFullscreen, filmstripVisibility: $model.showFilmstrip, filmstripRange: $model.filmstripRange,
                    previousEnabled: model.canNavigate(-1), nextEnabled: model.canNavigate(1),
                    onTogglePlaylist: model.toggleSidebar, playlistVisible: model.showSidebar,
-                   fullscreen: model.fullscreen, immersivePlayback: true, holdChromeVisible: sidebarHovered, allowsWindowDrag: true,
+                   fullscreen: model.fullscreen, immersivePlayback: true, holdChromeVisible: sidebarHovered || fullscreenExitHovered, allowsWindowDrag: true,
                    windowDragExclusion: { point, window in
-                       guard chromeVisible, model.showSidebar, let size = window.contentView?.bounds.size else { return false }
-                       let width = min(Self.sidebarWidth, size.width * 0.75)
-                       return point.x >= size.width - width && point.y >= deckHeight && point.y <= size.height - 32
+                       guard chromeVisible, let content = window.contentView else { return false }
+                       let bounds = content.convert(content.bounds, to: nil)
+                       if model.fullscreen, Self.fullscreenExitButtonFrame(in: bounds).contains(point) { return true }
+                       guard model.showSidebar else { return false }
+                       let width = min(Self.sidebarWidth, bounds.width * 0.75)
+                       return point.x >= bounds.maxX - width && point.y >= bounds.minY + deckHeight
+                           && point.y <= bounds.maxY - Self.titleBarHeight
                    },
                    onChromeVisibilityChange: { chromeVisible = $0 },
-                   onWindowPointerExit: { sidebarHovered = false },
+                   onWindowPointerExit: { sidebarHovered = false; fullscreenExitHovered = false },
                    onWindowedControlHeightChange: { deckHeight = $0 }, pictureInPicture: pictureInPicture,
                    timeDisplay: $model.timeDisplay, timeEntryRequest: model.timeEntryRequest,
                    language: model.language)
@@ -53,10 +69,17 @@ struct RootView: View {
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(PlayerPalette.primary)
                         .lineLimit(1).truncationMode(.middle)
-                        .padding(.horizontal, 80)
+                        .padding(.horizontal, model.fullscreen ? Self.fullscreenExitWidth + 16 : 80)
                 }
-                .frame(height: 32)
+                .frame(height: Self.titleBarHeight)
                 .allowsHitTesting(false)
+            }
+        }
+        .overlay(alignment: .topTrailing) {
+            if chromeVisible, model.fullscreen {
+                fullscreenExitButton
+                    .padding(.top, (Self.titleBarHeight - Self.fullscreenExitHeight) / 2)
+                    .padding(.trailing, Self.fullscreenExitTrailing)
             }
         }
         .overlay {
@@ -64,19 +87,23 @@ struct RootView: View {
                 GeometryReader { geometry in
                     sidebar
                         .frame(width: min(Self.sidebarWidth, geometry.size.width * 0.75),
-                               height: max(1, geometry.size.height - 32 - deckHeight))
+                               height: max(1, geometry.size.height - Self.titleBarHeight - deckHeight))
                         .onHover { sidebarHovered = $0 }
                         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topTrailing)
-                        .padding(.top, 32)
+                        .padding(.top, Self.titleBarHeight)
                 }
             }
         }
         .ignoresSafeArea(.container, edges: .top)
         .onChange(of: chromeVisible) { visible in
-            if !visible { sidebarHovered = false }
+            if !visible {
+                sidebarHovered = false
+                fullscreenExitHovered = false
+            }
             onChromeVisibilityChange(visible)
         }
         .onChange(of: model.showSidebar) { visible in if !visible { sidebarHovered = false } }
+        .onChange(of: model.fullscreen) { fullscreen in if !fullscreen { fullscreenExitHovered = false } }
         .onAppear { onChromeVisibilityChange(chromeVisible) }
         .background(PlayerPalette.canvas)
         .environment(\.colorScheme, .dark)
@@ -90,6 +117,26 @@ struct RootView: View {
             model.open(urls)
             return true
         } isTargeted: { dropTargeted = $0 }
+    }
+
+    private var fullscreenExitButton: some View {
+        let title = PlayerText.string("Exit Full Screen")
+        return Button(action: onFullscreen) {
+            HStack(spacing: 6) {
+                PlayerIcon("minimize", size: 16)
+                Text(title).font(.system(size: 12, weight: .medium)).lineLimit(1)
+            }
+            .foregroundStyle(PlayerPalette.primary)
+            .frame(width: Self.fullscreenExitWidth, height: Self.fullscreenExitHeight)
+            .background(Color.white.opacity(fullscreenExitHovered ? 0.20 : 0.10),
+                        in: RoundedRectangle(cornerRadius: 6))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .onHover { fullscreenExitHovered = $0 }
+        .help(title)
+        .accessibilityLabel(title)
+        .accessibilityIdentifier("player-exit-fullscreen-header")
     }
 
     private var sidebar: some View {

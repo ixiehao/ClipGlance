@@ -311,6 +311,10 @@ shasum -a 256 dist/arm64/NextFramePlayer.app/Contents/MacOS/NextFramePlayer
 
 **注意**：SwiftPM 用包目录名派生资源包标识符，所以解包目录必须叫 `NextFramePlayer`。在 `NextFramePlayer-main`、`nfp-head` 之类改名的目录里构建，行为一致但二进制哈希会不同。引用 SHA-256 时应同时记录**提交号与构建目录名**，否则会被误判成源码变更。
 
+### Build 14-r4 全屏退出入口
+
+新增 `testFullscreenExitButtonExcludesOnlyItsVisibleHitRegion`，使用实际原生窗口及视频夹具验证全屏呈现时标题栏退出按钮的原生输入排除区域、被动标题、播放自动隐藏、暂停唤醒和普通窗口移除。系统原生全屏进入和点击退出、真实 AX 名称与点击目标、缩放及播放连续性由独立实包验收补充。r4 延续 r3 的外部传输修复、原有胶片预览及沉浸隐藏时序，新增一项窗口回归，完整用例集合为 94 项（Bridge 4、Kit 46、App 44）。版本号仍为 0.1.0 / Build 14，独立 `-r4` 候选与归档区分。
+
 ## 六、口径约定
 
 - 引用测试结果时写清三件事：**是否带夹具**、**主机与架构**、**测试日期**。
