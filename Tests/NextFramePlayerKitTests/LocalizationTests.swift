@@ -36,7 +36,9 @@ final class LocalizationTests: XCTestCase {
                     "Reveal in Finder", "Nominal Frame Rate", "The file has been moved or deleted.",
                     "Point B must be later than point A by at least one frame.", "Copy Version",
                     "Version %@", "Version %@ (%@)", "Version unavailable", "Developed by",
-                    "Licenses & Acknowledgements", "License text unavailable"] {
+                    "Licenses & Acknowledgements", "License text unavailable", "Privacy", "Save History", "Clear History",
+                    "Turning history off clears recently opened videos and saved playback positions immediately.",
+                    "History is disabled"] {
             XCTAssertNotNil(chinese[key], "Missing Chinese localization for \(key)")
             XCTAssertEqual(english[key], key)
             XCTAssertNotEqual(chinese[key], key, "\(key) is not translated")

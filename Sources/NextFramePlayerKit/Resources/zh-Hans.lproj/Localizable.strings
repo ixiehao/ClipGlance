@@ -226,3 +226,8 @@
 "Developed by" = "开发者";
 "Licenses & Acknowledgements" = "许可与致谢";
 "License text unavailable" = "许可文本不可用";
+"Privacy" = "隐私";
+"Save History" = "保存历史记录";
+"Turning history off clears recently opened videos and saved playback positions immediately." = "关闭后立即清除最近打开及已保存的播放位置。";
+"Clear History" = "清除历史记录";
+"History is disabled" = "历史记录已关闭";

@@ -10,6 +10,7 @@ final class PlayerModel: ObservableObject {
     static let playbackModeKey = "playback.mode"
     static let timeDisplayKey = "view.timeDisplay"
     static let alwaysOnTopKey = "window.alwaysOnTop"
+    static let savesHistoryKey = "privacy.saveHistory"
 
     let session = PlaybackSession()
     private let defaults: UserDefaults
@@ -25,6 +26,13 @@ final class PlayerModel: ObservableObject {
         didSet { defaults.set(windowAlwaysOnTop, forKey: Self.alwaysOnTopKey) }
     }
     @Published private(set) var recentVideos: [URL] = []
+    @Published var savesHistory: Bool {
+        didSet {
+            defaults.set(savesHistory, forKey: Self.savesHistoryKey)
+            if !savesHistory { clearHistory() }
+        }
+    }
+    var canRememberPlaybackPosition: Bool { savesHistory && remembersPlaybackPosition }
     @Published private(set) var timeEntryRequest = 0
     @Published var remembersPlaybackPosition: Bool {
         didSet {
@@ -67,6 +75,7 @@ final class PlayerModel: ObservableObject {
     private var catalogRequest = UUID()
     private var playerState: AnyCancellable?
     private var openedIdentity: VideoFileIdentity?
+    private var recordsCurrentMedia = false
     private var historyIdentity: PlaybackPositionIdentity?
     private var historyResumeRecord: PlaybackPositionRecord?
     private var historyTimer: Task<Void, Never>?
@@ -78,16 +87,21 @@ final class PlayerModel: ObservableObject {
         self.playbackPositions = PlaybackPositionStore(defaults: defaults)
         let recentStore = RecentVideosStore(defaults: defaults)
         self.recentStore = recentStore
-        self.recentVideos = recentStore.urls
         playbackMode = PlaybackMode(rawValue: defaults.string(forKey: Self.playbackModeKey) ?? "") ?? .stopAtEnd
         timeDisplay = TimeDisplayMode(rawValue: defaults.string(forKey: Self.timeDisplayKey) ?? "") ?? .elapsed
         windowAlwaysOnTop = defaults.object(forKey: Self.alwaysOnTopKey) as? Bool ?? false
+        savesHistory = defaults.object(forKey: Self.savesHistoryKey) as? Bool ?? true
         remembersPlaybackPosition = defaults.object(forKey: PlaybackPositionStore.preferenceKey) as? Bool ?? true
         showSidebar = defaults.bool(forKey: "view.sidebar")
         showFilmstrip = defaults.object(forKey: "view.filmstrip") as? Bool ?? true
         showTimelineMarkers = defaults.object(forKey: "view.timelineMarkers") as? Bool ?? true
         showPlaylistSection = defaults.object(forKey: "view.playlistSection") as? Bool ?? true
         showMarkerSection = defaults.object(forKey: "view.markerSection") as? Bool ?? true
+        if savesHistory {
+            recentVideos = recentStore.urls
+        } else {
+            clearHistory()
+        }
         playerState = session.$state.sink { [weak self] state in
             Task { @MainActor [weak self] in
                 guard let self, self.session.state == state else { return }
@@ -226,14 +240,15 @@ final class PlayerModel: ObservableObject {
         clearMarkers()
         fileStatus = nil
         openedIdentity = VideoFileIdentity.read(url)
-        historyIdentity = PlaybackPositionIdentity(url)
-        historyResumeRecord = resume && remembersPlaybackPosition
+        recordsCurrentMedia = savesHistory
+        historyIdentity = recordsCurrentMedia ? PlaybackPositionIdentity(url) : nil
+        historyResumeRecord = resume && canRememberPlaybackPosition
             ? historyIdentity.flatMap { playbackPositions.record(for: $0) } : nil
         forgottenPosition = nil
         if catalogURL != nil { catalogStatus = "Waiting for video…" }
         session.open(url, at: historyResumeRecord?.position ?? 0,
                      expectedResumeDuration: historyResumeRecord?.duration, autoplay: autoplay)
-        startHistoryTimer()
+        if recordsCurrentMedia { startHistoryTimer() }
     }
 
     // MARK: - End-of-item behavior
@@ -284,7 +299,7 @@ final class PlayerModel: ObservableObject {
     // MARK: - Recently opened
 
     private func recordRecentOpen() {
-        guard let url = session.url, url.isFileURL else { return }
+        guard savesHistory, recordsCurrentMedia, let url = session.url, url.isFileURL else { return }
         recentStore.add(url)
         if recentVideos != recentStore.urls { recentVideos = recentStore.urls }
     }
@@ -298,6 +313,7 @@ final class PlayerModel: ObservableObject {
     /// file is missing or unreadable.
     @discardableResult
     func openRecent(_ url: URL) -> String? {
+        guard savesHistory else { return "History is disabled" }
         let file = url.standardizedFileURL
         if let reason = RecentVideosStore.unavailableReason(for: file) {
             fileStatus = reason
@@ -315,6 +331,24 @@ final class PlayerModel: ObservableObject {
     func clearRecent() {
         recentStore.removeAll()
         if !recentVideos.isEmpty { recentVideos = [] }
+    }
+
+    /// Clears both app-owned history stores and retires the current open operation.
+    /// Re-enabling history records only subsequent opens, including automatic
+    /// playlist advances. Queued ready/seek callbacks cannot resurrect old entries.
+    func clearHistory() {
+        // A still-loading item may hold a resume time captured by session.open.
+        // Retire that load before it can apply the removed checkpoint.
+        let pendingResumeURL = session.state == .loading && historyResumeRecord != nil ? session.url : nil
+        recordsCurrentMedia = false
+        historyTimer?.cancel()
+        historyTimer = nil
+        historyIdentity = nil
+        historyResumeRecord = nil
+        forgottenPosition = nil
+        clearRecent()
+        playbackPositions.removeAll()
+        if let pendingResumeURL { session.open(pendingResumeURL) }
     }
 
     // MARK: - Playlist management (queue only, files stay read-only)
@@ -371,12 +405,12 @@ final class PlayerModel: ObservableObject {
     func requestTimeJump() { timeEntryRequest += 1 }
 
     /// Resets only the preferences editable in Settings. Recent videos, playback
-    /// positions and window geometry keep their own explicit management.
+    /// positions, the history privacy choice and window geometry keep their own explicit management.
     func restoreDefaultPreferences() {
         playbackMode = .stopAtEnd
         timeDisplay = .elapsed
         windowAlwaysOnTop = false
-        remembersPlaybackPosition = true
+        if savesHistory { remembersPlaybackPosition = true }
     }
 
     private func startHistoryTimer() {
@@ -391,7 +425,7 @@ final class PlayerModel: ObservableObject {
     }
 
     private func savePlaybackPosition() {
-        guard remembersPlaybackPosition, session.isReady, !session.isSeeking, session.activeScrub == nil,
+        guard canRememberPlaybackPosition, recordsCurrentMedia, session.isReady, !session.isSeeking, session.activeScrub == nil,
               let file = session.url, let identity = historyIdentity, identity == PlaybackPositionIdentity(file) else { return }
         let position = session.confirmedTime
         if let resume = historyResumeRecord {
@@ -550,6 +584,7 @@ final class PlayerModel: ObservableObject {
 
     func close() {
         savePlaybackPosition()
+        recordsCurrentMedia = false
         historyTimer?.cancel()
         historyTimer = nil
         historyIdentity = nil

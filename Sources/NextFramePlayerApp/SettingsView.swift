@@ -41,16 +41,35 @@ struct SettingsView: View {
                     .pickerStyle(.menu)
                     .frame(width: 190)
                 }
-                Toggle(PlayerText.string("Remember Playback Position"), isOn: $model.remembersPlaybackPosition)
+            }
+            section(PlayerText.string("Privacy")) {
+                Toggle(PlayerText.string("Save History"), isOn: $model.savesHistory)
                     .font(.system(size: 12))
                     .foregroundStyle(PlayerPalette.primary)
+                    .accessibilityIdentifier("settings-save-history")
+                Text(PlayerText.string("Turning history off clears recently opened videos and saved playback positions immediately."))
+                    .font(.system(size: 11))
+                    .foregroundStyle(PlayerPalette.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                Toggle(PlayerText.string("Remember Playback Position"), isOn: Binding(
+                    get: { model.canRememberPlaybackPosition },
+                    set: { model.remembersPlaybackPosition = $0 }
+                ))
+                .font(.system(size: 12))
+                .foregroundStyle(PlayerPalette.primary)
+                .disabled(!model.savesHistory)
                 HStack {
                     Spacer(minLength: 0)
                     Button(PlayerText.string("Forget Saved Playback Positions")) {
                         model.forgetPlaybackPositions()
                     }
-                    .font(.system(size: 12))
+                    .disabled(!model.savesHistory)
+                    Button(PlayerText.string("Clear History")) {
+                        model.clearHistory()
+                    }
+                    .disabled(!model.savesHistory)
                 }
+                .font(.system(size: 12))
             }
             section(PlayerText.string("Window")) {
                 Toggle(PlayerText.string("Always on Top"), isOn: $model.windowAlwaysOnTop)

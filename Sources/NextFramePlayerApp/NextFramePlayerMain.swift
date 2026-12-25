@@ -40,12 +40,17 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private var infoDisplaySize: AnyCancellable?
     private var settingsWindow: NSWindow?
     private var aboutWindow: AboutWindow?
+    private var recentObserver: AnyCancellable?
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
 
     init(model: PlayerModel) {
         self.model = model
         self.pictureInPicture = PlaybackPictureInPicture(session: model.session)
         super.init()
+        recentObserver = model.$recentVideos.combineLatest(model.$savesHistory).sink { [weak self] urls, enabled in
+            guard urls.isEmpty || !enabled, let self, let menu = self.recentMenu else { return }
+            self.updateRecentMenu(menu, urls: urls, enabled: enabled)
+        }
     }
 
     convenience override init() { self.init(model: PlayerModel()) }
@@ -74,6 +79,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         window.acceptsMouseMovedEvents = true
         window.isMovableByWindowBackground = true
         window.isReleasedWhenClosed = false
+        window.isRestorable = false
         window.collectionBehavior = [.fullScreenPrimary]
         window.delegate = self
         window.center()
@@ -433,31 +439,36 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         return item
     }
 
+    private func updateRecentMenu(_ menu: NSMenu, urls: [URL], enabled: Bool) {
+        let urls = enabled ? urls : []
+        menu.removeAllItems()
+        if urls.isEmpty {
+            let empty = NSMenuItem(title: PlayerText.string(enabled ? "No Recent Videos" : "History is disabled"), action: nil, keyEquivalent: "")
+            empty.isEnabled = false
+            menu.addItem(empty)
+        }
+        for url in urls {
+            let entry = item(url.lastPathComponent, action: #selector(openRecentItem(_:)))
+            entry.representedObject = url.path
+            if let reason = model.recentUnavailableReason(for: url) {
+                entry.toolTip = PlayerText.string(reason)
+            } else {
+                entry.toolTip = url.path
+            }
+            menu.addItem(entry)
+        }
+        if !urls.isEmpty {
+            menu.addItem(.separator())
+            if urls.contains(where: { model.recentUnavailableReason(for: $0) != nil }) {
+                menu.addItem(item(PlayerText.string("Remove Unavailable Items"), action: #selector(removeUnavailableRecent)))
+            }
+            menu.addItem(item(PlayerText.string("Clear Recent Videos"), action: #selector(clearRecentItems)))
+        }
+    }
+
     func menuNeedsUpdate(_ menu: NSMenu) {
         if menu === recentMenu {
-            menu.removeAllItems()
-            if model.recentVideos.isEmpty {
-                let empty = NSMenuItem(title: PlayerText.string("No Recent Videos"), action: nil, keyEquivalent: "")
-                empty.isEnabled = false
-                menu.addItem(empty)
-            }
-            for url in model.recentVideos {
-                let entry = item(url.lastPathComponent, action: #selector(openRecentItem(_:)))
-                entry.representedObject = url.path
-                if let reason = model.recentUnavailableReason(for: url) {
-                    entry.toolTip = PlayerText.string(reason)
-                } else {
-                    entry.toolTip = url.path
-                }
-                menu.addItem(entry)
-            }
-            if !model.recentVideos.isEmpty {
-                menu.addItem(.separator())
-                if model.recentVideos.contains(where: { model.recentUnavailableReason(for: $0) != nil }) {
-                    menu.addItem(item(PlayerText.string("Remove Unavailable Items"), action: #selector(removeUnavailableRecent)))
-                }
-                menu.addItem(item(PlayerText.string("Clear Recent Videos"), action: #selector(clearRecentItems)))
-            }
+            updateRecentMenu(menu, urls: model.recentVideos, enabled: model.savesHistory)
             return
         }
         if menu === audioMenu {
@@ -548,7 +559,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         case #selector(openSettings):
             menuItem.title = PlayerText.string("Settings…")
         case #selector(openRecentItem(_:)):
-            return true
+            return model.savesHistory
         case #selector(clearRecentItems), #selector(removeUnavailableRecent):
             return !model.recentVideos.isEmpty
         case #selector(saveCurrentFrame), #selector(copyCurrentFrame):
@@ -562,7 +573,8 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
                 (pictureInPicture.unavailabilityReason ?? pictureInPicture.subtitleNotice).map { PlayerText.string($0) }
             return pictureInPicture.canToggle
         case #selector(toggleRememberPosition):
-            menuItem.state = model.remembersPlaybackPosition ? .on : .off
+            menuItem.state = model.canRememberPlaybackPosition ? .on : .off
+            return model.savesHistory
         case #selector(restartFromBeginning):
             return model.session.isReady && !model.session.isSeeking && model.session.activeScrub == nil
         case #selector(selectAudioTrack(_:)):
@@ -621,7 +633,10 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         window?.toggleFullScreen(nil)
     }
     @objc private func fitVideoWindow() { fitWindowToVideo() }
-    @objc private func toggleRememberPosition() { model.remembersPlaybackPosition.toggle() }
+    @objc private func toggleRememberPosition() {
+        guard model.savesHistory else { return }
+        model.remembersPlaybackPosition.toggle()
+    }
     @objc private func restartFromBeginning() { model.restartFromBeginning() }
     @objc private func selectAudioTrack(_ sender: NSMenuItem) {
         if let index = (sender.representedObject as? NSNumber)?.intValue { model.session.selectAudioTrack(index) }
@@ -738,7 +753,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     @objc private func openRecentItem(_ sender: NSMenuItem) {
-        guard let path = sender.representedObject as? String else { return }
+        guard model.savesHistory, let path = sender.representedObject as? String else { return }
         let url = URL(fileURLWithPath: path)
         if let reason = model.openRecent(url) {
             presentRecentFailure(url: url, reason: reason)
