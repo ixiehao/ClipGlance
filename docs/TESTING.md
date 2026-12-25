@@ -15,6 +15,7 @@ bash Scripts/make-fixtures.sh
 bash Scripts/make-fixtures.sh --out .build/seek-fixtures flash
 bash Scripts/make-fixtures.sh --out .build/subtitle-fixtures subtitles
 bash Scripts/make-audio-fixture.sh
+bash Scripts/make-build14-fixtures.sh
 
 # 2. 跑测试：带上真实解码用例
 NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" \
@@ -30,7 +31,7 @@ bash Scripts/check-compatibility.sh
 bash Scripts/probe-range-loop.sh
 ```
 
-`make-fixtures.sh` 结束时会打印第 2、3 步的完整命令，可直接复制。
+全量验收请运行上面的整组命令。只生成主夹具时，缺少其他素材的原生用例会跳过。
 
 前置依赖：
 
@@ -114,7 +115,7 @@ bash Scripts/check-compatibility.sh --out report.md    # 指定报告路径
 | 帧间隔 / 变帧率 | 解封装后按显示时间排序取相邻差值 | 最大与最小相差超过 5ms 判为变帧率 |
 | 定位误差 | `AVPlayer` 零容差定位到 1.0s / 3.5s / 4.5s 后的实际偏差，取最大 | 超过 40ms 不通过，与用例里的 0.04s 断言一致 |
 | 定位耗时 | 从发起到成功读取目标时刻解码像素缓冲区的耗时，取最大 | 耗时数值用于观察；定位回调失败或解码等待超时均判失败 |
-| 逐帧 | `AVPlayerItem.canStepForward` | 仅供参考，逐帧精度另需人工核对 |
+| 逐帧 | `AVPlayerItem.canStepForward` | 只检查能力标志。VFR 实际步进另由下文的源帧时间戳测试验证 |
 | 缩略图 | `AVAssetImageGenerator` 零容差取中点帧 | 取不到帧或时间偏差超过 40ms 不通过 |
 
 两个实现要点，改动脚本时不要退回：
@@ -335,6 +336,23 @@ shasum -a 256 dist/arm64/NextFramePlayer.app/Contents/MacOS/NextFramePlayer
 
 新增 `testExplicitResumeWithinFinalHalfFrameCompletesNaturally`，使用真实 H.264 夹具从最后半帧内的时间显式起播，等待一次自然片尾事件；再定位到确切总时长，确认保持暂停且不发布完成事件，并验证播放键从头开始。可通过 `NEXTFRAMEPLAYER_TEST_VIDEO` 配合 `swift test --disable-sandbox --filter PlaybackModeAndRangeTests` 运行。
 
+### 性能与稳定性回归
+
+2026-12-25 在 Apple Silicon、macOS 27.3、Swift 编译器 6.4.2 上带齐第一节夹具，Debug 和 Release 各通过 115 项（Bridge 4、Kit 58、App 53），均无跳过。兼容矩阵 8 项通过，A–B 实测 6 个场景共 56 轮。
+
+按第一节生成所有夹具。性能用例单独使用 Release 构建目录，避免混用不同编译选项的中间产物。
+
+```sh
+NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" \
+    swift test --disable-sandbox --manifest-cache local -c release \
+    --scratch-path "$PWD/.build/qa-release" \
+    --filter 'PlaybackResponsivenessTests|testNativeLocalFilmstripCacheHitOnLongGOPAnd4K'
+```
+
+- `PlaybackResponsivenessTests` 包含 7 个用例。反复打开同一素材，做 24 次零容差跳转并从视频输出核对呈现时间戳，随后连续前进 12 帧。另测取消定位、新请求取代旧请求、抑制区间循环期间显式关闭、600 次连续拖动、单生成器小缓存淘汰、字幕与双语查找。
+- VFR 用例将源帧按 MP4 编辑列表映射到播放时间轴，在跨越约 67 ms 的帧间隔前后，各前进和后退 25 帧。分别测试有和没有宿主输出的会话，共 100 步，时间误差上限 10 微秒。有宿主输出时额外核对 50 个解码帧的呈现时间戳和输出所有权。
+- 比较相同机器、相同夹具和相同构建配置，避免并发解码负载。优化前后交替运行 5 轮，按各轮结果取中位数。定位与逐帧计时截至会话确认，逐帧的测试观察间隔为 1 ms。胶片填满计时截至 16 张全部入缓存。首张观察间隔为 25 ms，结果仅供参考。性能数字只用于比较，正确画面、取消语义和缓存预算由断言验证。
+
 ## 六、口径约定
 
 - 引用测试结果时写清三件事：**是否带夹具**、**主机与架构**、**测试日期**。
@@ -349,7 +367,7 @@ shasum -a 256 dist/arm64/NextFramePlayer.app/Contents/MacOS/NextFramePlayer
 | Intel 实机 | 未验，矩阵脚本可直接在 Intel 上复跑 |
 | 慢盘（网络卷、外置机械盘） | 未验，需真实介质 |
 | 10bit / HDR / 杜比视界 | 未覆盖，夹具目前均为 8bit SDR |
-| VFR 素材的逐帧精度 | 只能确认"支持逐帧"，步进是否落在真实帧边界需人工核对 |
+| VFR 素材的逐帧精度 | 合成 H.264 VFR 已双向比对源帧时间戳，其他编码、复杂编辑列表和实机画面仍待核对 |
 | 长时间连续浏览的稳定性与能耗 | 未建立基准 |
 | 实体触控板惯性、自然滚动设置、实体鼠标手感 | 属人工验收，结论留在工作区维护记录的立项与原型验收报告 |
 | A–B 区间循环探针 | 仅在 Apple Silicon + 8 个合成素材、无并行负载的 Debug 环境运行；覆盖 0.5×/1×/2×、长 GOP、VFR 与 4 类区间窗。未覆盖慢盘、Intel 实机、系统画中画及外部传输竞争；落点读数为播放器自报位置，`flash` 场景另有黄色帧解码核对 |

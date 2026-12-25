@@ -173,8 +173,11 @@ struct FilmstripView: View {
         // The player is already decoding the browsed frame during scrolling.
         // Avoid competing hover requests until the wheel gesture has settled.
         if let surface = session.activeScrub, surface != .filmstripDrag { return }
+        let time = dragging ? session.position : axis.time(at: x, width: width)
+        // The media end is exclusive. Hovering the right edge should still
+        // request the last real frame, just like an exact frame capture.
         hoverSampler.request(asset: session.asset, mediaID: session.mediaID,
-                             time: dragging ? session.position : axis.time(at: x, width: width), dragging: dragging)
+                             time: min(time, max(0, session.duration - 1.0 / 60_000)), dragging: dragging)
     }
 
     private func finishDrag() {

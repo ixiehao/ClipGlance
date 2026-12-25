@@ -22,6 +22,9 @@ cp Packaging/Info.plist "$app/Contents/Info.plist"
 # 缺失时 cp 会因 set -e 直接失败，避免悄悄打出一个没有图标的包。
 cp Packaging/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
 cp "$bin_dir/$executable" "$app/Contents/MacOS/$executable"
+# Strip only the staged app executable before signing. Keep the matching
+# unstripped SwiftPM build for diagnostics and leave embedded hosts alone.
+xcrun strip -x "$app/Contents/MacOS/$executable"
 for bundle in "$bin_dir"/*.bundle; do
     if [[ -d "$bundle" ]]; then ditto "$bundle" "$app/Contents/Resources/$(basename "$bundle")"; fi
 done

@@ -13,7 +13,9 @@
 
 设置中的「隐私 → 保存历史记录」由 `PlayerModel.savesHistory` 控制，使用 `privacy.saveHistory` 偏好，缺失时默认关闭。已有明确选择予以保留；没有明确开启的旧版本记录在启动时删除。关闭时同步移除 `recent.videos` 和 `playback.positionRecords` 两项持久化数据及内存列表和恢复检查点，停止自动保存，并取消仍在加载中的历史续播请求。启动时若已关闭也清除残留数据。重新开启后当前媒体历史资格维持关闭，下次打开才重新记录；恢复默认保留该隐私偏好。当前播放队列和已打开媒体仍供会话使用。该开关范围为本应用记录的最近打开与续播位置。
 
-正常播放与胶片预览通过系统框架实现。缩略图按窗口宽度生成约 6–16 张，最多两个独立生成器各串行取帧，按播放头距离优先调度并增量呈现。单张最长边限制在 224×144 请求范围，容差最多 0.15 秒。以当前素材 UUID 与原始请求时间索引图像缓存，预算 24 MiB；重新布局时复用可显示缓存，随后增量替换并淘汰旧项。换片取消旧解码并清空缓存。单击缩略图提交显示图像的实际采样时间。独立悬停解码器经过 80ms 调度，使用零容差取帧，单张请求最大 480×270；解码超过 200ms 时可降至 240×135。播放器会话区分请求时间、原生已确认播放时间和当前源身份，最终精确 seek 成功后才提交宿主回调。原生逐帧可用性由 `AVPlayerItem` 决定。
+正常播放与胶片预览通过系统框架实现。窗口宽度决定缩略图数量，通常为 6–16 张。独立播放器最多用两个生成器，单独嵌入的 `EmbeddedFilmstrip` 用一个。每个生成器优先返回离播放头最近的一张，再批量提交其余时刻。按请求时间匹配乱序结果，逐张显示。单张请求上限为 224×144，采样容差取格宽对应时长的四分之一与 0.15 秒中的较小值。单击缩略图始终提交该图的实际采样时间。
+
+缩略图缓存按素材 UUID 和请求时刻索引，预算 24 MiB。素材、范围、格数和缓存都不变时复用最近一次布局。换片取消解码并清空缓存，旧请求无法写入新媒体。悬停期间复用独立生成器，普通移动与拖动分别以 80 ms 和 120 ms 为取帧起点的最短间隔。悬停采用零容差，最大 480×270，解码超过 200 ms 时可降至 240×135。指针移到末端时取总时长前一个时间刻度，移出后释放生成器。
 
 三种预览范围（全片、当前时间附近 10/30s）由共同的 `TimeAxis` 映射到胶片、标记带与细进度轨，独立应用通过「视图 → 胶片预览范围」切换，嵌入宿主可提供 Binding 或通过更多菜单切换。局部范围保持稳定，手势到边缘时以四分之一窗平移，非手势以半窗平移；标记带只显示当前范围内的标签。隐藏胶片条时进度轨可浏览全片。Kit 的滚轮路由按当前范围调整位移、锁定主轴、限制惯性并将重叠区域的滚轮优先交给胶片或进度轨。MediaPlayback 供应商快照保持原样。
 
@@ -31,7 +33,7 @@
 
 宿主调用 `seek(to:resumePlayback: true)` 可从任意小于媒体总时长的有效时间继续播放，包括最后半帧内的时间，并正常接收自然片尾事件。显式定位到总时长仍保留末帧静态预览，宿主可按自身播放策略从头重播。
 
-已经拥有播放区域和控制栏的宿主可单独嵌入 `EmbeddedFilmstrip(session:markers:range:)`，使用同一会话的时间范围、增量取帧缓存、实际帧点击、标记带和无 seek 悬停预览。宿主可以传入本地化标签、活动通知和标记点击回调。`seekAndWait(to:resumePlayback:tolerance:)` 异步返回当前请求的 `PlaybackMoment`，新媒体或更新的请求会令旧请求失效；默认零容差。`pauseAndCancelPendingTransport()` 供宿主取消选择或关闭预览时退役未完成手势。
+已经拥有播放区域和控制栏的宿主可单独嵌入 `EmbeddedFilmstrip(session:markers:range:)`，使用同一会话的时间范围、增量取帧缓存、实际帧点击、标记带和无 seek 悬停预览。宿主可以传入本地化标签、活动通知和标记点击回调。`seekAndWait(to:resumePlayback:tolerance:)` 直接等待本次原生定位结果，默认零容差。成功时返回对应的 `PlaybackMoment`。调用方取消等待、切换媒体或后续请求取代本次定位时返回 `nil`。取消仅中止仍属于该请求的传输，避免误恢复播放或取消更新的定位。`pauseAndCancelPendingTransport()` 供宿主取消选择或关闭预览时退役未完成手势。
 
 宿主首次接入后保留其业务适配层，日常更新通过切换 Kit 依赖到明确的源码提交或版本后重新构建、回归验证。公开依赖来源在项目发布后另行配置；本地试点记录 Kit 和宿主两份源码提交。
 
@@ -77,7 +79,7 @@ struct HostPreview: View {
 }
 ```
 
-独立应用全屏时在半透明标题栏右端提供文字加 Tabler `minimize` 图标的退出按钮，共用已有全屏切换动作和沉浸显隐状态，按钮自身悬停期间延迟隐藏，原生视频输入排除可见按钮区域。独立播放应用默认手势结束后恢复原播放状态，宿主根据任务选择是否恢复。`PlaybackSession(openTimeout:)` 支持指定本地文件打开超时（默认 30 秒，传入 nil 可取消截止时间）。逐帧操作仅在确认实际位置变化时提交 `lastCommit`，超时给出明确反馈。`PlayerView` 的可选文件打开、上一下一个视频和全屏动作按宿主窗口提供；可向 `filmstripVisibility`、`filmstripRange` 传入宿主的 Binding，以共享菜单及预览范围状态。宿主传入自定义 `PlaybackMarker` 标签，可监听 `lastCommit` 获取精确定位完成事件。源/代理/合成时间轴的映射和高精度取帧仍需要由对应宿主适配。
+独立应用全屏时在半透明标题栏右端提供文字加 Tabler `minimize` 图标的退出按钮，共用已有全屏切换动作和沉浸显隐状态，按钮自身悬停期间延迟隐藏，原生视频输入排除可见按钮区域。独立播放应用默认手势结束后恢复原播放状态，宿主根据任务选择是否恢复。`PlaybackSession(openTimeout:)` 支持指定本地文件打开超时（默认 30 秒，传入 nil 可取消截止时间）。逐帧时优先通过原生时间跳转通知确认位置沿指定方向变化，并保留有界超时检查。超时提示用户，保留此前的 `lastCommit`。没有视频输出的会话在逐帧期间临时添加 `AVPlayerItemVideoOutput`，完成、取消或换片时只移除自己创建的输出。`PlayerView` 的可选文件打开、上一下一个视频和全屏动作按宿主窗口提供；可向 `filmstripVisibility`、`filmstripRange` 传入宿主的 Binding，以共享菜单及预览范围状态。宿主传入自定义 `PlaybackMarker` 标签，可监听 `lastCommit` 获取精确定位完成事件。源/代理/合成时间轴的映射和高精度取帧仍需要由对应宿主适配。
 
 ## 验证
 
@@ -86,6 +88,7 @@ bash Scripts/make-fixtures.sh
 bash Scripts/make-fixtures.sh --out .build/seek-fixtures flash
 bash Scripts/make-fixtures.sh --out .build/subtitle-fixtures subtitles
 bash Scripts/make-audio-fixture.sh
+bash Scripts/make-build14-fixtures.sh
 NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" \
 NEXTFRAMEPLAYER_TEST_FLASH_VIDEO="$PWD/.build/seek-fixtures/h264-flash-320x180-120s.mp4" \
 NEXTFRAMEPLAYER_TEST_SUBTITLE_VIDEO="$PWD/.build/subtitle-fixtures/h264-subtitles-640x360-30fps-12s.mp4" \

@@ -17,6 +17,7 @@ struct SubtitleDocument: Sendable {
     enum ReadError: Error { case unsupported, unreadable, noCues }
 
     init(data: Data, format: String) throws {
+        try Task.checkCancellation()
         guard Self.extensions.contains(format.lowercased()) else { throw ReadError.unsupported }
         let gb18030 = String.Encoding(rawValue: CFStringConvertEncodingToNSStringEncoding(CFStringEncoding(CFStringEncodings.GB_18030_2000.rawValue)))
         let hasUTF16BOM = data.starts(with: [0xff, 0xfe]) || data.starts(with: [0xfe, 0xff])
@@ -25,7 +26,8 @@ struct SubtitleDocument: Sendable {
         guard let source else { throw ReadError.unreadable }
         let normalized = source.replacingOccurrences(of: "\r\n", with: "\n")
             .replacingOccurrences(of: "\r", with: "\n").trimmingCharacters(in: CharacterSet(charactersIn: "\u{feff}"))
-        let parsed = ["ass", "ssa"].contains(format.lowercased()) ? Self.parseASS(normalized) : Self.parseTimedText(normalized)
+        let parsed = try ["ass", "ssa"].contains(format.lowercased()) ? Self.parseASS(normalized) : Self.parseTimedText(normalized)
+        try Task.checkCancellation()
         cues = parsed.sorted { $0.start == $1.start ? $0.end < $1.end : $0.start < $1.start }
         guard !cues.isEmpty else { throw ReadError.noCues }
         var latestEnd = 0.0
@@ -62,20 +64,22 @@ struct SubtitleDocument: Sendable {
         return time.isFinite ? time : nil
     }
 
-    private static func parseTimedText(_ source: String) -> [SubtitleCue] {
+    private static func parseTimedText(_ source: String) throws -> [SubtitleCue] {
         let lines = source.components(separatedBy: "\n")
         var result: [SubtitleCue] = []
         var index = 0
         while index < lines.count {
+            try Task.checkCancellation()
             let line = lines[index].trimmingCharacters(in: .whitespaces)
             index += 1
             if line == "NOTE" || line.hasPrefix("NOTE ") || line == "STYLE" || line == "REGION" {
                 while index < lines.count, !lines[index].trimmingCharacters(in: .whitespaces).isEmpty { index += 1 }
                 continue
             }
-            let times = line.components(separatedBy: "-->")
-            guard times.count == 2, let start = timestamp(times[0]),
-                  let endToken = times[1].split(whereSeparator: \.isWhitespace).first,
+            guard let arrow = line.range(of: "-->") else { continue }
+            let tail = line[arrow.upperBound...]
+            guard !tail.contains("-->"), let start = timestamp(String(line[..<arrow.lowerBound])),
+                  let endToken = tail.split(whereSeparator: \.isWhitespace).first,
                   let end = timestamp(String(endToken)), end > start else { continue }
             var contents: [String] = []
             while index < lines.count, !lines[index].trimmingCharacters(in: .whitespaces).isEmpty,
@@ -88,11 +92,12 @@ struct SubtitleDocument: Sendable {
         return result
     }
 
-    private static func parseASS(_ source: String) -> [SubtitleCue] {
+    private static func parseASS(_ source: String) throws -> [SubtitleCue] {
         var inEvents = false
         var fields: [String] = []
         var result: [SubtitleCue] = []
         for raw in source.components(separatedBy: "\n") {
+            try Task.checkCancellation()
             let line = raw.trimmingCharacters(in: .whitespaces)
             if line.hasPrefix("[") { inEvents = line.lowercased() == "[events]"; continue }
             guard inEvents else { continue }
@@ -114,10 +119,15 @@ struct SubtitleDocument: Sendable {
     }
 
     private static func cue(start: Double, end: Double, text: String) -> SubtitleCue? {
-        let plain = text.replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
-            .replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">")
-            .replacingOccurrences(of: "&nbsp;", with: " ").replacingOccurrences(of: "&amp;", with: "&")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
+        var plain = text
+        if plain.contains("<") {
+            plain = plain.replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
+        }
+        if plain.contains("&") {
+            plain = plain.replacingOccurrences(of: "&lt;", with: "<").replacingOccurrences(of: "&gt;", with: ">")
+                .replacingOccurrences(of: "&nbsp;", with: " ").replacingOccurrences(of: "&amp;", with: "&")
+        }
+        plain = plain.trimmingCharacters(in: .whitespacesAndNewlines)
         return plain.isEmpty ? nil : SubtitleCue(start: start, end: end, text: plain)
     }
 }

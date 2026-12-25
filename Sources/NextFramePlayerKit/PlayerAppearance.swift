@@ -75,11 +75,21 @@ public enum PlayerText {
 
     /// Resolve an explicit host language without mutating shared preferences.
     public static func string(_ key: String, language: PlayerLanguage) -> String {
-        if let localization = language.localization,
-           let path = resourceBundle.path(forResource: localization, ofType: "lproj"),
-           let bundle = Bundle(path: path) { return bundle.localizedString(forKey: key, value: key, table: nil) }
-        return resourceBundle.localizedString(forKey: key, value: key, table: nil)
+        let bundle = localizedBundles[language] ?? resourceBundle
+        return bundle.localizedString(forKey: key, value: key, table: nil)
     }
+
+    // Resolve the fixed set of resource directories once, not on each playback
+    // tick. System selection and missing translations retain Bundle's fallback.
+    private static let localizedBundles: [PlayerLanguage: Bundle] = {
+        var bundles: [PlayerLanguage: Bundle] = [:]
+        for language in PlayerLanguage.allCases {
+            guard let name = language.localization,
+                  let url = resourceBundle.url(forResource: name, withExtension: "lproj") else { continue }
+            bundles[language] = Bundle(url: url)
+        }
+        return bundles
+    }()
 
     private static let resourceBundle: Bundle = {
         if let url = Bundle.main.url(forResource: "NextFramePlayer_NextFramePlayerKit", withExtension: "bundle"),

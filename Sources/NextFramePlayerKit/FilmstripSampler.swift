@@ -1,5 +1,5 @@
 @preconcurrency import AVFoundation
-import SwiftUI
+import Combine
 
 struct FilmstripSample {
     let mediaID: UUID
@@ -24,7 +24,7 @@ struct SampleKey: Hashable {
 /// stay on the main actor; cancellation may arrive concurrently via the task's
 /// cancellation handler, which AVAssetImageGenerator supports for pending work.
 private final class FilmstripDecoder: @unchecked Sendable {
-    private let generator: AVAssetImageGenerator
+    let generator: AVAssetImageGenerator
 
     @MainActor
     init(asset: AVURLAsset, tolerance: Double) {
@@ -35,20 +35,18 @@ private final class FilmstripDecoder: @unchecked Sendable {
         generator.requestedTimeToleranceAfter = generator.requestedTimeToleranceBefore
     }
 
-    @MainActor
-    func image(at time: CMTime) async throws -> (image: CGImage, actualTime: CMTime) {
-        try await generator.image(at: time)
-    }
-
     func cancel() { generator.cancelAllCGImageGeneration() }
 }
 
 /// Cache thumbnails by source and time, so reflow and local zoom can reuse decoded frames.
 @MainActor
 final class FilmstripSampler: ObservableObject {
-    @Published private(set) var cache: [SampleKey: FilmstripSample] = [:]
+    private(set) var cache: [SampleKey: FilmstripSample] = [:]
+    // Playback ticks and cursor movement do not change the displayed images.
+    // Reuse one layout until its source, range, cell count or cache changes.
+    private var layout: (axis: TimeAxis, count: Int, samples: [FilmstripSample?])?
     private var order: [SampleKey] = []
-    private var bytes = 0
+    @Published private(set) var cachedBytes = 0
     private let budget: Int
     private let maximumConcurrentDecoders: Int
     private var mediaID: UUID?
@@ -69,23 +67,33 @@ final class FilmstripSampler: ObservableObject {
         requestID = UUID()
         cancelDecoders()
         mediaID = nextMedia
+        layout = nil
         cache = [:]
         order = []
-        bytes = 0
+        if cachedBytes != 0 { cachedBytes = 0 }
     }
 
     func sample(at target: Double, mediaID: UUID, axis: TimeAxis, count: Int) -> FilmstripSample? {
         guard self.mediaID == mediaID, count > 0 else { return nil }
         if let exact = cache[SampleKey(mediaID: mediaID, time: target)], axis.contains(exact.actualTime) { return exact }
         let halfCell = axis.span / Double(count) / 2
-        return cache.values.filter {
-            $0.mediaID == mediaID && axis.contains($0.actualTime) &&
-            abs($0.actualTime - target) <= max(halfCell, $0.coverage) + $0.tolerance
-        }.min { abs($0.actualTime - target) < abs($1.actualTime - target) }
+        var best: FilmstripSample?
+        var distance = Double.infinity
+        for candidate in cache.values where axis.contains(candidate.actualTime) {
+            let delta = abs(candidate.actualTime - target)
+            guard delta < distance, delta <= max(halfCell, candidate.coverage) + candidate.tolerance else { continue }
+            best = candidate
+            distance = delta
+        }
+        return best
     }
 
     func displayedSamples(mediaID: UUID, axis: TimeAxis, count: Int) -> [FilmstripSample?] {
-        axis.sampleTimes(count: count).map { sample(at: $0, mediaID: mediaID, axis: axis, count: count) }
+        guard self.mediaID == mediaID else { return [] }
+        if let layout, layout.axis == axis, layout.count == count { return layout.samples }
+        let samples = axis.sampleTimes(count: count).map { sample(at: $0, mediaID: mediaID, axis: axis, count: count) }
+        layout = (axis, count, samples)
+        return samples
     }
 
     static func clickTime(at x: CGFloat, width: CGFloat, axis: TimeAxis, displayed: [FilmstripSample?]) -> Double {
@@ -105,21 +113,16 @@ final class FilmstripSampler: ObservableObject {
         let tolerance = min(0.15, axis.span / Double(count * 4))
         let halfCell = axis.span / Double(count) / 2
         // Keep displayed fallback entries recent while fetching the new layout.
-        for time in times {
-            if let sample = sample(at: time, mediaID: mediaID, axis: axis, count: count) {
-                touch(SampleKey(mediaID: mediaID, time: sample.requestedTime))
-            }
+        for case let sample? in displayedSamples(mediaID: mediaID, axis: axis, count: count) {
+            touch(SampleKey(mediaID: mediaID, time: sample.requestedTime))
         }
         let missing = times.sorted(by: { abs($0 - priority) < abs($1 - priority) }).filter { time in
             let key = SampleKey(mediaID: mediaID, time: time)
-            if let existing = cache[key], existing.tolerance <= tolerance + 0.0001 {
-                touch(key)
-                return false
-            }
-            return true
+            guard let existing = cache[key] else { return true }
+            return existing.tolerance > tolerance + 0.0001 || !axis.contains(existing.actualTime)
         }
-        // A warm layout needs no decoder. Cold requests use at most two independent
-        // generators, one outstanding frame per generator.
+        // A warm layout needs no decoder. Each cold lane starts with its
+        // closest frame, so a batch cannot delay both neighbors of the playhead.
         let workerCount = min(maximumConcurrentDecoders, missing.count)
         guard workerCount > 0 else { return }
         let workers = (0..<workerCount).map { _ in FilmstripDecoder(asset: asset, tolerance: tolerance) }
@@ -128,7 +131,6 @@ final class FilmstripSampler: ObservableObject {
         await withTaskCancellationHandler {
             await withTaskGroup(of: Void.self) { group in
                 for (index, decoder) in workers.enumerated() {
-                    // Independent lanes each have one outstanding decode.
                     group.addTask {
                         await self.decode(decoder, index: index, workerCount: workerCount, times: missing,
                                           mediaID: mediaID, request: request, tolerance: tolerance, coverage: halfCell)
@@ -142,15 +144,26 @@ final class FilmstripSampler: ObservableObject {
 
     private func decode(_ decoder: FilmstripDecoder, index: Int, workerCount: Int, times: [Double],
                         mediaID: UUID, request: UUID, tolerance: Double, coverage: Double) async {
-        // Publish each result incrementally, without waiting for the other lane.
-        for slot in stride(from: index, to: times.count, by: workerCount) {
+        guard !Task.isCancelled, requestID == request else { return }
+        let lane = stride(from: index, to: times.count, by: workerCount).map {
+            CMTime(seconds: times[$0], preferredTimescale: 60_000)
+        }
+        guard let first = lane.first else { return }
+        func publish(_ requested: CMTime, _ image: CGImage, _ actual: CMTime) {
+            guard !Task.isCancelled, requestID == request, requested.isNumeric, actual.isNumeric else { return }
+            let key = SampleKey(mediaID: mediaID, time: requested.seconds)
+            store(FilmstripSample(mediaID: mediaID, image: image, requestedTime: requested.seconds,
+                                  actualTime: actual.seconds, tolerance: tolerance, coverage: coverage), for: key)
+        }
+        if let result = try? await decoder.generator.image(at: first) {
+            publish(first, result.image, result.actualTime)
+        }
+        guard !Task.isCancelled, requestID == request, lane.count > 1 else { return }
+        // Give AVFoundation the remaining requests together. A decoder may
+        // return them out of order, so key by requested PTS, never by slot.
+        for await result in decoder.generator.images(for: Array(lane.dropFirst())) {
             guard !Task.isCancelled, requestID == request else { return }
-            let time = times[slot]
-            let key = SampleKey(mediaID: mediaID, time: time)
-            guard let result = try? await decoder.image(at: CMTime(seconds: time, preferredTimescale: 60_000)),
-                  !Task.isCancelled, requestID == request, result.actualTime.seconds.isFinite else { continue }
-            store(FilmstripSample(mediaID: mediaID, image: result.image, requestedTime: time,
-                                  actualTime: result.actualTime.seconds, tolerance: tolerance, coverage: coverage), for: key)
+            if case let .success(requested, image, actual) = result { publish(requested, image, actual) }
         }
     }
 
@@ -165,16 +178,25 @@ final class FilmstripSampler: ObservableObject {
     }
 
     private func store(_ sample: FilmstripSample, for key: SampleKey) {
-        if let old = cache[key] { bytes -= old.image.bytesPerRow * old.image.height }
+        layout = nil
+        var bytes = cachedBytes
+        if let old = cache[key] {
+            bytes -= old.image.bytesPerRow * old.image.height
+            touch(key)
+        } else {
+            order.append(key)
+        }
         cache[key] = sample
         bytes += sample.image.bytesPerRow * sample.image.height
-        touch(key)
         while bytes > budget, let oldest = order.first {
             order.removeFirst()
             if let removed = cache.removeValue(forKey: oldest) {
                 bytes -= removed.image.bytesPerRow * removed.image.height
             }
         }
+        // Publish one update per frame, including any evictions. A replacement
+        // of equal size also changes the image visible to the player.
+        cachedBytes = bytes
     }
 }
 
@@ -197,29 +219,32 @@ final class HoverFrameSampler: ObservableObject {
         if task == nil, let sample, abs(sample.requestedTime - time) < 0.005 { return }
         pending = time
         guard task == nil else { return }
-        let generator = AVAssetImageGenerator(asset: asset)
-        self.generator = generator
-        generator.appliesPreferredTrackTransform = true
-        generator.requestedTimeToleranceBefore = .zero
-        generator.requestedTimeToleranceAfter = .zero
+        let generator = self.generator ?? AVAssetImageGenerator(asset: asset)
+        if self.generator == nil {
+            self.generator = generator
+            generator.appliesPreferredTrackTransform = true
+            generator.requestedTimeToleranceBefore = .zero
+            generator.requestedTimeToleranceAfter = .zero
+        }
         let request = requestID
         task = Task { [weak self] in
+            var next = ContinuousClock.now + (self?.interval ?? .zero)
             while !Task.isCancelled, let self, self.requestID == request {
-                try? await Task.sleep(for: self.interval)
+                try? await Task.sleep(until: next, clock: .continuous)
                 guard !Task.isCancelled, self.requestID == request, let time = self.pending else { return }
                 self.pending = nil
                 generator.maximumSize = self.lowResolution ? CGSize(width: 240, height: 135) : CGSize(width: 480, height: 270)
                 let start = ContinuousClock.now
+                next = start + self.interval
                 let result = try? await generator.image(at: CMTime(seconds: time, preferredTimescale: 60_000))
                 guard !Task.isCancelled, self.requestID == request else { return }
                 if let result, result.actualTime.seconds.isFinite {
                     self.sample = FilmstripSample(mediaID: mediaID, image: result.image, requestedTime: time,
                                                   actualTime: result.actualTime.seconds, tolerance: 0, coverage: 0)
                     if start.duration(to: .now) > .milliseconds(200) { self.lowResolution = true }
-                }
+                } else if self.sample != nil { self.sample = nil }
                 if self.pending == nil {
                     self.task = nil
-                    self.generator = nil
                     return
                 }
             }
@@ -233,7 +258,7 @@ final class HoverFrameSampler: ObservableObject {
         generator?.cancelAllCGImageGeneration()
         generator = nil
         pending = nil
-        sample = nil
+        if sample != nil { sample = nil }
         mediaID = nil
         lowResolution = false
     }

@@ -147,7 +147,8 @@ public final class PlaybackSession: ObservableObject {
     private var loadTask: Task<Void, Never>?
     private var loadDeadline: Task<Void, Never>?
     private var previewTask: Task<Void, Never>?
-    private var seekTask: Task<Void, Never>?
+    private var seekTask: Task<PlaybackMoment?, Never>?
+    private var pendingStep: (item: AVPlayerItem, origin: Double, forward: Bool, output: AVPlayerItemVideoOutput?)?
     private var seekID = UUID()
     private var itemObservation: NSKeyValueObservation?
     private var sizeObservation: NSKeyValueObservation?
@@ -234,8 +235,9 @@ public final class PlaybackSession: ObservableObject {
         let asset = AVURLAsset(url: file)
         loadTask = Task { [weak self] in
             do {
-                let length = try await asset.load(.duration).seconds
-                let playable = try await asset.load(.isPlayable)
+                let (duration, playable) = try await asset.load(.duration, .isPlayable)
+                try Task.checkCancellation()
+                let length = duration.seconds
                 let tracks = try await asset.loadTracks(withMediaType: .video)
                 guard !Task.isCancelled, let self, self.mediaID == identity else { return }
                 guard playable, length.isFinite, length > 0, let track = tracks.first else {
@@ -315,8 +317,11 @@ public final class PlaybackSession: ObservableObject {
             }
         }, didJump: { [weak self] in
             Task { @MainActor in
-                guard let self, self.mediaID == identity, self.activeScrub == nil, !self.isSeeking,
-                      self.state == .ready else { return }
+                guard let self, self.mediaID == identity, self.activeScrub == nil, self.isReady else { return }
+                if self.isSeeking {
+                    self.confirmPendingStep()
+                    return
+                }
                 self.handleExternalTimeJump()
             }
         }, didEnd: { [weak self] in
@@ -352,8 +357,9 @@ public final class PlaybackSession: ObservableObject {
     private func updateClockFromPlayer() {
         let seconds = player.currentTime().seconds
         guard seconds.isFinite else { return }
-        confirmedTime = bounded(seconds)
-        position = confirmedTime
+        let current = bounded(seconds)
+        if confirmedTime != current { confirmedTime = current }
+        if position != current { position = current }
     }
 
     /// A native picture-in-picture controller can change AVPlayer transport
@@ -508,9 +514,11 @@ public final class PlaybackSession: ObservableObject {
             self.audioTrackTask = nil
             guard let group else { return }
             let titles = group.options.map(\.displayName)
+            var seen = Set<String>(), repeated = Set<String>()
+            for title in titles where !seen.insert(title).inserted { repeated.insert(title) }
             self.audioTracks = titles.enumerated().map { index, title in
                 let label = title.isEmpty ? "\(index + 1)" : title
-                let unique = titles.filter { $0 == title }.count > 1 ? "\(label) (\(index + 1))" : label
+                let unique = repeated.contains(title) ? "\(label) (\(index + 1))" : label
                 return AudioTrack(id: index, title: unique)
             }
             self.updateSelectedAudioTrack()
@@ -732,6 +740,7 @@ public final class PlaybackSession: ObservableObject {
     }
 
     public func setRangeLoopActive(_ active: Bool) {
+        if !active && rangeLoopSuppressed { rangeLoopResumeAfterSuppression = false }
         guard isRangeLoopActive != active else { return }
         guard active else {
             deactivateRangeLoop()
@@ -904,14 +913,14 @@ public final class PlaybackSession: ObservableObject {
         pendingPlaybackResume = true
         position = range.start
         seekTask = Task { [weak self, weak item] in
-            guard let self else { return }
+            guard let self else { return nil }
             let completed = await PlaybackSeek.to(self.player, seconds: range.start)
-            guard !Task.isCancelled, self.mediaID == identity, self.seekID == request else { return }
+            guard !Task.isCancelled, self.mediaID == identity, self.seekID == request else { return nil }
             self.seekTask = nil
             self.rangeLoopInFlight = false
             self.isSeeking = false
             self.pendingPlaybackResume = false
-            guard item == nil || self.player.currentItem === item else { return }
+            guard let item, self.player.currentItem === item else { return nil }
             self.confirmedTime = self.bounded(self.player.currentTime().seconds)
             self.position = self.confirmedTime
             if completed {
@@ -931,6 +940,7 @@ public final class PlaybackSession: ObservableObject {
             } else {
                 self.notice = "Could not return to point A."
             }
+            return nil
         }
     }
 
@@ -965,8 +975,8 @@ public final class PlaybackSession: ObservableObject {
 
     public func scrub(to seconds: Double, surface: ScrubSurface) {
         guard isReady, seconds.isFinite else { return }
-        invalidateCompletion()
         if activeScrub == nil {
+            invalidateCompletion()
             let previous = isPlaying || pendingPlaybackResume
             cancelTransport()
             resumeAfterScrub = previous
@@ -974,9 +984,11 @@ public final class PlaybackSession: ObservableObject {
             isPlaying = false
             notice = nil
         }
-        activeScrub = surface
-        position = bounded(seconds)
-        requestedScrubTime = position
+        if activeScrub != surface { activeScrub = surface }
+        let target = bounded(seconds)
+        guard target != position else { return }
+        position = target
+        requestedScrubTime = target
         schedulePreview()
     }
 
@@ -1037,25 +1049,23 @@ public final class PlaybackSession: ObservableObject {
         let requested = position
         let target = visibleTarget(position)
         seekTask = Task { [weak self] in
-            guard let self else { return }
+            guard let self else { return nil }
             let completed = await PlaybackSeek.to(self.player, seconds: target, tolerance: tolerance)
-            guard !Task.isCancelled, self.mediaID == identity, self.seekID == request else { return }
+            guard !Task.isCancelled, self.mediaID == identity, self.seekID == request else { return nil }
             self.seekTask = nil
             self.isSeeking = false
             self.pendingPlaybackResume = false
             self.confirmedTime = self.bounded(self.player.currentTime().seconds)
             self.position = self.confirmedTime
-            if completed {
-                if let url = self.url {
-                    self.lastCommit = PlaybackMoment(mediaID: identity, url: url, requestedTime: requested, confirmedTime: self.confirmedTime)
-                }
-                // An explicit resume from any time before EOF must be allowed,
-                // including within the final half-frame. A seek to the exact
-                // end remains a still-frame inspection rather than playback.
-                if resumePlayback && requested < self.duration { self.startPlayback() }
-            } else {
+            guard completed, let url = self.url else {
                 self.notice = "Could not reach the requested time."
+                return nil
             }
+            let moment = PlaybackMoment(mediaID: identity, url: url, requestedTime: requested, confirmedTime: self.confirmedTime)
+            self.lastCommit = moment
+            // An explicit resume within the last half-frame still runs to EOF.
+            if resumePlayback && requested < self.duration { self.startPlayback() }
+            return moment
         }
     }
 
@@ -1065,13 +1075,20 @@ public final class PlaybackSession: ObservableObject {
         issueSeek(to: seconds, resumePlayback: resumePlayback, tolerance: tolerance.isFinite ? max(0, tolerance) : 0)
         let request = seekID
         let identity = mediaID
-        while isSeeking && seekID == request && mediaID == identity {
-            do { try await Task.sleep(for: .milliseconds(10)) }
-            catch { return nil }
+        guard let task = seekTask else { return nil }
+        // Await the exact native operation. A previous lastCommit remains available
+        // to the UI on failure but must never satisfy a newer host request.
+        let result = await withTaskCancellationHandler {
+            await task.value
+        } onCancel: {
+            task.cancel()
+            Task { @MainActor [weak self] in
+                guard let self, self.mediaID == identity, self.seekID == request, self.isSeeking else { return }
+                self.pauseAndCancelPendingTransport()
+            }
         }
-        guard !Task.isCancelled, seekID == request, mediaID == identity,
-              notice == nil, let commit = lastCommit, commit.mediaID == identity else { return nil }
-        return commit
+        guard !Task.isCancelled, seekID == request, mediaID == identity else { return nil }
+        return result
     }
 
     private func visibleTarget(_ requested: Double) -> Double {
@@ -1095,25 +1112,43 @@ public final class PlaybackSession: ObservableObject {
         isSeeking = true
         let identity = mediaID
         let request = seekID
+        // Without a video consumer AVPlayerItem can step by 250 ms instead
+        // of one sample. Borrow the host output, or supply one only for the
+        // duration of this step. Never remove an output owned by the host.
+        let output = item.outputs.contains { $0 is AVPlayerItemVideoOutput }
+            ? nil : AVPlayerItemVideoOutput(pixelBufferAttributes: nil)
+        if let output { item.add(output) }
+        pendingStep = (item, previous, count > 0, output)
         item.step(byCount: count)
-        seekTask = Task { [weak self, weak item] in
-            var observedTime: Double?
+        // The item's jump notification normally confirms the step immediately.
+        // Retain a bounded fallback for decoders that do not post a jump.
+        seekTask = Task { [weak self] in
             for _ in 0..<20 {
-                try? await Task.sleep(nanoseconds: 25_000_000)
-                guard !Task.isCancelled, let self, let item, self.mediaID == identity,
-                      self.seekID == request, self.player.currentItem === item else { return }
-                let current = item.currentTime().seconds
-                if current.isFinite, abs(current - previous) > 0.000_001 {
-                    observedTime = current
-                    break
-                }
+                try? await Task.sleep(for: .milliseconds(25))
+                guard !Task.isCancelled, let self, self.mediaID == identity, self.seekID == request else { return nil }
+                self.confirmPendingStep()
+                if self.pendingStep == nil { return nil }
             }
-            guard !Task.isCancelled, let self, self.mediaID == identity, self.seekID == request else { return }
-            self.completeFrameStep(observedTime)
+            self?.completeFrameStep(nil)
+            return nil
         }
     }
 
+    private func confirmPendingStep() {
+        guard let pendingStep, pendingStep.item === player.currentItem else { return }
+        let current = pendingStep.item.currentTime().seconds
+        let distance = (current - pendingStep.origin) * (pendingStep.forward ? 1 : -1)
+        if current.isFinite, distance > 0.000_001 { completeFrameStep(current) }
+    }
+
+    private func releaseStepOutput() {
+        if let step = pendingStep, let output = step.output { step.item.remove(output) }
+        pendingStep = nil
+    }
+
     func completeFrameStep(_ observedTime: Double?) {
+        releaseStepOutput()
+        seekTask?.cancel()
         isSeeking = false
         seekTask = nil
         guard let observedTime, observedTime.isFinite else {
@@ -1133,15 +1168,16 @@ public final class PlaybackSession: ObservableObject {
         seekID = UUID()
         seekTask?.cancel()
         seekTask = nil
+        releaseStepOutput()
         previewTask?.cancel()
         previewTask = nil
         player.currentItem?.cancelPendingSeeks()
         requestedScrubTime = nil
-        activeScrub = nil
+        if activeScrub != nil { activeScrub = nil }
         resumeAfterScrub = false
         pendingPlaybackResume = false
         rangeLoopInFlight = false
-        isSeeking = false
+        if isSeeking { isSeeking = false }
     }
 }
 

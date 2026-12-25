@@ -41,9 +41,18 @@ final class PlayerModel: ObservableObject {
         }
     }
     @Published private(set) var catalogURL: URL?
-    @Published private(set) var markers: [PlaybackMarker] = []
+    @Published private(set) var markers: [PlaybackMarker] = [] {
+        didSet {
+            labels = Set(markers.map(\.label)).sorted { $0.localizedStandardCompare($1) == .orderedAscending }
+            updateVisibleMarkers()
+        }
+    }
     @Published private(set) var catalogStatus = ""
-    @Published private(set) var hiddenLabels: Set<String> = []
+    @Published private(set) var hiddenLabels: Set<String> = [] {
+        didSet { if oldValue != hiddenLabels { updateVisibleMarkers() } }
+    }
+    private(set) var labels: [String] = []
+    private(set) var visibleMarkers: [PlaybackMarker] = []
     @Published var showTimelineMarkers: Bool {
         didSet { defaults.set(showTimelineMarkers, forKey: "view.timelineMarkers") }
     }
@@ -65,6 +74,7 @@ final class PlayerModel: ObservableObject {
         didSet { PlayerText.setLanguage(language) }
     }
     @Published private(set) var playlist: [URL] = []
+    private(set) var currentPlaylistIndex: Int?
     @Published private(set) var isLoadingPlaylist = false
     @Published var fileStatus: String?
 
@@ -79,7 +89,7 @@ final class PlayerModel: ObservableObject {
     private var historyIdentity: PlaybackPositionIdentity?
     private var historyResumeRecord: PlaybackPositionRecord?
     private var historyTimer: Task<Void, Never>?
-    private var historyObservers: Set<AnyCancellable> = []
+    private var sessionObservers: Set<AnyCancellable> = []
     private var forgottenPosition: Double?
 
     init(defaults: UserDefaults = .standard) {
@@ -102,9 +112,14 @@ final class PlayerModel: ObservableObject {
         } else {
             clearHistory()
         }
+        // Compute once per file or queue edit, not twice on every playhead tick.
+        $playlist.combineLatest(session.$url).sink { [weak self] files, url in
+            self?.currentPlaylistIndex = url.flatMap { files.firstIndex(of: $0) }
+        }.store(in: &sessionObservers)
         playerState = session.$state.sink { [weak self] state in
+            let media = self?.session.mediaID
             Task { @MainActor [weak self] in
-                guard let self, self.session.state == state else { return }
+                guard let self, self.session.mediaID == media, self.session.state == state else { return }
                 if state == .ready {
                     self.refreshMarkers()
                     self.recordRecentOpen()
@@ -121,7 +136,7 @@ final class PlayerModel: ObservableObject {
                 guard let self, self.session.mediaID == commit.mediaID else { return }
                 self.savePlaybackPosition()
             }
-        }.store(in: &historyObservers)
+        }.store(in: &sessionObservers)
         session.$isPlaying.removeDuplicates().sink { [weak self] playing in
             guard !playing, let self else { return }
             let media = self.session.mediaID
@@ -129,28 +144,27 @@ final class PlayerModel: ObservableObject {
                 guard let self, self.session.mediaID == media else { return }
                 self.savePlaybackPosition()
             }
-        }.store(in: &historyObservers)
+        }.store(in: &sessionObservers)
         session.$confirmedTime.sink { [weak self] time in
-            guard let self, time > 0, self.session.duration > 0,
+            guard let self, self.recordsCurrentMedia, self.canRememberPlaybackPosition,
+                  time > 0, self.session.duration > 0,
                   !PlaybackPositionStore.isResumable(time, duration: self.session.duration) else { return }
             let media = self.session.mediaID
             Task { @MainActor [weak self] in
                 guard let self, self.session.mediaID == media else { return }
                 self.savePlaybackPosition()
             }
-        }.store(in: &historyObservers)
+        }.store(in: &sessionObservers)
         session.$completion.compactMap { $0 }.sink { [weak self] completion in
             Task { @MainActor [weak self] in
                 guard let self else { return }
                 self.playbackCompleted(completion)
             }
-        }.store(in: &historyObservers)
+        }.store(in: &sessionObservers)
     }
 
-    var labels: [String] { Set(markers.map(\.label)).sorted { $0.localizedStandardCompare($1) == .orderedAscending } }
-
-    var visibleMarkers: [PlaybackMarker] {
-        markers.filter { !hiddenLabels.contains($0.label) }
+    private func updateVisibleMarkers() {
+        visibleMarkers = hiddenLabels.isEmpty ? markers : markers.filter { !hiddenLabels.contains($0.label) }
     }
 
     var timelineMarkers: [PlaybackMarker] { showTimelineMarkers ? visibleMarkers : [] }
@@ -468,7 +482,6 @@ final class PlayerModel: ObservableObject {
         openFile(playlist[index + direction])
     }
 
-    var currentPlaylistIndex: Int? { session.url.flatMap { playlist.firstIndex(of: $0.standardizedFileURL) } }
     func canNavigate(_ direction: Int) -> Bool {
         guard let index = currentPlaylistIndex else { return false }
         return playlist.indices.contains(index + direction)
@@ -544,7 +557,7 @@ final class PlayerModel: ObservableObject {
         catalogTask?.cancel()
         catalogTask = nil
         catalogRequest = UUID()
-        markers = []
+        if !markers.isEmpty { markers = [] }
     }
 
     func refreshMarkers() {
