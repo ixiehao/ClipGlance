@@ -13,6 +13,7 @@
 "Video" = "Video";
 "Video timeline" = "Video timeline";
 "Click, drag or scroll to seek. Hold Option for finer movement." = "Click, drag or scroll to seek. Hold Option for finer movement.";
+"Click a thumbnail to seek to its frame. Drag or scroll to browse." = "Click a thumbnail to seek to its frame. Drag or scroll to browse.";
 "Scroll to browse, Option to fine-tune" = "Scroll to browse, Option to fine-tune";
 "Previous video" = "Previous video";
 "Next video" = "Next video";

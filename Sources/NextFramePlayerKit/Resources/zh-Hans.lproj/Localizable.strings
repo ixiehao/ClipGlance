@@ -13,6 +13,7 @@
 "Video" = "视频画面";
 "Video timeline" = "视频时间轴";
 "Click, drag or scroll to seek. Hold Option for finer movement." = "点击、拖动或滑动定位，按住 Option 微调。";
+"Click a thumbnail to seek to its frame. Drag or scroll to browse." = "点击缩略图定位该画面，拖动或滑动浏览。";
 "Scroll to browse, Option to fine-tune" = "滚轮或触控板滑动浏览，按住 Option 微调";
 "Previous video" = "上一个视频";
 "Next video" = "下一个视频";

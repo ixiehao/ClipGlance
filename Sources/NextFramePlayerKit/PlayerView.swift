@@ -21,6 +21,7 @@ public struct PlayerView: View {
     private let keyboardEnabled: Bool
     private let fullscreen: Bool
     private let onWindowedControlHeightChange: ((CGFloat) -> Void)?
+    @StateObject private var filmstripSampler = FilmstripSampler()
     @State private var localFilmstrip = true
     @State private var showTimeEntry = false
     @State private var showVolume = false
@@ -89,7 +90,11 @@ public struct PlayerView: View {
         .onChange(of: fullscreen) { _ in revealControls() }
         .onChange(of: session.isPlaying) { _ in revealControls() }
         .onChange(of: session.activeScrub) { _ in revealControls() }
-        .onChange(of: session.mediaID) { _ in revealControls(); showTimeEntry = false }
+        .onChange(of: session.mediaID) { media in
+            filmstripSampler.reset(for: media)
+            revealControls()
+            showTimeEntry = false
+        }
         .onChange(of: showTimeEntry) { _ in revealControls() }
         .onChange(of: showVolume) { _ in revealControls() }
         .onDisappear { hideTask?.cancel() }
@@ -174,8 +179,9 @@ public struct PlayerView: View {
                 MarkerLane(markers: markers, duration: session.duration) { onActivate(); session.seek(to: $0) }
             }
             if filmstripVisibility.wrappedValue, session.isReady {
-                FilmstripView(session: session).id(session.mediaID)
-                    .simultaneousGesture(TapGesture().onEnded { onActivate() })
+                FilmstripView(session: session, sampler: filmstripSampler, axis: TimeAxis(duration: session.duration), onActivate: onActivate)
+                    .id(session.mediaID)
+                    .zIndex(1)
             }
             ProgressTimeline(session: session, onActivate: onActivate).id(session.mediaID)
             controlRow

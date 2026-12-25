@@ -1,57 +1,25 @@
-import AVFoundation
+import AppKit
 import MediaPlayback
 import SwiftUI
-
-struct FilmstripSample {
-    let image: CGImage
-    let actualTime: Double
-}
-
-@MainActor
-final class FilmstripSampler: ObservableObject {
-    @Published private(set) var samples: [Int: FilmstripSample] = [:]
-    private var requestID = UUID()
-
-    static func times(duration: Double, count: Int) -> [Double] {
-        guard duration.isFinite, duration > 0, count > 0 else { return [] }
-        return (0..<count).map { (Double($0) + 0.5) * duration / Double(count) }
-    }
-
-    func load(asset: AVURLAsset?, duration: Double, count: Int) async {
-        let request = UUID()
-        requestID = request
-        samples = [:]
-        guard let asset else { return }
-        let generator = AVAssetImageGenerator(asset: asset)
-        generator.appliesPreferredTrackTransform = true
-        generator.maximumSize = CGSize(width: 224, height: 144)
-        generator.requestedTimeToleranceBefore = CMTime(seconds: min(0.5, duration / Double(count * 4)), preferredTimescale: 600)
-        generator.requestedTimeToleranceAfter = generator.requestedTimeToleranceBefore
-        await withTaskCancellationHandler {
-            for (index, time) in Self.times(duration: duration, count: count).enumerated() {
-                guard !Task.isCancelled, requestID == request else { return }
-                guard let result = try? await generator.image(at: CMTime(seconds: time, preferredTimescale: 60_000)) else { continue }
-                guard !Task.isCancelled, requestID == request else { return }
-                samples[index] = FilmstripSample(image: result.image, actualTime: result.actualTime.seconds)
-            }
-        } onCancel: {
-            generator.cancelAllCGImageGeneration()
-        }
-    }
-}
 
 @MainActor
 struct FilmstripView: View {
     @ObservedObject var session: PlaybackSession
-    @StateObject private var sampler = FilmstripSampler()
+    @ObservedObject var sampler: FilmstripSampler
+    let axis: TimeAxis
+    var onActivate: () -> Void
+    @StateObject private var hoverSampler = HoverFrameSampler()
     @State private var hover: CGFloat?
     @State private var lastDragX: CGFloat?
+    @State private var clickTarget: Double?
+    @State private var dragging = false
     @GestureState private var tracking = false
 
     private struct Request: Hashable {
         let media: UUID
-        let ready: Bool
+        let axis: TimeAxis
         let count: Int
+        let ready: Bool
     }
 
     var body: some View {
@@ -60,13 +28,14 @@ struct FilmstripView: View {
             let height = geometry.size.height
             let count = min(16, max(6, Int(width / 82)))
             let cellWidth = max(1, (width - CGFloat(count - 1)) / CGFloat(count))
-            let request = Request(media: session.mediaID, ready: session.isReady, count: count)
+            let request = Request(media: session.mediaID, axis: axis, count: count, ready: session.isReady)
+            let times = axis.sampleTimes(count: count)
             ZStack(alignment: .leading) {
                 HStack(spacing: 1) {
                     ForEach(0..<count, id: \.self) { index in
                         ZStack {
                             Rectangle().fill(PlayerPalette.raised)
-                            if let sample = sampler.samples[index] {
+                            if times.indices.contains(index), let sample = displayedSample(at: times[index], count: count) {
                                 Image(decorative: sample.image, scale: 1).resizable().scaledToFit()
                             } else if session.isReady {
                                 Rectangle().fill(.secondary.opacity(0.1))
@@ -77,16 +46,15 @@ struct FilmstripView: View {
                     }
                 }
                 if session.isReady {
-                    let offset = playhead(width: width)
+                    let offset = width * CGFloat(axis.fraction(for: session.position))
                     Rectangle().fill(Color.accentColor).frame(width: 2)
                         .shadow(color: .black.opacity(0.5), radius: 1)
                         .offset(x: max(0, min(width - 2, offset - 1)))
                         .allowsHitTesting(false)
                     if let hover {
                         Rectangle().fill(.white.opacity(0.7)).frame(width: 1)
-                            .offset(x: max(0, min(width - 1, hover)))
-                            .allowsHitTesting(false)
-                        Text(PlayerTime.code(PlayerTime.time(at: hover, width: width, duration: session.duration)))
+                            .offset(x: max(0, min(width - 1, hover))).allowsHitTesting(false)
+                        Text(PlayerTime.code(axis.time(at: hover, width: width)))
                             .font(.system(.caption2, design: .monospaced).weight(.medium))
                             .padding(.horizontal, 5).padding(.vertical, 3)
                             .foregroundStyle(.white)
@@ -103,53 +71,100 @@ struct FilmstripView: View {
                 .onChanged { value in
                     guard session.isReady else { return }
                     let x = value.location.x
-                    let target: Double
-                    if let previous = lastDragX {
+                    if lastDragX == nil {
+                        clickTarget = sampler.clickTime(at: x, width: width, mediaID: session.mediaID, axis: axis, count: count)
+                    }
+                    if dragging || abs(value.translation.width) >= 3 {
                         let scale = NSEvent.modifierFlags.contains(.option) ? 0.2 : 1.0
-                        target = session.position + Double(x - previous) / Double(width) * session.duration * scale
-                    } else {
-                        target = PlayerTime.time(at: x, width: width, duration: session.duration)
+                        let target: Double
+                        if dragging, let previous = lastDragX {
+                            target = session.position + Double(x - previous) / Double(width) * axis.span * scale
+                        } else if scale < 1 {
+                            target = session.position + Double(value.translation.width) / Double(width) * axis.span * scale
+                        } else {
+                            target = axis.time(at: x, width: width)
+                        }
+                        dragging = true
+                        onActivate()
+                        session.scrub(to: target, surface: .filmstripDrag)
+                        requestPreview(at: x, width: width, dragging: true)
                     }
                     lastDragX = x
-                    session.scrub(to: target, surface: .filmstripDrag)
                 }
-                .onEnded { _ in finishDrag() })
+                .onEnded { _ in
+                    if !dragging, let clickTarget, session.isReady {
+                        onActivate()
+                        session.scrub(to: clickTarget, surface: .filmstripDrag)
+                    }
+                    finishDrag()
+                })
             .onChange(of: tracking) { active in
                 if !active { Task { @MainActor in if !tracking { finishDrag() } } }
             }
             .onContinuousHover { phase in
                 switch phase {
-                case .active(let point): hover = session.isReady ? point.x : nil
-                case .ended: hover = nil
+                case .active(let point): requestPreview(at: point.x, width: width)
+                case .ended: hover = nil; hoverSampler.clear()
+                }
+            }
+            .onChange(of: axis) { _ in
+                if let hover { hoverSampler.clear(); requestPreview(at: hover, width: width, dragging: dragging) }
+            }
+            .overlay(alignment: .topLeading) {
+                if let hover, let sample = hoverSampler.sample, sample.mediaID == session.mediaID, axis.contains(sample.actualTime) {
+                    let popupWidth = min(320, width)
+                    let popupHeight = popupWidth * 9 / 16
+                    VStack(spacing: 4) {
+                        Image(decorative: sample.image, scale: 1).resizable().scaledToFit()
+                            .frame(width: popupWidth, height: popupHeight)
+                        Text(PlayerTime.code(sample.actualTime))
+                            .font(.system(.caption, design: .monospaced).weight(.medium))
+                            .padding(.bottom, 5)
+                    }
+                    .foregroundStyle(PlayerPalette.primary)
+                    .background(.black, in: RoundedRectangle(cornerRadius: 6))
+                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(PlayerPalette.separator) }
+                    .position(x: min(width - popupWidth / 2, max(popupWidth / 2, hover)), y: -popupHeight / 2 - 20)
+                    .allowsHitTesting(false)
+                    .accessibilityHidden(true)
                 }
             }
             .playbackWheelSeek(isEnabled: session.isReady,
-                               onMove: { session.scrubByWheel($0, surface: .filmstripWheel) },
+                               onMove: { onActivate(); session.scrubByWheel($0, surface: .filmstripWheel) },
                                onEnd: { session.finishScrub(.filmstripWheel) })
             .task(id: request) {
-                await sampler.load(asset: session.isReady ? session.asset : nil, duration: session.duration, count: count)
+                await sampler.load(asset: session.isReady ? session.asset : nil, mediaID: session.mediaID,
+                                   axis: axis, count: count, priority: session.position)
             }
             .accessibilityRepresentation {
-                Slider(value: Binding(get: { session.position }, set: { session.seek(to: $0) }),
-                       in: 0...max(0.001, session.duration)) { Text(PlayerText.string("Video timeline")) }
+                Slider(value: Binding(get: { min(axis.end, max(axis.start, session.position)) }, set: { session.seek(to: $0) }),
+                       in: axis.start...max(axis.start + 0.001, axis.end)) { Text(PlayerText.string("Video timeline")) }
                     .accessibilityValue(PlayerTime.code(session.position))
                     .accessibilityIdentifier("player-filmstrip")
                     .disabled(!session.isReady)
             }
-            .help(PlayerText.string("Click, drag or scroll to seek. Hold Option for finer movement."))
+            .help(PlayerText.string("Click a thumbnail to seek to its frame. Drag or scroll to browse."))
         }
         .frame(height: 62)
-        .onDisappear { finishDrag(); session.finishScrub(.filmstripWheel) }
+        .onDisappear { finishDrag(); session.finishScrub(.filmstripWheel); hoverSampler.clear() }
+    }
+
+    private func displayedSample(at time: Double, count: Int) -> FilmstripSample? {
+        sampler.sample(at: time, mediaID: session.mediaID, axis: axis, count: count)
+    }
+
+    private func requestPreview(at x: CGFloat, width: CGFloat, dragging: Bool = false) {
+        guard session.isReady else { return }
+        hover = min(width, max(0, x))
+        hoverSampler.request(asset: session.asset, mediaID: session.mediaID,
+                             time: axis.time(at: x, width: width), dragging: dragging)
     }
 
     private func finishDrag() {
         lastDragX = nil
+        clickTarget = nil
+        dragging = false
         session.finishScrub(.filmstripDrag)
-    }
-
-    private func playhead(width: CGFloat) -> CGFloat {
-        guard session.duration > 0 else { return 0 }
-        return width * CGFloat(session.position / session.duration)
     }
 }
 
