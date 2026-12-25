@@ -32,6 +32,31 @@ public struct PlaybackMoment: Equatable, Sendable {
     public let confirmedTime: Double
 }
 
+/// One-shot natural completion of the current item. Manual seeks, frame steps and
+/// scrubbing never produce this event; `mediaID` binds it to the item that ended.
+public struct PlaybackCompletion: Equatable, Sendable {
+    public let mediaID: UUID
+    public let url: URL
+}
+
+/// An A–B interval on the media timeline. It stays as a user setting even while
+/// the loop is temporarily inactive (paused, out of range or in Picture in Picture).
+public struct PlaybackRange: Equatable, Sendable {
+    public let start: Double
+    public let end: Double
+
+    public init(start: Double, end: Double) {
+        self.start = start
+        self.end = end
+    }
+
+    public var duration: Double { max(0, end - start) }
+
+    public func contains(_ time: Double, tolerance: Double = 0.0005) -> Bool {
+        time.isFinite && time >= start - tolerance && time <= end + tolerance
+    }
+}
+
 public struct SubtitleTrack: Identifiable, Equatable, Sendable {
     public let id: Int
     public let title: String
@@ -74,11 +99,34 @@ public final class PlaybackSession: ObservableObject {
     @Published public private(set) var notice: String?
     @Published public private(set) var activeScrub: ScrubSurface?
     @Published public private(set) var lastCommit: PlaybackMoment?
+    /// Published once when playback reaches the natural end of the current item.
+    /// The host decides what to do next; the session itself never auto-advances.
+    @Published public private(set) var completion: PlaybackCompletion?
+    /// Pending A/B points on the confirmed media timeline. Markers appear only
+    /// once both points form a valid interval.
+    @Published public private(set) var rangeStart: Double?
+    @Published public private(set) var rangeEnd: Double?
+    @Published public private(set) var isRangeLoopActive = false
+    /// Number of completed, confirmed returns to point A. Used by native probes.
+    public private(set) var completedRangeLoops = 0
+    /// Internal diagnostics for the A–B loop probe; the last 64 landings only.
+    struct RangeLoopSample: Equatable {
+        let range: PlaybackRange
+        let rate: Float
+        let triggerTime: Double
+        let landedTime: Double
+    }
+    private(set) var rangeLoopSamples: [RangeLoopSample] = []
     public private(set) var asset: AVURLAsset?
     public let resumesPlaybackAfterScrub: Bool
     public let openTimeout: TimeInterval?
 
     private var frameDuration = 1.0 / 30
+    private var rangeBoundaryObserver: Any?
+    private var rangeClock: Any?
+    private var rangeLoopInFlight = false
+    private var rangeLoopSuppressed = false
+    private var rangeLoopResumeAfterSuppression = false
     private var resumeAfterScrub = false
     private var requestedScrubTime: Double?
     private var loadTask: Task<Void, Never>?
@@ -108,6 +156,11 @@ public final class PlaybackSession: ObservableObject {
     }
     public var isReady: Bool { state == .ready }
     public var canStep: Bool { isReady && activeScrub == nil && !isSeeking }
+    public var frameDurationSeconds: Double { frameDuration }
+    public var playbackRange: PlaybackRange? {
+        guard let start = rangeStart, let end = rangeEnd, end > start else { return nil }
+        return PlaybackRange(start: start, end: end)
+    }
     public var displaySize: CGSize? {
         guard let size = presentationSize else { return nil }
         return rotationQuarterTurns.isMultiple(of: 2) ? size : CGSize(width: size.height, height: size.width)
@@ -128,10 +181,15 @@ public final class PlaybackSession: ObservableObject {
     }
 
     public func open(_ file: URL, at seconds: Double = 0) {
-        open(file, at: seconds, expectedResumeDuration: nil)
+        open(file, at: seconds, expectedResumeDuration: nil, autoplay: false)
     }
 
     public func open(_ file: URL, at seconds: Double, expectedResumeDuration: Double?) {
+        open(file, at: seconds, expectedResumeDuration: expectedResumeDuration, autoplay: false)
+    }
+
+    /// `autoplay` is opt-in so embedded hosts keep the pause-after-open default.
+    public func open(_ file: URL, at seconds: Double, expectedResumeDuration: Double?, autoplay: Bool) {
         close()
         guard file.isFileURL else {
             state = .failed("Please open a local video file.")
@@ -163,7 +221,7 @@ public final class PlaybackSession: ObservableObject {
                    (!expectedResumeDuration.isFinite || abs(length - expectedResumeDuration) > 0.1 || seconds >= length) {
                     start = 0
                 } else { start = seconds }
-                self.observe(item, identity: identity, start: start)
+                self.observe(item, identity: identity, start: start, autoplay: autoplay)
             } catch {
                 guard !Task.isCancelled, let self, self.mediaID == identity else { return }
                 self.fail("Unable to open this video.")
@@ -178,7 +236,7 @@ public final class PlaybackSession: ObservableObject {
         }
     }
 
-    private func observe(_ item: AVPlayerItem, identity: UUID, start: Double) {
+    private func observe(_ item: AVPlayerItem, identity: UUID, start: Double, autoplay: Bool) {
         sizeObservation = item.observe(\.presentationSize, options: [.initial, .new]) { [weak self, weak item] _, _ in
             Task { @MainActor [weak self, weak item] in
                 guard let self, let item, self.mediaID == identity, self.player.currentItem === item else { return }
@@ -197,7 +255,8 @@ public final class PlaybackSession: ObservableObject {
                     self.attachClock(item, identity: identity)
                     self.loadAudioTracks(for: item, identity: identity)
                     self.loadSubtitleTracks(for: item, identity: identity)
-                    if start > 0 { self.seek(to: start) }
+                    if start > 0 { self.seek(to: start, resumePlayback: autoplay) }
+                    else if autoplay { self.startPlayback() }
                 case .failed:
                     self.fail("This video cannot be played by macOS.")
                 case .unknown: break
@@ -225,9 +284,17 @@ public final class PlaybackSession: ObservableObject {
             Task { @MainActor in
                 guard let self, self.mediaID == identity, self.activeScrub == nil, !self.isSeeking,
                       self.player.currentTime().seconds >= self.duration - self.frameDuration else { return }
+                // A range loop owns the end of the interval, even when B is the last frame.
+                if self.isRangeLoopActive, let range = self.playbackRange {
+                    self.loopRange(to: range)
+                    return
+                }
                 self.isPlaying = false
                 self.position = self.duration
                 self.confirmedTime = self.bounded(self.player.currentTime().seconds)
+                if let url = self.url {
+                    self.completion = PlaybackCompletion(mediaID: identity, url: url)
+                }
             }
         }, didSelect: { [weak self] in
             Task { @MainActor in
@@ -305,6 +372,8 @@ public final class PlaybackSession: ObservableObject {
         loadDeadline?.cancel()
         loadDeadline = nil
         cancelTransport()
+        completion = nil
+        resetRangeState()
         externalTransportActive = false
         externalRateObservation = nil
         externalStatusObservation = nil
@@ -495,8 +564,224 @@ public final class PlaybackSession: ObservableObject {
     }
 
     private func startPlayback() {
+        completion = nil
         isPlaying = true
         player.playImmediately(atRate: rate)
+    }
+
+    // MARK: - Range loop (A–B)
+
+    /// Set point A from the confirmed time (or an explicit time). Setting A never
+    /// seeks; a valid existing B is kept and the interval is reactivated.
+    @discardableResult
+    public func setRangeStart(at time: Double? = nil) -> Bool {
+        guard isReady else { return false }
+        let raw = time ?? confirmedTime
+        guard raw.isFinite else { return false }
+        let start = bounded(raw)
+        notice = nil
+        rangeStart = start
+        if let end = rangeEnd, end - start >= frameDuration - 0.000_001 {
+            activateRangeLoop()
+        } else {
+            rangeEnd = nil
+            deactivateRangeLoop()
+        }
+        return true
+    }
+
+    /// Set point B. B must be later than A by at least one nominal frame.
+    @discardableResult
+    public func setRangeEnd(at time: Double? = nil) -> Bool {
+        guard isReady else { return false }
+        let raw = time ?? confirmedTime
+        guard raw.isFinite else { return false }
+        guard let start = rangeStart else {
+            notice = "Set point A first."
+            return false
+        }
+        let end = bounded(raw)
+        guard end > start, end - start >= frameDuration - 0.000_001 else {
+            notice = "Point B must be later than point A by at least one frame."
+            return false
+        }
+        notice = nil
+        rangeEnd = end
+        activateRangeLoop()
+        return true
+    }
+
+    public func setRangeLoopActive(_ active: Bool) {
+        guard isRangeLoopActive != active else { return }
+        guard active else {
+            deactivateRangeLoop()
+            return
+        }
+        guard playbackRange != nil, isReady else { return }
+        notice = nil
+        activateRangeLoop()
+    }
+
+    /// The native Picture in Picture window has its own transport; suspend the
+    /// range loop there and restore the user's intent when the floating window ends.
+    public func setRangeLoopSuppressed(_ suppressed: Bool) {
+        guard suppressed != rangeLoopSuppressed else { return }
+        rangeLoopSuppressed = suppressed
+        if suppressed {
+            rangeLoopResumeAfterSuppression = isRangeLoopActive
+            if isRangeLoopActive { deactivateRangeLoop(keepingResumeIntent: true) }
+            if playbackRange != nil { notice = "Range loop is unavailable in Picture in Picture." }
+        } else {
+            let shouldResume = rangeLoopResumeAfterSuppression
+            rangeLoopResumeAfterSuppression = false
+            if notice == "Range loop is unavailable in Picture in Picture." { notice = nil }
+            if shouldResume, playbackRange != nil, isReady { activateRangeLoop() }
+        }
+    }
+
+    public func clearPlaybackRange() {
+        notice = nil
+        rangeStart = nil
+        rangeEnd = nil
+        isRangeLoopActive = false
+        rangeLoopResumeAfterSuppression = false
+        rangeLoopSamples.removeAll()
+        if rangeLoopInFlight {
+            cancelTransport()
+            player.pause()
+            isPlaying = false
+        }
+        removeRangeObservers()
+    }
+
+    private func activateRangeLoop() {
+        guard let range = playbackRange, isReady, player.currentItem != nil else { return }
+        notice = nil
+        isRangeLoopActive = true
+        rangeLoopResumeAfterSuppression = false
+        installRangeObservers(for: range)
+    }
+
+    private func deactivateRangeLoop(keepingResumeIntent: Bool = false) {
+        guard isRangeLoopActive || rangeBoundaryObserver != nil || rangeClock != nil || rangeLoopInFlight else { return }
+        isRangeLoopActive = false
+        if !keepingResumeIntent { rangeLoopResumeAfterSuppression = false }
+        if rangeLoopInFlight {
+            cancelTransport()
+            player.pause()
+            isPlaying = false
+        }
+        removeRangeObservers()
+    }
+
+    private func deactivateRangeLoopIfOutside(_ time: Double) {
+        guard isRangeLoopActive, let range = playbackRange, !range.contains(time) else { return }
+        deactivateRangeLoop()
+    }
+
+    private func resetRangeState() {
+        rangeStart = nil
+        rangeEnd = nil
+        isRangeLoopActive = false
+        rangeLoopInFlight = false
+        rangeLoopSuppressed = false
+        rangeLoopResumeAfterSuppression = false
+        rangeLoopSamples.removeAll()
+        removeRangeObservers()
+    }
+
+    private func removeRangeObservers() {
+        if let rangeBoundaryObserver {
+            player.removeTimeObserver(rangeBoundaryObserver)
+            self.rangeBoundaryObserver = nil
+        }
+        if let rangeClock {
+            player.removeTimeObserver(rangeClock)
+            self.rangeClock = nil
+        }
+        player.currentItem?.forwardPlaybackEndTime = .invalid
+    }
+
+    private func installRangeObservers(for range: PlaybackRange) {
+        removeRangeObservers()
+        guard let item = player.currentItem else { return }
+        let endTime = CMTime(seconds: range.end, preferredTimescale: 60_000)
+        item.forwardPlaybackEndTime = endTime
+        let identity = mediaID
+        // Three independent signals: the native end time stops playback, the
+        // boundary observer reports the crossing, and a 10 ms clock catches any
+        // missed boundary (for example when B is the very last frame).
+        rangeBoundaryObserver = player.addBoundaryTimeObserver(forTimes: [NSValue(time: endTime)], queue: .main) { [weak self] in
+            Task { @MainActor [weak self] in
+                guard let self, self.mediaID == identity else { return }
+                self.handleRangeBoundary()
+            }
+        }
+        rangeClock = player.addPeriodicTimeObserver(forInterval: CMTime(value: 1, timescale: 100), queue: .main) { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, self.mediaID == identity else { return }
+                self.handleRangeBoundary()
+            }
+        }
+    }
+
+    private func handleRangeBoundary() {
+        guard isRangeLoopActive, !isSeeking, !rangeLoopInFlight, activeScrub == nil,
+              isPlaying, let range = playbackRange else { return }
+        let current = player.currentTime().seconds
+        guard current.isFinite, current >= range.end - 0.0005 else { return }
+        loopRange(to: range)
+    }
+
+    private func loopRange(to range: PlaybackRange) {
+        guard isReady, let item = player.currentItem, activeScrub == nil, !rangeLoopInFlight else { return }
+        let identity = mediaID
+        let triggerTime = player.currentTime().seconds
+        let triggerRate = rate
+        cancelTransport()
+        let request = seekID
+        player.pause()
+        isPlaying = false
+        notice = nil
+        rangeLoopInFlight = true
+        isSeeking = true
+        pendingPlaybackResume = true
+        position = range.start
+        seekTask = Task { [weak self, weak item] in
+            guard let self else { return }
+            let completed = await PlaybackSeek.to(self.player, seconds: range.start)
+            guard !Task.isCancelled, self.mediaID == identity, self.seekID == request else { return }
+            self.seekTask = nil
+            self.rangeLoopInFlight = false
+            self.isSeeking = false
+            self.pendingPlaybackResume = false
+            guard item == nil || self.player.currentItem === item else { return }
+            self.confirmedTime = self.bounded(self.player.currentTime().seconds)
+            self.position = self.confirmedTime
+            if completed {
+                self.completedRangeLoops += 1
+                self.rangeLoopSamples.append(RangeLoopSample(range: range, rate: triggerRate,
+                                                             triggerTime: triggerTime, landedTime: self.confirmedTime))
+                if self.rangeLoopSamples.count > 64 {
+                    self.rangeLoopSamples.removeFirst(self.rangeLoopSamples.count - 64)
+                }
+                if let url = self.url {
+                    self.lastCommit = PlaybackMoment(mediaID: identity, url: url, requestedTime: range.start,
+                                                     confirmedTime: self.confirmedTime)
+                }
+                if self.isRangeLoopActive, self.playbackRange == range, self.activeScrub == nil {
+                    self.startPlayback()
+                }
+            } else {
+                self.notice = "Could not return to point A."
+            }
+        }
+    }
+
+    public func adjustVolume(by delta: Float) {
+        guard delta.isFinite else { return }
+        let next = ((volume + delta) * 100).rounded() / 100
+        setVolume(min(1, max(0, next)))
     }
 
     public func setRate(_ newRate: Float) {
@@ -580,6 +865,7 @@ public final class PlaybackSession: ObservableObject {
         player.pause()
         isPlaying = false
         position = bounded(seconds)
+        deactivateRangeLoopIfOutside(position)
         notice = nil
         isSeeking = true
         pendingPlaybackResume = resumePlayback
@@ -654,6 +940,7 @@ public final class PlaybackSession: ObservableObject {
         }
         confirmedTime = bounded(observedTime)
         position = confirmedTime
+        deactivateRangeLoopIfOutside(confirmedTime)
         if let url {
             lastCommit = PlaybackMoment(mediaID: mediaID, url: url, requestedTime: nil, confirmedTime: confirmedTime)
         }
@@ -670,6 +957,7 @@ public final class PlaybackSession: ObservableObject {
         activeScrub = nil
         resumeAfterScrub = false
         pendingPlaybackResume = false
+        rangeLoopInFlight = false
         isSeeking = false
     }
 }

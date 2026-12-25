@@ -1,4 +1,34 @@
+import AppKit
 import CoreGraphics
+
+/// One-shot window size commands offered in the View menu.
+enum VideoWindowSizeAction: String, CaseIterable {
+    case half, actual, fit
+
+    var titleKey: String {
+        switch self {
+        case .half: return "Half Size"
+        case .actual: return "Actual Size"
+        case .fit: return "Fit to Screen"
+        }
+    }
+
+    var keyEquivalent: String {
+        switch self {
+        case .half: return "2"
+        case .actual: return "1"
+        case .fit: return "3"
+        }
+    }
+}
+
+/// Keeps the ordinary window's level in sync with the user's pin preference
+/// without competing with system fullscreen or the floating PiP window.
+enum WindowLevelPolicy {
+    static func level(alwaysOnTop: Bool, fullscreen: Bool, pictureInPicture: Bool, transitioning: Bool) -> NSWindow.Level {
+        alwaysOnTop && !fullscreen && !pictureInPicture && !transitioning ? .floating : .normal
+    }
+}
 
 /// Sizes the video surface independently of the window's surrounding controls.
 struct VideoWindowLayout {
@@ -30,6 +60,26 @@ struct VideoWindowLayout {
         // to be. Keep the full frame visible and the controls usable in that case.
         return CGSize(width: max(minimum.width, width) + sidebarWidth,
                       height: max(minimum.height, width / aspect) + controlsHeight)
+    }
+
+    /// Largest video long edge that still fits the available area without cropping.
+    func fittingLongEdge() -> CGFloat {
+        let limit = videoSize(in: available)
+        let width = min(limit.width, limit.height * aspect)
+        guard width.isFinite, width > 0 else { return 0 }
+        return aspect >= 1 ? width : width / aspect
+    }
+
+    /// Video long edge in points for a size action. Actual size maps one source
+    /// display pixel to one backing pixel of the window's current screen; half
+    /// size halves that edge and relies on the usual screen clamping.
+    func longEdge(for action: VideoWindowSizeAction, displayLongEdge: CGFloat, backingScale: CGFloat) -> CGFloat {
+        let scale = max(1, backingScale)
+        switch action {
+        case .actual: return displayLongEdge / scale
+        case .half: return displayLongEdge / (2 * scale)
+        case .fit: return fittingLongEdge()
+        }
     }
 
     func longEdge(forResizeFrom current: CGSize, to proposed: CGSize) -> CGFloat {

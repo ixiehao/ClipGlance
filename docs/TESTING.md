@@ -25,6 +25,9 @@ NEXTFRAMEPLAYER_TEST_AUDIO_VIDEO="$PWD/.build/qa-fixtures/h264-audio-tracks-640x
 
 # 3. 兼容矩阵实测
 bash Scripts/check-compatibility.sh
+
+# 4. A–B 区间循环真实媒体探针（约 45 秒，写入 .build/range-loop-probe.log）
+bash Scripts/probe-range-loop.sh
 ```
 
 `make-fixtures.sh` 结束时会打印第 2、3 步的完整命令，可直接复制。
@@ -76,7 +79,7 @@ bash Scripts/make-fixtures.sh --list         # 看名称与用途
 | `testNativePlaybackSeekAndSwitch` | **是**（`primary`） | 真实解码、定位、步进、切换与实际显示尺寸，需设置 `NEXTFRAMEPLAYER_TEST_VIDEO` |
 | `CatalogTests` 四项 | 否 | 各自在临时目录里自建合成 SQLite 库与假视频文件，不读真实素材库 |
 | `ViewStateTests` 八项 | 否 | 菜单动态标题与状态、侧栏切换和回退、播放列表去重及按序导航、时间轴标记显示偏好持久化及连接生命周期、胶片范围菜单 |
-| `VideoWindowLayoutTests` 四项 | 否 | 常见与极端宽高比、面板尺寸、屏幕边界和窗口拖动算法 |
+| `VideoWindowLayoutTests` 七项 | 否 | 常见与极端宽高比、面板尺寸、屏幕边界和窗口拖动算法；置顶层级在全屏/画中画/切换中让位；实际大小、50% 与适合屏幕在 1×/2× backingScale、4K 夹取和竖屏下的边长 |
 | `testNativeWindowMatchesPresentationWithPanelsAndVideoSwitches` | **是**（`primary`，建议同时生成 `portrait` 和 `rotated`） | 真实 AppKit 窗口与 AVPlayerLayer 显示矩形比较，验证贴合影片、面板开关、局部范围、调整窗口、播放沉浸隐藏上下栏时尺寸稳定、暂停恢复和换片 |
 | `FilmstripTests` 七项 | 六项需要合成夹具，时间轴映射测试无需夹具 | 缓存重排与换片隔离、旧范围解码取消、实际缩略图点击、播放中悬停独立取帧、真实 VFR PTS、120s 短场景局部寻帧及长 GOP/4K 缓存实测 |
 | `TimelineInteractionTests` 六项 | 一项需要合成夹具 | 双向自然滚动、按范围调整灵敏度、Option 微调、主轴锁定、限制惯性、触边共享时间轴与真实 seek |
@@ -85,6 +88,12 @@ bash Scripts/make-fixtures.sh --list         # 看名称与用途
 | `PlaybackPositionTests` 两项 | 一项需要 `primary` | 跨实例恢复、换片、未确认拖动不覆盖、从头播放、关闭记忆及文件变更隔离 |
 | `AudioTrackTests` 两项 | `audio` 与 `primary` | 双音轨的真实选中项、播放状态与定位保持、换片隔离、外部 AVPlayer 播放控制同步 |
 | `PictureInPictureTests` 两项 | 一项需要 `primary` | 原生画中画可用状态、旋转与关闭；系统浮窗实际交互需桌面实测 |
+| `PlaybackModeAndRangeTests` 六项 | 一项需要 `primary` | 自然播放完成事件只发一次且手动定位静默；区间校验、画中画抑制与重置及 `forwardPlaybackEndTime`；到达 B 后零容差折返 A；音量 5% 步进取整、夹取与解除静音；区间几何与时间显示标题；时间输入校验 |
+| `MediaInfoTests` 三项 | 一项需要 `primary` | FourCC、编码名与宽高比口径（16:9、9:16、1:1、8:5、2.31:1）；真实夹具 640×360 / 12s / 30fps / H.264（avc1）/ 0 音轨；VFR 仅名义帧率、缺失文件报错 |
+| `LocalizationTests` 一项 | 否 | 中英 `.strings` 键集合一致、无空值、关键键在英文中 key 与 value 相同且中文已翻译 |
+| `Build14AppTests` 十项 | 部分需要 `primary` | 偏好持久化与恢复默认的范围（保留最近列表与胶片设置）、最近打开去重/上限 20/失效原因/保留当前播放、播放列表移除、上下移、拖放、自然排序及手动队列不被目录扫描覆盖、信息面板格式化与加载、换片、清空、关闭 |
+| `Build14PlaybackTests` 两项 | **是**（`primary`） | 播放完停止/顺序播放/单片循环/列表循环跨曲目行为与末项处理；菜单命令驱动共享状态（播放与静音标题键位、音量 5%、跳转请求、A/B 命令、首尾定位停在目标帧、五帧步进、信息菜单） |
+| `RangeLoopProbeTests` 一项（opt-in） | `flash`、`primary`，可选 `longgop`、`vfr` | 仅 `NEXTFRAMEPLAYER_RANGE_PROBE=1` 时执行，用 `Scripts/probe-range-loop.sh` 运行并统计 A–B 落点误差、越界、漂移与黄色帧命中 |
 
 不设环境变量跑 `swift test` 会跳过原生媒体集成用例。原生窗口用例需要 macOS 显示服务，并自动查找与 `primary` 同目录的两个竖屏夹具；也可分别用 `NEXTFRAMEPLAYER_TEST_PORTRAIT`、`NEXTFRAMEPLAYER_TEST_ROTATED` 指定文件。若两者都缺少，用例仅覆盖横屏。完整验收执行快速开始的四条夹具生成命令，设置列出的全部媒体环境变量运行测试。
 
@@ -163,6 +172,54 @@ Build 12 取消底栏的预览范围独立行，保留原生视图菜单。实�
 
 统一侧栏分别检查播放列表和标记同时显示、单独显隐和只读标记查询。旋转从「视频」菜单执行左转/右转/恢复时，检查横竖显示比例以及当前媒体和已确认时间未产生额外 seek；字幕按钮及字幕菜单验证嵌入轨、SRT/VTT/ASS 文本外置文件、精确同名加载、关闭和延迟调整。完整 ASS 特效与实际字幕显示样式另作实机目视验收。
 
+### Build 14 实测基线（2026-12-25 14:40–14:45 CST）
+
+macOS 27.3 · arm64 · Swift 6.4.2，Debug 测试进程，带齐 `primary`、`flash`、`subtitles`、`audio` 四类夹具（同目录含 `longgop`、`vfr` 等 8 个合成视频）：
+
+- `swift test --disable-sandbox`：**75 项执行 / 75 项通过 / 0 跳过**（`VideoLocatorBridge` 4、`NextFramePlayerKit` 42、`NextFramePlayerApp` 29）。Kit 分项：Player 6、Filmstrip 7、FrameCapture 5、TimelineInteraction 6、Subtitle 3、AudioTrack 2、PictureInPicture 2、PlaybackModeAndRange 6、MediaInfo 3、Localization 1、RangeLoopProbe 1（未设探针变量时直接返回）。App 分项：Build14App 10、Build14Playback 2、PlaybackPosition 2、VideoWindowLayout 7、ViewState 8。
+- `bash Scripts/check-compatibility.sh`：8 个夹具 **8/8 通过**，定位误差均 0.0 ms，定位耗时 4.3–38.2 ms，零容差缩略图 10.0–38.7 ms，VFR 帧间隔 33–67 ms 被正确识别。
+
+| 文件 | 编码 | 分辨率 | 帧率 | 时长 | 变帧率 | 定位误差 | 定位耗时 | 逐帧 | 缩略图 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `h264-640x360-30fps-12s.mp4` | avc1 | 640x360 | 30.00 | 12.00s | 否 | 0.0 ms | 4.9 ms | 支持 | 28.6 ms |
+| `h264-audio-tracks-640x360-30fps-12s.mp4` | avc1 | 640x360 | 30.00 | 12.00s | 否 | 0.0 ms | 12.3 ms | 支持 | 38.7 ms |
+| `h264-longgop-1280x720-30fps-20s.mp4` | avc1 | 1280x720 | 30.00 | 20.00s | 否 | 0.0 ms | 16.4 ms | 支持 | 14.6 ms |
+| `h264-portrait-360x640-8s.mp4` | avc1 | 360x640 | 30.00 | 8.00s | 否 | 0.0 ms | 15.1 ms | 支持 | 28.6 ms |
+| `h264-rotation90-640x360-8s.mp4` | avc1 | 360x640 | 30.00 | 8.00s | 否 | 0.0 ms | 14.8 ms | 支持 | 33.8 ms |
+| `h264-uhd-3840x2160-30fps-4s.mp4` | avc1 | 3840x2160 | 30.00 | 4.00s | 否 | 0.0 ms | 38.2 ms | 支持 | 31.7 ms |
+| `h264-vfr-640x360-8s.mp4` | avc1 | 640x360 | 29.88 | 8.03s | 是 | 0.0 ms | 12.4 ms | 支持 | 29.7 ms |
+| `hevc-1280x720-30fps-8s.mp4` | hvc1 | 1280x720 | 30.00 | 8.00s | 否 | 0.0 ms | 4.3 ms | 支持 | 10.0 ms |
+
+#### A–B 区间循环真实媒体探针
+
+`bash Scripts/probe-range-loop.sh` 以 `NEXTFRAMEPLAYER_RANGE_PROBE=1` 运行 `RangeLoopProbeTests`，约 45 秒，输出同时写入 `.build/range-loop-probe.log`。每轮到达 B 后由区间循环逻辑执行零容差 seek 回 A，样本记录折返触发时刻与回 A 后的确认时刻；`flash` 场景再用零容差 `AVAssetImageGenerator` 在每次落点时刻解码帧中点像素核对黄色。
+
+| 场景 | 倍速 | 轮数 | 区间窗 | 帧时长 | 最大落点误差 | 平均落点误差 | 漂移 | 最大越过 B | 平均越过 B | 落点黄色帧 |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| `flash` 42.2–43.2s | 0.5× | 6 | 1000 ms | 33.33 ms | 0.000 ms | 0.000 ms | 0.000 ms | 0.000 ms | 0.000 ms | 6/6 |
+| `flash` 42.2–43.2s | 1× | 10 | 1000 ms | 33.33 ms | 0.000 ms | 0.000 ms | 0.000 ms | 0.000 ms | 0.000 ms | 10/10 |
+| `flash` 42.2–43.2s | 2× | 10 | 1000 ms | 33.33 ms | 0.000 ms | 0.000 ms | 0.000 ms | 0.000 ms | 0.000 ms | 10/10 |
+| `longgop` 4.2–4.8s | 1× | 10 | 600 ms | 33.33 ms | 0.000 ms | 0.000 ms | 0.000 ms | 0.000 ms | 0.000 ms | 未核对 |
+| `longgop` 4.2–5.2s | 2× | 10 | 1000 ms | 33.33 ms | 0.000 ms | 0.000 ms | 0.000 ms | 0.000 ms | 0.000 ms | 未核对 |
+| `vfr` 2.2–2.8s | 1× | 10 | 600 ms | 33.47 ms | 0.000 ms | 0.000 ms | 0.000 ms | 0.000 ms | 0.000 ms | 未核对 |
+
+判据（`RangeLoopProbeTests` 内断言，任一不满足即失败）：落点误差绝对值 ≤ **40 ms**（沿用兼容矩阵与 Build 13 的零容差 seek 预算）；越过 B 的时长 ≤ **1.5 × 帧时长 + 25 ms**（30 fps 下约 75 ms）；`flash` 每轮落点必须解码到黄色起点帧。6 个场景 56 轮全部通过，漂移 0 ms，因此 A–B 区间循环随 Build 14 交付。
+
+口径限制：落点误差与越过 B 取自 `AVPlayer.currentTime()` 在零容差 seek 完成回调与 B 边界回调时的读数，属播放器自报位置；`forwardPlaybackEndTime` 使播放停在 B 时刻，因此越过 B 为 0 反映的是原生终点约束生效。`flash` 场景的黄色帧核对提供了图像侧证据：每次落点时刻确为黄色段起点。
+
+#### 双架构打包与体积对照
+
+`Packaging/Info.plist` 的 `CFBundleVersion` 为 14，`CFBundleShortVersionString` 保持 0.1.0。`Scripts/build-app.sh arm64` 与 `x86_64` 均在 Release 下构建完成，`codesign --verify --deep --strict` 通过（ad-hoc 签名），解包回读 `CFBundleVersion` 为 14、`Resources` 含 `AppIcon.icns`、`NextFramePlayer_NextFramePlayerKit.bundle`、`MediaPlayback-MIT.txt`。
+
+| 项目 | Build 13 | Build 14 | 变化 |
+| --- | ---: | ---: | ---: |
+| arm64 可执行文件 | 3,544,432 B | 4,240,784 B | +696,352 B（+19.6%） |
+| x86_64 可执行文件 | 3,560,464 B | 4,280,400 B | +719,936 B（+20.2%） |
+| Apple Silicon 试用 ZIP | 821,496 B（802.2 KiB） | 973,497 B（950.7 KiB） | +152,001 B（+18.5%） |
+| Intel 试用 ZIP | 873,183 B（852.7 KiB） | 1,042,107 B（1017.7 KiB） | +158,924 B（+18.2%） |
+
+体积增长来自 Build 14 新增的设置面板、视频信息面板、最近打开与播放列表管理、区间循环与 76 个本地化键，仍无外部依赖。`open -g -na dist/arm64/NextFramePlayer-Build14.app` 冒烟启动后进程存活；未做桌面交互，交互项由独立验收与实机测试覆盖。
+
 ### 构建可复现性
 
 在基线提交上复跑同样结论：8 项测试全过（`testNativePlaybackSeekAndSwitch` 0.382s），矩阵 5/5 通过。
@@ -197,6 +254,8 @@ shasum -a 256 dist/arm64/NextFramePlayer.app/Contents/MacOS/NextFramePlayer
 | VFR 素材的逐帧精度 | 只能确认"支持逐帧"，步进是否落在真实帧边界需人工核对 |
 | 长时间连续浏览的稳定性与能耗 | 未建立基准 |
 | 实体触控板惯性、自然滚动设置、实体鼠标手感 | 属人工验收，结论留在工作区维护记录的立项与原型验收报告 |
+| A–B 区间循环探针 | 仅在 Apple Silicon + 8 个合成素材、无并行负载的 Debug 环境运行；覆盖 0.5×/1×/2×、长 GOP、VFR 与 4 类区间窗。未覆盖慢盘、Intel 实机、系统画中画及外部传输竞争；落点读数为播放器自报位置，`flash` 场景另有黄色帧解码核对 |
+| Build 14 桌面交互（菜单点击、设置面板、信息面板、置顶/全屏/PiP 切换、Retina/非 Retina 尺寸、最近打开失效路径弹窗、播放列表拖放） | 由单元测试与独立验收覆盖；实际指针操作、实体屏幕与重启后偏好由实机验收补录 |
 
 ## 八、维护夹具
 

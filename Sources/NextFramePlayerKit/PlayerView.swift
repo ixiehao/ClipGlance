@@ -17,6 +17,8 @@ public struct PlayerView: View {
     private let onActivate: () -> Void
     private let externalFilmstrip: Binding<Bool>?
     private let externalFilmstripRange: Binding<FilmstripRange>?
+    private let externalTimeDisplay: Binding<TimeDisplayMode>?
+    private let timeEntryRequest: Int
     private let previousEnabled: Bool
     private let nextEnabled: Bool
     private let playlistVisible: Bool
@@ -32,6 +34,7 @@ public struct PlayerView: View {
     @StateObject private var filmstripSampler = FilmstripSampler()
     @State private var localFilmstrip = true
     @State private var localFilmstripRange: FilmstripRange = .whole
+    @State private var localTimeDisplay: TimeDisplayMode = .elapsed
     @State private var timelineAnchor = 0.0
     @State private var showTimeEntry = false
     @State private var showVolume = false
@@ -58,7 +61,8 @@ public struct PlayerView: View {
                 onChromeVisibilityChange: ((Bool) -> Void)? = nil,
                 onWindowPointerExit: @escaping () -> Void = {},
                 onWindowedControlHeightChange: ((CGFloat) -> Void)? = nil,
-                onActivate: @escaping () -> Void = {}, pictureInPicture: PlaybackPictureInPicture? = nil) {
+                onActivate: @escaping () -> Void = {}, pictureInPicture: PlaybackPictureInPicture? = nil,
+                timeDisplay: Binding<TimeDisplayMode>? = nil, timeEntryRequest: Int = 0) {
         self.session = session
         self.markers = markers
         self.pictureInPicture = pictureInPicture
@@ -68,6 +72,8 @@ public struct PlayerView: View {
         self.onFullscreen = onFullscreen
         self.externalFilmstrip = filmstripVisibility
         self.externalFilmstripRange = filmstripRange
+        self.externalTimeDisplay = timeDisplay
+        self.timeEntryRequest = timeEntryRequest
         self.previousEnabled = previousEnabled
         self.nextEnabled = nextEnabled
         self.onTogglePlaylist = onTogglePlaylist
@@ -86,6 +92,7 @@ public struct PlayerView: View {
 
     private var filmstripVisibility: Binding<Bool> { externalFilmstrip ?? $localFilmstrip }
     private var filmstripRange: Binding<FilmstripRange> { externalFilmstripRange ?? $localFilmstripRange }
+    private var timeDisplayMode: Binding<TimeDisplayMode> { externalTimeDisplay ?? $localTimeDisplay }
     private var timelineAxis: TimeAxis {
         TimeAxis(duration: session.duration, window: filmstripVisibility.wrappedValue ? filmstripRange.wrappedValue.duration : nil,
                  center: timelineAnchor)
@@ -162,6 +169,7 @@ public struct PlayerView: View {
         .onChange(of: filmstripVisibility.wrappedValue) { _ in timelineAnchor = session.position }
         .onChange(of: session.position) { position in followTimelinePosition(position) }
         .onChange(of: showTimeEntry) { _ in revealControls() }
+        .onChange(of: timeEntryRequest) { _ in presentTimeEntry() }
         .onChange(of: showVolume) { _ in revealControls() }
         .onDisappear { hideTask?.cancel() }
     }
@@ -423,8 +431,7 @@ public struct PlayerView: View {
     private var timeDisplay: some View {
         HStack(spacing: 5) {
             Button {
-                entry = PlayerTime.code(session.position)
-                showTimeEntry = true
+                presentTimeEntry()
             } label: {
                 Text(PlayerTime.code(session.position))
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
@@ -436,16 +443,72 @@ public struct PlayerView: View {
             .help(PlayerText.string("Go to time"))
             .disabled(!session.isReady)
             .popover(isPresented: $showTimeEntry) {
-                HStack {
-                    TextField("00:00:00.000", text: $entry).frame(width: 124).onSubmit(goToEntry)
-                    Button(PlayerText.string("Go"), action: goToEntry).disabled(Self.parseTime(entry) == nil)
+                VStack(alignment: .leading, spacing: 6) {
+                    HStack {
+                        TextField("00:00:00.000", text: $entry).frame(width: 124).onSubmit(goToEntry)
+                        Button(PlayerText.string("Go"), action: goToEntry)
+                            .disabled(Self.validatedTime(entry, duration: session.duration) == nil)
+                    }
+                    if let hint = timeEntryHint {
+                        Text(PlayerText.string(hint))
+                            .font(.caption).foregroundStyle(.red)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: 220, alignment: .leading)
+                    }
                 }
                 .padding(14)
             }
-            Text("/ \(PlayerTime.code(session.duration).dropLast(4))")
-                .font(.system(size: 11, design: .monospaced)).foregroundStyle(PlayerPalette.secondary).lineLimit(1)
+            Button {
+                toggleTimeDisplay()
+            } label: {
+                Text(trailingTimeText)
+                    .font(.system(size: 11, design: .monospaced)).foregroundStyle(PlayerPalette.secondary).lineLimit(1)
+            }
+            .buttonStyle(.plain)
+            .disabled(!session.isReady)
+            .accessibilityIdentifier("player-time-display-toggle")
+            .accessibilityLabel(PlayerText.string("Time Display"))
+            .accessibilityValue(PlayerText.string(timeDisplayMode.wrappedValue.titleKey))
+            .help(PlayerText.string("Click to switch between total and remaining time"))
         }
         .fixedSize(horizontal: true, vertical: false)
+    }
+
+    private var trailingTimeText: String {
+        switch timeDisplayMode.wrappedValue {
+        case .elapsed:
+            return "/ \(PlayerTime.code(session.duration).dropLast(4))"
+        case .remaining:
+            let remaining = max(0, session.duration - session.position)
+            return "/ -\(PlayerTime.code(remaining).dropLast(4))"
+        }
+    }
+
+    private func toggleTimeDisplay() {
+        timeDisplayMode.wrappedValue = timeDisplayMode.wrappedValue == .elapsed ? .remaining : .elapsed
+        revealControls()
+    }
+
+    private func presentTimeEntry() {
+        guard session.isReady else { return }
+        // Start from the confirmed time rather than a drag preview position.
+        entry = PlayerTime.code(session.confirmedTime)
+        showTimeEntry = true
+        revealControls()
+    }
+
+    private var timeEntryHint: String? {
+        let trimmed = entry.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        guard let parsed = Self.parseTime(trimmed) else { return "Enter a time such as 00:01:23.500." }
+        if session.duration > 0, parsed > session.duration + 0.0005 { return "Time is beyond the end of the video." }
+        return nil
+    }
+
+    /// Same parser as before, bounded to the loaded media duration.
+    static func validatedTime(_ input: String, duration: Double) -> Double? {
+        guard let time = parseTime(input), duration.isFinite, duration > 0 else { return nil }
+        return time <= duration + 0.0005 ? min(time, duration) : nil
     }
 
     private var canCopyTime: Bool { session.isReady && !session.isSeeking && session.activeScrub == nil }
@@ -517,7 +580,7 @@ public struct PlayerView: View {
     private func speedLabel(_ speed: Float) -> String { "\(speed.formatted(.number.precision(.fractionLength(0...2)).locale(locale)))×" }
 
     private func goToEntry() {
-        guard let time = Self.parseTime(entry) else { return }
+        guard let time = Self.validatedTime(entry, duration: session.duration) else { return }
         showTimeEntry = false
         session.seek(to: time)
     }
@@ -652,6 +715,19 @@ private struct ProgressTimeline: View {
             let fraction = axis.fraction(for: session.position)
             ZStack(alignment: .leading) {
                 Capsule().fill(Color.white.opacity(0.17)).frame(height: 4)
+                if let start = session.rangeStart, let end = session.rangeEnd, end > start, axis.span > 0 {
+                    let lower = min(1, max(0, (start - axis.start) / axis.span))
+                    let upper = min(1, max(0, (end - axis.start) / axis.span))
+                    if upper > lower {
+                        let active = session.isRangeLoopActive
+                        Capsule().fill(PlayerPalette.marker.opacity(active ? 0.85 : 0.35))
+                            .frame(width: width * CGFloat(upper - lower), height: 4)
+                            .offset(x: width * CGFloat(lower))
+                            .allowsHitTesting(false)
+                        rangeCap(at: lower, width: width, active: active)
+                        rangeCap(at: upper, width: width, active: active)
+                    }
+                }
                 Capsule().fill(Color.accentColor).frame(width: width * CGFloat(fraction), height: 4)
                 Circle().fill(PlayerPalette.primary).frame(width: 9, height: 9)
                     .offset(x: width * CGFloat(fraction) - 4.5)
@@ -698,6 +774,14 @@ private struct ProgressTimeline: View {
         }
         .frame(height: 16)
         .onDisappear { finishDrag(); session.finishScrub(.timelineWheel) }
+    }
+
+    private func rangeCap(at fraction: Double, width: CGFloat, active: Bool) -> some View {
+        RoundedRectangle(cornerRadius: 1)
+            .fill(PlayerPalette.marker.opacity(active ? 1 : 0.55))
+            .frame(width: 2, height: 11)
+            .offset(x: width * CGFloat(fraction) - 1)
+            .allowsHitTesting(false)
     }
 
     private func finishDrag() {

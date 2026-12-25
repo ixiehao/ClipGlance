@@ -262,4 +262,40 @@ final class VideoWindowLayoutTests: XCTestCase {
         XCTAssertLessThanOrEqual(content.width, available.width)
         XCTAssertLessThanOrEqual(content.height, available.height)
     }
+
+    func testWindowLevelPolicyYieldsToFullscreenAndPictureInPicture() {
+        XCTAssertEqual(WindowLevelPolicy.level(alwaysOnTop: true, fullscreen: false, pictureInPicture: false, transitioning: false), .floating)
+        XCTAssertEqual(WindowLevelPolicy.level(alwaysOnTop: false, fullscreen: false, pictureInPicture: false, transitioning: false), .normal)
+        XCTAssertEqual(WindowLevelPolicy.level(alwaysOnTop: true, fullscreen: true, pictureInPicture: false, transitioning: false), .normal)
+        XCTAssertEqual(WindowLevelPolicy.level(alwaysOnTop: true, fullscreen: false, pictureInPicture: true, transitioning: false), .normal)
+        XCTAssertEqual(WindowLevelPolicy.level(alwaysOnTop: true, fullscreen: false, pictureInPicture: false, transitioning: true), .normal)
+    }
+
+    func testWindowSizeActionsUseDisplayPixelsAndScreenConstraints() {
+        XCTAssertEqual(VideoWindowSizeAction.allCases.map(\.titleKey), ["Half Size", "Actual Size", "Fit to Screen"])
+        XCTAssertEqual(VideoWindowSizeAction.allCases.map(\.keyEquivalent), ["2", "1", "3"])
+        let landscape = VideoWindowLayout(videoSize: CGSize(width: 1920, height: 1080), sidebarWidth: 0, controlsHeight: 0,
+                                          available: CGSize(width: 1440, height: 850), minimumVideoHeight: 220)
+        XCTAssertEqual(landscape.longEdge(for: .actual, displayLongEdge: 1920, backingScale: 2), 960, accuracy: 0.001)
+        XCTAssertEqual(landscape.longEdge(for: .actual, displayLongEdge: 1920, backingScale: 1), 1920, accuracy: 0.001)
+        XCTAssertEqual(landscape.longEdge(for: .half, displayLongEdge: 1920, backingScale: 2), 480, accuracy: 0.001)
+        XCTAssertEqual(landscape.longEdge(for: .fit, displayLongEdge: 1920, backingScale: 2), landscape.fittingLongEdge(), accuracy: 0.001)
+        XCTAssertEqual(landscape.fittingLongEdge(), 1440, accuracy: 0.001)
+        XCTAssertEqual(landscape.longEdge(for: .actual, displayLongEdge: 1920, backingScale: 0), 1920, accuracy: 0.001)
+
+        let portrait = VideoWindowLayout(videoSize: CGSize(width: 1080, height: 1920), sidebarWidth: 251, controlsHeight: 142,
+                                         available: CGSize(width: 1440, height: 850), minimumVideoHeight: 220)
+        let fitted = portrait.fittedContentSize(longEdge: portrait.fittingLongEdge())
+        XCTAssertLessThanOrEqual(fitted.width, 1440)
+        XCTAssertLessThanOrEqual(fitted.height, 850)
+        let portraitSurface = portrait.videoSize(in: fitted)
+        XCTAssertEqual(portraitSurface.width / portraitSurface.height, 1080.0 / 1920.0, accuracy: 0.001)
+        XCTAssertEqual(portrait.longEdge(for: .half, displayLongEdge: 1920, backingScale: 2), 480, accuracy: 0.001)
+
+        // A 4K actual-size request on a small screen is clamped to the visible area.
+        let clamped = landscape.fittedContentSize(longEdge: landscape.longEdge(for: .actual, displayLongEdge: 3840, backingScale: 1))
+        XCTAssertLessThanOrEqual(clamped.width, 1440)
+        XCTAssertLessThanOrEqual(clamped.height, 850)
+        XCTAssertEqual(landscape.videoSize(in: clamped).width / landscape.videoSize(in: clamped).height, 16.0 / 9, accuracy: 0.001)
+    }
 }

@@ -7,9 +7,25 @@ import NextFramePlayerKit
 
 @MainActor
 final class PlayerModel: ObservableObject {
+    static let playbackModeKey = "playback.mode"
+    static let timeDisplayKey = "view.timeDisplay"
+    static let alwaysOnTopKey = "window.alwaysOnTop"
+
     let session = PlaybackSession()
     private let defaults: UserDefaults
     private let playbackPositions: PlaybackPositionStore
+    private let recentStore: RecentVideosStore
+    @Published var playbackMode: PlaybackMode {
+        didSet { defaults.set(playbackMode.rawValue, forKey: Self.playbackModeKey) }
+    }
+    @Published var timeDisplay: TimeDisplayMode {
+        didSet { defaults.set(timeDisplay.rawValue, forKey: Self.timeDisplayKey) }
+    }
+    @Published var windowAlwaysOnTop: Bool {
+        didSet { defaults.set(windowAlwaysOnTop, forKey: Self.alwaysOnTopKey) }
+    }
+    @Published private(set) var recentVideos: [URL] = []
+    @Published private(set) var timeEntryRequest = 0
     @Published var remembersPlaybackPosition: Bool {
         didSet {
             defaults.set(remembersPlaybackPosition, forKey: PlaybackPositionStore.preferenceKey)
@@ -46,6 +62,7 @@ final class PlayerModel: ObservableObject {
 
     private var directoryTask: Task<Void, Never>?
     private var directoryRequest = UUID()
+    private var playlistEditedManually = false
     private var catalogTask: Task<Void, Never>?
     private var catalogRequest = UUID()
     private var playerState: AnyCancellable?
@@ -59,6 +76,12 @@ final class PlayerModel: ObservableObject {
     init(defaults: UserDefaults = .standard) {
         self.defaults = defaults
         self.playbackPositions = PlaybackPositionStore(defaults: defaults)
+        let recentStore = RecentVideosStore(defaults: defaults)
+        self.recentStore = recentStore
+        self.recentVideos = recentStore.urls
+        playbackMode = PlaybackMode(rawValue: defaults.string(forKey: Self.playbackModeKey) ?? "") ?? .stopAtEnd
+        timeDisplay = TimeDisplayMode(rawValue: defaults.string(forKey: Self.timeDisplayKey) ?? "") ?? .elapsed
+        windowAlwaysOnTop = defaults.object(forKey: Self.alwaysOnTopKey) as? Bool ?? false
         remembersPlaybackPosition = defaults.object(forKey: PlaybackPositionStore.preferenceKey) as? Bool ?? true
         showSidebar = defaults.bool(forKey: "view.sidebar")
         showFilmstrip = defaults.object(forKey: "view.filmstrip") as? Bool ?? true
@@ -68,8 +91,10 @@ final class PlayerModel: ObservableObject {
         playerState = session.$state.sink { [weak self] state in
             Task { @MainActor [weak self] in
                 guard let self, self.session.state == state else { return }
-                if state == .ready { self.refreshMarkers() }
-                else {
+                if state == .ready {
+                    self.refreshMarkers()
+                    self.recordRecentOpen()
+                } else {
                     self.clearMarkers()
                     if self.catalogURL != nil {
                         self.catalogStatus = state == .loading ? "Waiting for video…" : "Open a playable video to see its markers."
@@ -98,6 +123,12 @@ final class PlayerModel: ObservableObject {
             Task { @MainActor [weak self] in
                 guard let self, self.session.mediaID == media else { return }
                 self.savePlaybackPosition()
+            }
+        }.store(in: &historyObservers)
+        session.$completion.compactMap { $0 }.sink { [weak self] completion in
+            Task { @MainActor [weak self] in
+                guard let self else { return }
+                self.playbackCompleted(completion)
             }
         }.store(in: &historyObservers)
     }
@@ -162,6 +193,7 @@ final class PlayerModel: ObservableObject {
         let files = uniqueFiles(urls)
         guard let first = files.first else { return }
         cancelDirectoryLoad()
+        playlistEditedManually = false
         playlist = files
         openFile(first)
         if files.count > 1 { showPlaylistSection = true; showSidebar = true }
@@ -172,6 +204,7 @@ final class PlayerModel: ObservableObject {
         let files = uniqueFiles(playlist + urls)
         guard let first = files.first else { return }
         cancelDirectoryLoad()
+        playlistEditedManually = false
         playlist = files
         if session.url == nil { openFile(first) }
         showPlaylistSection = true
@@ -188,17 +221,160 @@ final class PlayerModel: ObservableObject {
         openFile(file)
     }
 
-    private func openFile(_ url: URL) {
+    private func openFile(_ url: URL, resume: Bool = true, autoplay: Bool = false) {
         savePlaybackPosition()
         clearMarkers()
         fileStatus = nil
         openedIdentity = VideoFileIdentity.read(url)
         historyIdentity = PlaybackPositionIdentity(url)
-        historyResumeRecord = remembersPlaybackPosition ? historyIdentity.flatMap { playbackPositions.record(for: $0) } : nil
+        historyResumeRecord = resume && remembersPlaybackPosition
+            ? historyIdentity.flatMap { playbackPositions.record(for: $0) } : nil
         forgottenPosition = nil
         if catalogURL != nil { catalogStatus = "Waiting for video…" }
-        session.open(url, at: historyResumeRecord?.position ?? 0, expectedResumeDuration: historyResumeRecord?.duration)
+        session.open(url, at: historyResumeRecord?.position ?? 0,
+                     expectedResumeDuration: historyResumeRecord?.duration, autoplay: autoplay)
         startHistoryTimer()
+    }
+
+    // MARK: - End-of-item behavior
+
+    private func playbackCompleted(_ completion: PlaybackCompletion) {
+        // The event must belong to the media that is still current.
+        guard completion.mediaID == session.mediaID, session.isReady,
+              session.url?.standardizedFileURL == completion.url.standardizedFileURL else { return }
+        switch playbackMode {
+        case .stopAtEnd:
+            break
+        case .repeatOne:
+            replayCurrent()
+        case .playThrough:
+            advanceAfterCompletion(completion, wraps: false)
+        case .repeatAll:
+            advanceAfterCompletion(completion, wraps: true)
+        }
+    }
+
+    /// Reuses the loaded item so speed, audio/subtitle tracks and rotation survive.
+    private func replayCurrent() {
+        session.seek(to: 0, resumePlayback: true)
+    }
+
+    private func advanceAfterCompletion(_ completion: PlaybackCompletion, wraps: Bool) {
+        let finished = completion.url.standardizedFileURL
+        // A removed current item has no queue relationship: stop auto-advance.
+        guard let index = playlist.firstIndex(of: finished) else { return }
+        let target: Int
+        if playlist.indices.contains(index + 1) {
+            target = index + 1
+        } else if wraps, !playlist.isEmpty {
+            target = 0
+        } else {
+            return
+        }
+        let next = playlist[target]
+        if next == finished {
+            replayCurrent()
+            return
+        }
+        openFile(next, resume: false, autoplay: true)
+    }
+
+    // MARK: - Recently opened
+
+    private func recordRecentOpen() {
+        guard let url = session.url, url.isFileURL else { return }
+        recentStore.add(url)
+        if recentVideos != recentStore.urls { recentVideos = recentStore.urls }
+    }
+
+    func recentUnavailableReason(for url: URL) -> String? {
+        RecentVideosStore.unavailableReason(for: url)
+    }
+
+    /// Reopens a recent entry through the normal resume path. Returns a localized
+    /// failure reason and leaves the current playback and queue untouched when the
+    /// file is missing or unreadable.
+    @discardableResult
+    func openRecent(_ url: URL) -> String? {
+        let file = url.standardizedFileURL
+        if let reason = RecentVideosStore.unavailableReason(for: file) {
+            fileStatus = reason
+            return reason
+        }
+        open([file])
+        return nil
+    }
+
+    func removeRecent(_ url: URL) {
+        recentStore.remove(url)
+        if recentVideos != recentStore.urls { recentVideos = recentStore.urls }
+    }
+
+    func clearRecent() {
+        recentStore.removeAll()
+        if !recentVideos.isEmpty { recentVideos = [] }
+    }
+
+    // MARK: - Playlist management (queue only, files stay read-only)
+
+    func removeFromPlaylist(_ url: URL) {
+        guard let index = playlist.firstIndex(of: url) else { return }
+        cancelDirectoryLoad()
+        playlistEditedManually = true
+        playlist.remove(at: index)
+        // Playback continues; a removed current item simply has no queue relation.
+        if session.url == url { fileStatus = "This video is no longer in the playlist." }
+    }
+
+    func canMovePlaylistItem(_ url: URL, by delta: Int) -> Bool {
+        guard let index = playlist.firstIndex(of: url) else { return false }
+        return playlist.indices.contains(index + delta)
+    }
+
+    func movePlaylistItem(_ url: URL, by delta: Int) {
+        guard let index = playlist.firstIndex(of: url), playlist.indices.contains(index + delta) else { return }
+        cancelDirectoryLoad()
+        playlistEditedManually = true
+        playlist.swapAt(index, index + delta)
+    }
+
+    /// Moves a dragged row before another row. Only internal rows are accepted.
+    func movePlaylistItem(_ url: URL, before target: URL) {
+        guard url != target, let from = playlist.firstIndex(of: url), let to = playlist.firstIndex(of: target),
+              playlist.indices.contains(from), playlist.indices.contains(to) else { return }
+        cancelDirectoryLoad()
+        playlistEditedManually = true
+        let item = playlist.remove(at: from)
+        let insertion = playlist.firstIndex(of: target) ?? min(to, playlist.count)
+        playlist.insert(item, at: insertion)
+    }
+
+    func sortPlaylistByName() {
+        guard playlist.count > 1 else { return }
+        cancelDirectoryLoad()
+        playlistEditedManually = true
+        playlist.sort { lhs, rhs in
+            let order = lhs.lastPathComponent.localizedStandardCompare(rhs.lastPathComponent)
+            if order == .orderedSame { return lhs.path.localizedStandardCompare(rhs.path) == .orderedAscending }
+            return order == .orderedAscending
+        }
+    }
+
+    func revealInFinder(_ url: URL) {
+        NSWorkspace.shared.activateFileViewerSelecting([url])
+    }
+
+    // MARK: - Time entry and range loop commands
+
+    func requestTimeJump() { timeEntryRequest += 1 }
+
+    /// Resets only the preferences editable in Settings. Recent videos, playback
+    /// positions and window geometry keep their own explicit management.
+    func restoreDefaultPreferences() {
+        playbackMode = .stopAtEnd
+        timeDisplay = .elapsed
+        windowAlwaysOnTop = false
+        remembersPlaybackPosition = true
     }
 
     private func startHistoryTimer() {
@@ -271,11 +447,13 @@ final class PlayerModel: ObservableObject {
 
     private func loadDirectory(around current: URL) {
         let request = directoryRequest
+        playlistEditedManually = false
         isLoadingPlaylist = true
         directoryTask = Task { [weak self] in
             let worker = Task.detached(priority: .utility) { Self.adjacentFiles(current) }
             let files = await withTaskCancellationHandler { await worker.value } onCancel: { worker.cancel() }
-            guard !Task.isCancelled, let self, self.directoryRequest == request else { return }
+            guard !Task.isCancelled, let self, self.directoryRequest == request,
+                  !self.playlistEditedManually else { return }
             self.playlist = files.contains(current) ? files : self.uniqueFiles([current] + files)
             self.isLoadingPlaylist = false
             self.directoryTask = nil

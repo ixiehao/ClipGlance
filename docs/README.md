@@ -19,6 +19,10 @@
 
 `PlaybackSession.captureCurrentFrame()` 使用独立零容差解码器返回 `CapturedVideoFrame`（含真实采样时刻、全分辨率图像及 `pngData()`），可由宿主自行保存或复制；播放器叠加的字幕与窗口控件不参与图像。独立应用通过本地播放位置记录恢复影片，宿主可继续显式使用 `open(_:at:)`。`audioTracks` 和 `selectedAudioTrackID` 提供原生音轨可观察状态，`selectAudioTrack(_:)` 切换当前媒体的音轨。画中画由宿主持有 `PlaybackPictureInPicture(session:)`，可将其作为 `PlayerView` 的可选参数 `pictureInPicture` 传入；实际视频层提供 AVKit 内容源，系统播放控制同步至同一会话，关闭时调用 `stop()`。手动旋转须先恢复方向才能进入画中画，系统画中画不包含外置字幕。
 
+`PlaybackSession.completion`（`PlaybackCompletion{mediaID,url}`）只在当前媒体自然播放完成时一次性发出；换片、手动拖到末尾、逐帧到末尾与区间循环折返都不会触发，宿主据此自行实现续播或循环策略，独立 App 的 `PlaybackMode`（播放完停止 / 顺序播放 / 单片循环 / 列表循环）全部在 App 层推导。`open(_:at:expectedResumeDuration:autoplay:)` 可让宿主自动续播时从开头起播。音量可用 `adjustVolume(by:)` 以 0.05 步进调整，结果四舍五入到两位并夹取在 0–1，调高音量时自动解除静音。
+
+`PlaybackSession` 提供可选的 A–B 区间循环接口，宿主不调用时行为与旧版一致：`setRangeStart(at:)` / `setRangeEnd(at:)` 以确认时刻或显式时间设置 A/B（B 须晚于 A 至少一帧），`setRangeLoopActive(_:)` 开关循环，`clearPlaybackRange()` 清除，`setRangeLoopSuppressed(_:)` 供宿主在系统画中画等外部传输期间暂停并恢复用户开关，`notice` 承载可本地化的校验与失败提示键。实现由 `AVPlayerItem.forwardPlaybackEndTime`、边界时间观察者与 10 ms 周期时钟三重互补，到达 B 后以零容差 seek 回到 A 并恢复播放；手动定位到区间外会退出循环但保留 A/B，区间循环优先于自然片尾。`PlayerView` 新增可选 `timeDisplay` Binding 与 `timeEntryRequest` 计数（`TimeDisplayMode` 为 `.elapsed` / `.remaining`），用于底栏右侧时间文本在总时长与剩余时长间切换以及由菜单触发时间输入；未传入时使用组件本地状态，嵌入宿主原有布局与播放策略不受影响。
+
 ## SwiftPM 接入
 
 宿主应用加入本项目路径依赖，目标依赖选取 `NextFramePlayerKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。以下为 SwiftUI 宿主视图示例。
@@ -61,6 +65,7 @@ NEXTFRAMEPLAYER_TEST_FLASH_VIDEO="$PWD/.build/seek-fixtures/h264-flash-320x180-1
 NEXTFRAMEPLAYER_TEST_SUBTITLE_VIDEO="$PWD/.build/subtitle-fixtures/h264-subtitles-640x360-30fps-12s.mp4" \
 NEXTFRAMEPLAYER_TEST_AUDIO_VIDEO="$PWD/.build/qa-fixtures/h264-audio-tracks-640x360-30fps-12s.mp4" swift test --disable-sandbox
 bash Scripts/check-compatibility.sh
+bash Scripts/probe-range-loop.sh
 ```
 
 无视频夹具时原生媒体集成测试显式跳过。本地数据库测试生成临时 SQLite、模拟用户标记及真实文件 stat，断言路径匹配、指纹复核、异常时间、已删除标记、内部收藏和只读字节保持。FFmpeg 只用于开发生成视频夹具；构建和运行原型均不依赖它。完整操作和兼容矩阵判定口径见 [测试文档](TESTING.md)。

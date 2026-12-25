@@ -35,6 +35,18 @@ public enum PlayerLanguage: String, CaseIterable {
     }
 }
 
+/// Which time the trailing label of the control deck shows.
+public enum TimeDisplayMode: String, CaseIterable, Sendable {
+    case elapsed, remaining
+
+    public var titleKey: String {
+        switch self {
+        case .elapsed: return "Total Duration"
+        case .remaining: return "Remaining Time"
+        }
+    }
+}
+
 @MainActor
 public enum PlayerText {
     public private(set) static var language = PlayerLanguage(rawValue: UserDefaults.standard.string(forKey: "player.language") ?? "") ?? .system
@@ -331,13 +343,35 @@ struct PlaybackKeyboard: NSViewRepresentable {
                 guard event.type == .keyDown, self.enabled, window.isKeyWindow,
                       !(window.firstResponder is NSTextView),
                       !(window.firstResponder is NSControl),
-                      event.modifierFlags.intersection([.command, .control, .option]).isEmpty else { return event }
+                      event.modifierFlags.intersection([.command, .control]).isEmpty else { return event }
+                let option = event.modifierFlags.contains(.option)
+                let shift = event.modifierFlags.contains(.shift)
                 switch event.keyCode {
-                case 49:
+                case 49: // Space
+                    guard !option, !shift else { return event }
                     if !event.isARepeat { session.togglePlayback() }
-                case 123, 124:
-                    let count = event.modifierFlags.contains(.shift) ? 5 : 1
-                    session.step(by: event.keyCode == 123 ? -count : count)
+                case 123, 124: // Left / Right
+                    let forward = event.keyCode == 124
+                    if option {
+                        guard !shift else { return event }
+                        // Both edges stop on the target frame, matching QuickTime.
+                        session.seek(to: forward ? session.duration : 0, resumePlayback: false)
+                    } else {
+                        let count = shift ? 5 : 1
+                        session.step(by: forward ? count : -count)
+                    }
+                case 126, 125: // Up / Down: volume in 5% steps
+                    guard !option, !shift else { return event }
+                    session.adjustVolume(by: event.keyCode == 126 ? 0.05 : -0.05)
+                case 46: // M: mute
+                    guard !option, !shift else { return event }
+                    if !event.isARepeat { session.setMuted(!session.isMuted) }
+                case 38: // J: back 5 seconds
+                    guard !option, !shift else { return event }
+                    session.skip(by: -5)
+                case 37: // L: forward 5 seconds
+                    guard !option, !shift else { return event }
+                    session.skip(by: 5)
                 default: return event
                 }
                 return nil

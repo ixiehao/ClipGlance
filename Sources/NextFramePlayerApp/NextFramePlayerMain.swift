@@ -31,6 +31,13 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private var chromeVisible = true
     private weak var subtitleMenu: NSMenu?
     private weak var audioMenu: NSMenu?
+    private weak var recentMenu: NSMenu?
+    private weak var openSettingsItem: NSMenuItem?
+    private var windowLevelObserver: AnyCancellable?
+    private var pictureInPictureObserver: AnyCancellable?
+    private var infoPanel: VideoInfoPanelController?
+    private var infoURL: AnyCancellable?
+    private var settingsWindow: NSWindow?
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
 
     init(model: PlayerModel) {
@@ -95,7 +102,24 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         presentationObserver = model.session.$state.combineLatest(model.session.$presentationSize, model.session.$rotationQuarterTurns).sink { [weak self] _ in
             self?.scheduleWindowFit()
         }
+        windowLevelObserver = model.$windowAlwaysOnTop.sink { [weak self] _ in self?.applyWindowLevel() }
+        infoURL = model.session.$url.sink { [weak self] url in self?.infoPanel?.update(url: url) }
+        pictureInPictureObserver = pictureInPicture.$isActive.sink { [weak self] active in
+            self?.model.session.setRangeLoopSuppressed(active)
+            self?.applyWindowLevel()
+        }
+        applyWindowLevel()
         return window
+    }
+
+    /// Applies the user's pin preference only to the ordinary window. Fullscreen
+    /// and Picture in Picture are owned by the system while they are active.
+    func applyWindowLevel() {
+        guard let window else { return }
+        let fullscreen = model.fullscreen || window.styleMask.contains(.fullScreen)
+        window.level = WindowLevelPolicy.level(alwaysOnTop: model.windowAlwaysOnTop, fullscreen: fullscreen,
+                                               pictureInPicture: pictureInPicture.isActive,
+                                               transitioning: transitioningFullscreen)
     }
 
     private func updateMinimum() {
@@ -182,14 +206,34 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
-    func windowWillClose(_ notification: Notification) { frameCaptureTask?.cancel(); pictureInPictureErrorObserver?.cancel(); pictureInPicture.stop(); model.close() }
-    func applicationWillTerminate(_ notification: Notification) { frameCaptureTask?.cancel(); pictureInPictureErrorObserver?.cancel(); pictureInPicture.stop(); model.close() }
+    func windowWillClose(_ notification: Notification) {
+        frameCaptureTask?.cancel()
+        pictureInPictureErrorObserver?.cancel()
+        pictureInPicture.stop()
+        infoURL?.cancel()
+        infoPanel?.close()
+        settingsWindow?.close()
+        model.close()
+    }
+    func applicationWillTerminate(_ notification: Notification) {
+        frameCaptureTask?.cancel()
+        pictureInPictureErrorObserver?.cancel()
+        pictureInPicture.stop()
+        infoPanel?.cancelLoading()
+        model.close()
+    }
     func windowWillEnterFullScreen(_ notification: Notification) { transitioningFullscreen = true }
-    func windowDidEnterFullScreen(_ notification: Notification) { transitioningFullscreen = false; model.fullscreen = true }
+    func windowDidEnterFullScreen(_ notification: Notification) { transitioningFullscreen = false; model.fullscreen = true; applyWindowLevel() }
     func windowWillExitFullScreen(_ notification: Notification) { transitioningFullscreen = true }
-    func windowDidExitFullScreen(_ notification: Notification) { transitioningFullscreen = false; model.fullscreen = false; applyWindowChrome(); scheduleWindowFit() }
-    func windowDidFailToEnterFullScreen(_ window: NSWindow) { transitioningFullscreen = false; scheduleWindowFit() }
-    func windowDidFailToExitFullScreen(_ window: NSWindow) { transitioningFullscreen = false }
+    func windowDidExitFullScreen(_ notification: Notification) {
+        transitioningFullscreen = false
+        model.fullscreen = false
+        applyWindowChrome()
+        applyWindowLevel()
+        scheduleWindowFit()
+    }
+    func windowDidFailToEnterFullScreen(_ window: NSWindow) { transitioningFullscreen = false; applyWindowLevel(); scheduleWindowFit() }
+    func windowDidFailToExitFullScreen(_ window: NSWindow) { transitioningFullscreen = false; applyWindowLevel() }
 
     private func buildMenu() {
         let menu = NSMenu()
@@ -197,12 +241,21 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         app.addItem(item("\(PlayerText.string("About")) \(name)", action: #selector(about)))
         app.addItem(item(PlayerText.string("Copy Version"), action: #selector(copyVersion)))
         app.addItem(.separator())
+        let settingsItem = item(PlayerText.string("Settings…"), action: #selector(openSettings), key: ",")
+        app.addItem(settingsItem)
+        openSettingsItem = settingsItem
+        app.addItem(.separator())
         app.addItem(NSMenuItem(title: PlayerText.string("Hide"), action: #selector(NSApplication.hide(_:)), keyEquivalent: "h"))
         app.addItem(NSMenuItem(title: PlayerText.string("Quit"), action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q"))
         addMenu(app, to: menu)
 
         let file = NSMenu(title: PlayerText.string("File"))
         file.addItem(item(PlayerText.string("Open Video…"), action: #selector(openVideo), key: "o"))
+        let recent = NSMenu(title: PlayerText.string("Open Recent"))
+        recent.delegate = self
+        recentMenu = recent
+        menuNeedsUpdate(recent)
+        addMenu(recent, to: file)
         file.addItem(item(PlayerText.string("Add Videos…"), action: #selector(addVideos), key: "o", modifiers: [.command, .shift]))
         file.addItem(.separator())
         file.addItem(item(PlayerText.string("Previous video"), action: #selector(previous), key: "["))
@@ -225,12 +278,18 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         addMenu(edit, to: menu)
 
         let playback = NSMenu(title: PlayerText.string("Playback"))
-        playback.addItem(item(PlayerText.string("Play"), action: #selector(togglePlayback)))
-        playback.addItem(item(PlayerText.string("Back 5 seconds"), action: #selector(backFive)))
-        playback.addItem(item(PlayerText.string("Forward 5 seconds"), action: #selector(forwardFive)))
+        playback.addItem(item(titleWithKey("Play", "Space"), action: #selector(togglePlayback)))
+        playback.addItem(item(titleWithKey("Back 5 seconds", "J"), action: #selector(backFive)))
+        playback.addItem(item(titleWithKey("Forward 5 seconds", "L"), action: #selector(forwardFive)))
+        playback.addItem(item(titleWithKey("Go to Start", "⌥←"), action: #selector(goToStart)))
+        playback.addItem(item(titleWithKey("Go to End", "⌥→"), action: #selector(goToEnd)))
         playback.addItem(.separator())
-        playback.addItem(item(PlayerText.string("Previous frame"), action: #selector(previousFrame)))
-        playback.addItem(item(PlayerText.string("Next frame"), action: #selector(nextFrame)))
+        playback.addItem(item(titleWithKey("Previous frame", "←"), action: #selector(previousFrame)))
+        playback.addItem(item(titleWithKey("Next frame", "→"), action: #selector(nextFrame)))
+        playback.addItem(item(titleWithKey("Previous 5 Frames", "⇧←"), action: #selector(previousFiveFrames)))
+        playback.addItem(item(titleWithKey("Next 5 Frames", "⇧→"), action: #selector(nextFiveFrames)))
+        playback.addItem(.separator())
+        playback.addItem(item(PlayerText.string("Jump to Time…"), action: #selector(requestTimeJump), key: "j"))
         playback.addItem(item(PlayerText.string("Copy confirmed time"), action: #selector(copyTime)))
         playback.addItem(.separator())
         let speed = NSMenu(title: PlayerText.string("Playback speed"))
@@ -240,6 +299,20 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             speed.addItem(entry)
         }
         addMenu(speed, to: playback)
+        let mode = NSMenu(title: PlayerText.string("Playback Mode"))
+        for choice in PlaybackMode.allCases {
+            let entry = item(PlayerText.string(choice.titleKey), action: #selector(setPlaybackMode(_:)))
+            entry.representedObject = choice.rawValue
+            mode.addItem(entry)
+        }
+        addMenu(mode, to: playback)
+        let range = NSMenu(title: PlayerText.string("Range Loop"))
+        range.addItem(item(PlayerText.string("Set Point A"), action: #selector(setRangeStart)))
+        range.addItem(item(PlayerText.string("Set Point B"), action: #selector(setRangeEnd)))
+        range.addItem(.separator())
+        range.addItem(item(PlayerText.string("Enable Range Loop"), action: #selector(toggleRangeLoop)))
+        range.addItem(item(PlayerText.string("Clear Range"), action: #selector(clearRangeLoop)))
+        addMenu(range, to: playback)
         playback.addItem(.separator())
         playback.addItem(item(PlayerText.string("Remember Playback Position"), action: #selector(toggleRememberPosition)))
         playback.addItem(item(PlayerText.string("Restart from Beginning"), action: #selector(restartFromBeginning)))
@@ -282,6 +355,21 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         view.addItem(item(PlayerText.string("Show Marker Pane"), action: #selector(showMarkerPane)))
         view.addItem(.separator())
         view.addItem(item(PlayerText.string("Show Timeline Markers"), action: #selector(toggleTimelineMarkers)))
+        let timeMenu = NSMenu(title: PlayerText.string("Time Display"))
+        for choice in TimeDisplayMode.allCases {
+            let entry = item(PlayerText.string(choice.titleKey), action: #selector(setTimeDisplay(_:)))
+            entry.representedObject = choice.rawValue
+            timeMenu.addItem(entry)
+        }
+        addMenu(timeMenu, to: view)
+        view.addItem(.separator())
+        view.addItem(item(PlayerText.string("Always on Top"), action: #selector(toggleAlwaysOnTop)))
+        view.addItem(.separator())
+        for sizeAction in VideoWindowSizeAction.allCases {
+            let entry = item(PlayerText.string(sizeAction.titleKey), action: #selector(applyWindowSize(_:)), key: sizeAction.keyEquivalent)
+            entry.representedObject = sizeAction.rawValue
+            view.addItem(entry)
+        }
         view.addItem(.separator())
         view.addItem(item(PlayerText.string("Fit Window to Video"), action: #selector(fitVideoWindow)))
         view.addItem(item(PlayerText.string("Full Screen"), action: #selector(fullscreen), key: "f", modifiers: [.command, .control]))
@@ -297,9 +385,15 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
         let window = NSMenu(title: PlayerText.string("Window"))
         window.addItem(NSMenuItem(title: PlayerText.string("Minimize"), action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m"))
+        window.addItem(.separator())
+        window.addItem(item(PlayerText.string("Show Video Info…"), action: #selector(toggleVideoInfo), key: "i"))
         addMenu(window, to: menu)
         NSApp.windowsMenu = window
         NSApp.mainMenu = menu
+    }
+
+    private func titleWithKey(_ key: String, _ shortcut: String) -> String {
+        "\(PlayerText.string(key)) (\(shortcut))"
     }
 
     private func addMenu(_ submenu: NSMenu, to parent: NSMenu) {
@@ -316,6 +410,32 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     func menuNeedsUpdate(_ menu: NSMenu) {
+        if menu === recentMenu {
+            menu.removeAllItems()
+            if model.recentVideos.isEmpty {
+                let empty = NSMenuItem(title: PlayerText.string("No Recent Videos"), action: nil, keyEquivalent: "")
+                empty.isEnabled = false
+                menu.addItem(empty)
+            }
+            for url in model.recentVideos {
+                let entry = item(url.lastPathComponent, action: #selector(openRecentItem(_:)))
+                entry.representedObject = url.path
+                if let reason = model.recentUnavailableReason(for: url) {
+                    entry.toolTip = PlayerText.string(reason)
+                } else {
+                    entry.toolTip = url.path
+                }
+                menu.addItem(entry)
+            }
+            if !model.recentVideos.isEmpty {
+                menu.addItem(.separator())
+                if model.recentVideos.contains(where: { model.recentUnavailableReason(for: $0) != nil }) {
+                    menu.addItem(item(PlayerText.string("Remove Unavailable Items"), action: #selector(removeUnavailableRecent)))
+                }
+                menu.addItem(item(PlayerText.string("Clear Recent Videos"), action: #selector(clearRecentItems)))
+            }
+            return
+        }
         if menu === audioMenu {
             menu.removeAllItems()
             if model.session.audioTracks.isEmpty {
@@ -330,6 +450,8 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             }
             menu.addItem(.separator())
             menu.addItem(item(PlayerText.string("Mute"), action: #selector(toggleMute)))
+            menu.addItem(item(titleWithKey("Increase Volume", "↑"), action: #selector(increaseVolume)))
+            menu.addItem(item(titleWithKey("Decrease Volume", "↓"), action: #selector(decreaseVolume)))
             return
         }
         guard menu === subtitleMenu else { return }
@@ -369,6 +491,41 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             menuItem.title = PlayerText.string(model.fullscreen ? "Exit Full Screen" : "Enter Full Screen")
         case #selector(fitVideoWindow):
             return model.session.isReady && model.session.presentationSize != nil && !model.fullscreen
+        case #selector(applyWindowSize(_:)):
+            return model.session.isReady && model.session.displaySize != nil && !model.fullscreen && !transitioningFullscreen
+        case #selector(toggleAlwaysOnTop):
+            menuItem.state = model.windowAlwaysOnTop ? .on : .off
+        case #selector(setPlaybackMode(_:)):
+            menuItem.state = (menuItem.representedObject as? String) == model.playbackMode.rawValue ? .on : .off
+        case #selector(setTimeDisplay(_:)):
+            menuItem.state = (menuItem.representedObject as? String) == model.timeDisplay.rawValue ? .on : .off
+        case #selector(requestTimeJump):
+            return model.session.isReady
+        case #selector(previousFiveFrames), #selector(nextFiveFrames):
+            return model.session.canStep
+        case #selector(goToStart), #selector(goToEnd):
+            return model.session.isReady && !model.session.isSeeking && model.session.activeScrub == nil
+        case #selector(increaseVolume), #selector(decreaseVolume):
+            return model.session.isReady
+        case #selector(setRangeStart):
+            return model.session.isReady && !model.session.isSeeking && model.session.activeScrub == nil
+        case #selector(setRangeEnd):
+            return model.session.isReady && !model.session.isSeeking && model.session.activeScrub == nil
+                && model.session.rangeStart != nil
+        case #selector(toggleRangeLoop):
+            menuItem.state = model.session.isRangeLoopActive ? .on : .off
+            return model.session.isReady && model.session.playbackRange != nil
+        case #selector(clearRangeLoop):
+            return model.session.rangeStart != nil || model.session.rangeEnd != nil
+        case #selector(toggleVideoInfo):
+            menuItem.title = PlayerText.string(infoPanel?.isVisible == true ? "Hide Video Info" : "Show Video Info…")
+            return infoPanel?.isVisible == true || model.session.isReady
+        case #selector(openSettings):
+            menuItem.title = PlayerText.string("Settings…")
+        case #selector(openRecentItem(_:)):
+            return true
+        case #selector(clearRecentItems), #selector(removeUnavailableRecent):
+            return !model.recentVideos.isEmpty
         case #selector(saveCurrentFrame), #selector(copyCurrentFrame):
             return model.session.canCaptureCurrentFrame && frameCaptureTask == nil
         case #selector(togglePictureInPicture):
@@ -410,12 +567,14 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         case #selector(previous): return model.canNavigate(-1)
         case #selector(next): return model.canNavigate(1)
         case #selector(togglePlayback):
-            menuItem.title = PlayerText.string(model.session.isPlaying ? "Pause" : "Play")
+            menuItem.title = "\(PlayerText.string(model.session.isPlaying ? "Pause" : "Play")) (Space)"
             return model.session.isReady && !model.session.isSeeking && model.session.activeScrub == nil
         case #selector(previousFrame), #selector(nextFrame): return model.session.canStep
         case #selector(backFive), #selector(forwardFive): return model.session.isReady
         case #selector(copyTime): return model.session.isReady && !model.session.isSeeking && model.session.activeScrub == nil
-        case #selector(toggleMute): menuItem.title = PlayerText.string(model.session.isMuted ? "Unmute" : "Mute")
+        case #selector(toggleMute):
+            menuItem.title = "\(PlayerText.string(model.session.isMuted ? "Unmute" : "Mute")) (M)"
+            return model.session.isReady
         case #selector(setSpeed(_:)):
             menuItem.state = (menuItem.representedObject as? NSNumber)?.floatValue == model.session.rate ? .on : .off
         case #selector(changeLanguage(_:)):
@@ -520,7 +679,110 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     @objc private func changeLanguage(_ sender: NSMenuItem) {
         guard let raw = sender.representedObject as? String, let choice = PlayerLanguage(rawValue: raw) else { return }
         model.language = choice
+        settingsWindow?.title = PlayerText.string("Settings")
+        infoPanel?.refreshTitle()
         buildMenu()
+    }
+
+    // MARK: - Build 14 commands
+
+    @objc private func openSettings() {
+        if let settingsWindow {
+            settingsWindow.title = PlayerText.string("Settings")
+            settingsWindow.makeKeyAndOrderFront(nil)
+            return
+        }
+        let host = NSHostingView(rootView: SettingsView(model: model))
+        host.layoutSubtreeIfNeeded()
+        let fitted = host.fittingSize
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: max(420, fitted.width), height: max(120, fitted.height)),
+                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.title = PlayerText.string("Settings")
+        window.appearance = NSAppearance(named: .darkAqua)
+        window.backgroundColor = NSColor(PlayerPalette.chrome)
+        window.isReleasedWhenClosed = false
+        window.isRestorable = false
+        window.contentView = host
+        window.center()
+        settingsWindow = window
+        window.makeKeyAndOrderFront(nil)
+    }
+
+    @objc private func openRecentItem(_ sender: NSMenuItem) {
+        guard let path = sender.representedObject as? String else { return }
+        let url = URL(fileURLWithPath: path)
+        if let reason = model.openRecent(url) {
+            presentRecentFailure(url: url, reason: reason)
+        }
+    }
+
+    private func presentRecentFailure(url: URL, reason: String) {
+        guard let window else { return }
+        let alert = NSAlert()
+        alert.messageText = url.lastPathComponent
+        alert.informativeText = PlayerText.string(reason)
+        alert.addButton(withTitle: PlayerText.string("Remove from Recent Videos"))
+        alert.addButton(withTitle: PlayerText.string("OK"))
+        alert.beginSheetModal(for: window) { [weak self] response in
+            guard response == .alertFirstButtonReturn else { return }
+            Task { @MainActor [weak self] in self?.model.removeRecent(url) }
+        }
+    }
+
+    @objc private func removeUnavailableRecent() {
+        for url in model.recentVideos where model.recentUnavailableReason(for: url) != nil {
+            model.removeRecent(url)
+        }
+    }
+
+    @objc private func clearRecentItems() { model.clearRecent() }
+
+    @objc private func goToStart() { model.session.seek(to: 0, resumePlayback: false) }
+    @objc private func goToEnd() { model.session.seek(to: model.session.duration, resumePlayback: false) }
+    @objc private func previousFiveFrames() { model.session.step(by: -5) }
+    @objc private func nextFiveFrames() { model.session.step(by: 5) }
+    @objc private func requestTimeJump() { model.requestTimeJump() }
+
+    @objc private func setPlaybackMode(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let mode = PlaybackMode(rawValue: raw) else { return }
+        model.playbackMode = mode
+    }
+
+    @objc private func setTimeDisplay(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let mode = TimeDisplayMode(rawValue: raw) else { return }
+        model.timeDisplay = mode
+    }
+
+    @objc private func increaseVolume() { model.session.adjustVolume(by: 0.05) }
+    @objc private func decreaseVolume() { model.session.adjustVolume(by: -0.05) }
+
+    @objc private func setRangeStart() { model.session.setRangeStart() }
+    @objc private func setRangeEnd() { model.session.setRangeEnd() }
+    @objc private func toggleRangeLoop() { model.session.setRangeLoopActive(!model.session.isRangeLoopActive) }
+    @objc private func clearRangeLoop() { model.session.clearPlaybackRange() }
+
+    @objc private func toggleAlwaysOnTop() { model.windowAlwaysOnTop.toggle() }
+
+    @objc private func applyWindowSize(_ sender: NSMenuItem) {
+        guard let raw = sender.representedObject as? String, let action = VideoWindowSizeAction(rawValue: raw),
+              let window, !model.fullscreen, !transitioningFullscreen, !window.styleMask.contains(.fullScreen),
+              let layout = videoLayout(for: window), let display = model.session.displaySize else { return }
+        let displayLongEdge = max(display.width, display.height)
+        let longEdge = layout.longEdge(for: action, displayLongEdge: displayLongEdge, backingScale: window.backingScaleFactor)
+        guard longEdge.isFinite, longEdge > 0 else { return }
+        preferredLongEdge = longEdge
+        fitWindowToVideo()
+    }
+
+    @objc private func toggleVideoInfo() {
+        if infoPanel?.isVisible == true {
+            infoPanel?.close()
+            return
+        }
+        guard model.session.isReady, let url = model.session.url else { return }
+        let panel = infoPanel ?? VideoInfoPanelController()
+        infoPanel = panel
+        panel.show(for: url)
     }
     @objc private func copyTime() {
         NSPasteboard.general.clearContents()

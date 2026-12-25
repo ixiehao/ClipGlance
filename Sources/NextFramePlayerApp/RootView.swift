@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import UniformTypeIdentifiers
 import NextFramePlayerKit
 
 @MainActor
@@ -11,6 +12,7 @@ struct RootView: View {
     let onFullscreen: () -> Void
     let onChromeVisibilityChange: (Bool) -> Void
     @State private var dropTargeted = false
+    @State private var dropTargetURL: URL?
     @State private var chromeVisible = true
     @State private var sidebarHovered = false
     @State private var deckHeight: CGFloat = 165
@@ -30,7 +32,8 @@ struct RootView: View {
                    },
                    onChromeVisibilityChange: { chromeVisible = $0 },
                    onWindowPointerExit: { sidebarHovered = false },
-                   onWindowedControlHeightChange: { deckHeight = $0 }, pictureInPicture: pictureInPicture)
+                   onWindowedControlHeightChange: { deckHeight = $0 }, pictureInPicture: pictureInPicture,
+                   timeDisplay: $model.timeDisplay, timeEntryRequest: model.timeEntryRequest)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .overlay(alignment: .topLeading) {
             if chromeVisible, let status = model.fileStatus {
@@ -155,6 +158,7 @@ struct RootView: View {
 
     private func playlistRow(_ url: URL) -> some View {
         let current = session.url == url
+        let targeted = dropTargetURL == url
         return Button { model.selectVideo(url) } label: {
             HStack(spacing: 9) {
                 PlayerIcon(current ? (session.isPlaying ? "player-pause" : "player-play") : "movie", size: 19)
@@ -173,12 +177,46 @@ struct RootView: View {
             .padding(.horizontal, 7).padding(.vertical, 6)
             .frame(minHeight: 42)
             .background(current ? Color.accentColor.opacity(0.16) : .clear, in: RoundedRectangle(cornerRadius: 6))
+            .overlay {
+                if targeted {
+                    RoundedRectangle(cornerRadius: 6).strokeBorder(Color.accentColor, lineWidth: 1.5)
+                }
+            }
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel(url.lastPathComponent)
         .accessibilityAddTraits(current ? .isSelected : [])
         .help(url.path)
+        .contextMenu { playlistMenu(url) }
+        .onDrag { NSItemProvider(object: url.path as NSString) }
+        .onDrop(of: [.text], isTargeted: Binding(get: { dropTargetURL == url }, set: { isTargeted in
+            if isTargeted { dropTargetURL = url }
+            else if dropTargetURL == url { dropTargetURL = nil }
+        })) { providers in
+            guard let provider = providers.first(where: { $0.canLoadObject(ofClass: NSString.self) }) else { return false }
+            let target = url
+            provider.loadObject(ofClass: NSString.self) { object, _ in
+                guard let path = object as? String, !path.isEmpty else { return }
+                Task { @MainActor in
+                    model.movePlaylistItem(URL(fileURLWithPath: path).standardizedFileURL, before: target)
+                }
+            }
+            return true
+        }
+    }
+
+    @ViewBuilder private func playlistMenu(_ url: URL) -> some View {
+        Button(PlayerText.string("Reveal in Finder")) { model.revealInFinder(url) }
+        Button(PlayerText.string("Remove from Playlist")) { model.removeFromPlaylist(url) }
+        Divider()
+        Button(PlayerText.string("Move Up")) { model.movePlaylistItem(url, by: -1) }
+            .disabled(!model.canMovePlaylistItem(url, by: -1))
+        Button(PlayerText.string("Move Down")) { model.movePlaylistItem(url, by: 1) }
+            .disabled(!model.canMovePlaylistItem(url, by: 1))
+        Divider()
+        Button(PlayerText.string("Sort by Name")) { model.sortPlaylistByName() }
+            .disabled(model.playlist.count < 2)
     }
 
     private var markerPanel: some View {
