@@ -247,7 +247,7 @@ macOS 27.3 · arm64 · Swift 6.4.2，Debug 测试进程。除 `primary`、`flash
 
 #### 双架构重新打包（r2）
 
-`Packaging/Info.plist` 仍为 `CFBundleVersion` 14、`CFBundleShortVersionString` 0.1.0，既有 tag `v0.1.0-build14` 与 `试用包归档/0.1.0-build14/` 保持原样，本次归档到 `试用包归档/0.1.0-build14-r2/`。两个架构均在 Release 下重新构建，`codesign --verify --deep --strict` 通过（ad-hoc），解包回读 `CFBundleVersion` 为 14、资源含 `AppIcon.icns`、`NextFramePlayer_NextFramePlayerKit.bundle`（`Tabler` 28 个 SVG、`en.lproj` 与 `zh-Hans.lproj` 各 219 键）、`MediaPlayback-MIT.txt`。
+`Packaging/Info.plist` 仍为 `CFBundleVersion` 14、`CFBundleShortVersionString` 0.1.0，既有 tag `v0.1.0-build14` 与 `试用包归档/0.1.0-build14/` 保持原样，本次归档到 `试用包归档/0.1.0-build14-r2/`。两个架构均在 Release 下重新构建，`codesign --verify --deep --strict` 通过（ad-hoc），解包回读 `CFBundleVersion` 为 14、资源含 `AppIcon.icns`、`NextFramePlayer_NextFramePlayerKit.bundle`（`Tabler` 目录 28 个文件：27 个 SVG 与 `LICENSE.txt`；`en.lproj` 与 `zh-Hans.lproj` 各 219 键）、`MediaPlayback-MIT.txt`。
 
 | 项目 | Build 14（`79772f0`） | 修订候选 r2 | 变化 |
 | --- | ---: | ---: | ---: |
@@ -264,6 +264,35 @@ e743c6ff7144e0d46d3df3f33c065b3fe1251cc8d14efe717201433123bab8a6  NextFramePlaye
 ```
 
 体积增长来自片尾代次校验、旋转显示尺寸与语言环境注入三处小改动，无新增依赖、无新增本地化键。
+
+### Build 14 修订候选 r3 实测基线（2026-12-25 16:44–16:51 CST，tag `v0.1.0-build14-r3`）
+
+修复 r2 在系统画中画共用的原生外部播放控制路径上的回归：外部 `player.play()` 起播不触发片尾策略、外部新定位后旧完成事件仍有效。会话把外部传输并入同一 transport 生命周期：外部真实起播建立新的运行身份并武装一次性完成事件，外部原生 seek 或明确暂停使旧事件失效，自然结尾产生的时间跳转被识别为片尾而非用户定位。原 5 组修复与 r2 全部回归保持通过。
+
+- `swift test --disable-sandbox`：**93 项执行 / 93 项通过 / 0 跳过**（`VideoLocatorBridge` 4、`NextFramePlayerKit` 46、`NextFramePlayerApp` 43）。新增 App 侧 `Build14R2ExternalTransportTests` 7 项：外部起播自然片尾发布一次完成并顺序切到下一部、自然片尾后外部原生 seek 使旧事件失效、外部暂停再继续只发布一次完成、外部传输起停不丢失已武装事件、播放中外部定位后仍为继续播放发布一次完成、外部起播的单片循环回到开头、外部起播的列表循环从末项回到首项。
+- 独立复验原探针：将复验方 `IndependentBuild14R2ExternalEOFTests` 原文临时拷入测试目标运行 **2/2 通过**（`R2_EXTERNAL_START_EOF|nativeEnds=1|publishedCompletions=1|url=02-green.mp4|playing=true`、`R2_EXTERNAL_SEEK_AFTER_EOF|validOldCompletion=false|publishedCompletion=false|confirmed=1.0`），运行后已从源码树移除。
+- `bash Scripts/probe-range-loop.sh`：6 场景 56 轮全部通过，落点误差与漂移均为 0.000 ms，最大越过 B 0.110 ms（flash-0.5x，平均 0.018 ms），`flash` 落点黄色帧 6/6、10/10、10/10（共 26/26）。
+- `bash Scripts/check-compatibility.sh`：8 个夹具 **8/8 通过**，定位误差 0.0 ms，定位耗时 3.7–38.0 ms，零容差缩略图 6.1–37.3 ms。
+
+#### 双架构重新打包（r3）
+
+`Packaging/Info.plist` 仍为 `CFBundleVersion` 14、`CFBundleShortVersionString` 0.1.0，旧 tag `v0.1.0-build14`、`v0.1.0-build14-r2` 与 `试用包归档/0.1.0-build14/`、`试用包归档/0.1.0-build14-r2/` 保持原样，本次归档到 `试用包归档/0.1.0-build14-r3/`。两个架构均在 Release 下重新构建，`codesign --verify --deep --strict` 通过（ad-hoc），解包回读 `CFBundleVersion` 为 14、资源含 `AppIcon.icns`、`NextFramePlayer_NextFramePlayerKit.bundle`（`Tabler` 目录 28 个文件：27 个 SVG 与 `LICENSE.txt`；`en.lproj` 与 `zh-Hans.lproj` 各 219 键）、`MediaPlayback-MIT.txt`。
+
+| 项目 | 修订候选 r2 | 修订候选 r3 | 变化 |
+| --- | ---: | ---: | ---: |
+| arm64 可执行文件 | 4,325,312 B | 4,327,280 B | +1,968 B（+0.05%） |
+| x86_64 可执行文件 | 4,357,280 B | 4,359,264 B | +1,984 B（+0.05%） |
+| Apple Silicon 试用 ZIP | 986,009 B | 987,869 B | +1,860 B（+0.19%） |
+| Intel 试用 ZIP | 1,053,703 B | 1,055,217 B | +1,514 B（+0.14%） |
+
+SHA-256：
+
+```
+a2134b810adff7587d70bfaa4338881e3add8ad523a373981a2e785bb9854cbe  NextFramePlayer-0.1.0-build14-r3-Mac-AppleSilicon-Preview.zip
+9db6fdce984836fd5d0b08105c2e20a8e5a1e54e9556a902be49f43115695b3c  NextFramePlayer-0.1.0-build14-r3-Mac-Intel-Preview.zip
+```
+
+体积增长来自外部传输生命周期判定与 7 项回归测试，无新增依赖、无新增本地化键。
 
 ### 构建可复现性
 

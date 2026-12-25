@@ -35,7 +35,10 @@ public struct PlaybackMoment: Equatable, Sendable {
 /// One-shot natural completion of the current item. Manual seeks, frame steps and
 /// scrubbing never produce this event; `mediaID` binds it to the item that ended.
 /// `eventID` and `transportGeneration` let a host reject a queued event after a
-/// newer user transport request or a duplicate end notification.
+/// newer user transport request or a duplicate end notification. A playback run
+/// started through an external native transport (such as Picture in Picture) opens
+/// the same run identity and publishes the same single event; a newer native seek
+/// or explicit pause retires it.
 public struct PlaybackCompletion: Equatable, Sendable {
     public let mediaID: UUID
     public let url: URL
@@ -176,7 +179,8 @@ public final class PlaybackSession: ObservableObject {
 
     /// True only while `completion` is still the session's latest unconsumed
     /// natural end for the current media, item and transport request. Any newer
-    /// seek, step, scrub, pause, restart, range replay or file switch invalidates it.
+    /// seek, step, scrub, pause, restart, range replay or file switch invalidates it,
+    /// including a native seek, play or pause issued through an external transport.
     public func isValidCompletion(_ completion: PlaybackCompletion) -> Bool {
         completion == self.completion
             && completion.mediaID == mediaID
@@ -304,6 +308,12 @@ public final class PlaybackSession: ObservableObject {
                 if self.externalTransportActive { self.syncExternalTransport() }
                 else { self.updateClockFromPlayer() }
             }
+        }, didJump: { [weak self] in
+            Task { @MainActor in
+                guard let self, self.mediaID == identity, self.activeScrub == nil, !self.isSeeking,
+                      self.state == .ready else { return }
+                self.handleExternalTimeJump()
+            }
         }, didEnd: { [weak self] in
             Task { @MainActor in
                 guard let self, self.mediaID == identity, self.activeScrub == nil, !self.isSeeking,
@@ -373,7 +383,51 @@ public final class PlaybackSession: ObservableObject {
         updateClockFromPlayer()
         invalidateRangeResumeIntentIfOutside(confirmedTime)
         let playing = player.rate > 0 || player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+        if playing && !isPlaying {
+            // An external transport that starts playback shares the session transport
+            // lifecycle: it opens a fresh run identity and arms one natural completion.
+            // Buffering and clock callbacks of the same run keep playing == isPlaying.
+            beginPlaybackRun()
+        } else if !playing && isPlaying && !isAtNaturalEnd {
+            // An explicit external pause retires the run's completion claim. A stop at
+            // the natural end is left to its end notification so it publishes once.
+            invalidateCompletion()
+        } else if !playing && completion != nil && !isAtNaturalEnd {
+            // The playhead left the natural end while stopped: a newer external seek
+            // retires the published token even if its jump notification is late.
+            invalidateCompletion()
+        }
         if playing != isPlaying { isPlaying = playing }
+    }
+
+    /// A native transport such as Picture in Picture can jump the playhead directly.
+    /// A user-initiated jump is a newer transport request: it retires the earlier
+    /// natural completion and, when playback continues, opens a fresh run identity.
+    private func handleExternalTimeJump() {
+        guard externalTransportActive else {
+            updateClockFromPlayer()
+            return
+        }
+        updateClockFromPlayer()
+        invalidateRangeResumeIntentIfOutside(confirmedTime)
+        let playing = player.rate > 0 || player.timeControlStatus == .waitingToPlayAtSpecifiedRate
+        if isAtNaturalEnd {
+            // Reaching the natural end posts a time-jump notification as well; the
+            // end notification owns that single completion, so leave it armed.
+            if playing != isPlaying { isPlaying = playing }
+            return
+        }
+        invalidateCompletion(rearm: playing)
+        if playing != isPlaying { isPlaying = playing }
+    }
+
+    /// True while the native playhead sits on the final frame, which is where a
+    /// playback run stops on its own. Like `didEnd`, this distinguishes a natural
+    /// end from an explicit pause that happens to stop playback.
+    private var isAtNaturalEnd: Bool {
+        guard duration > 0 else { return false }
+        let seconds = player.currentTime().seconds
+        return seconds.isFinite && seconds >= duration - frameDuration
     }
 
     public func close() {
@@ -598,18 +652,24 @@ public final class PlaybackSession: ObservableObject {
     }
 
     private func startPlayback() {
-        transportGeneration &+= 1
-        completion = nil
-        completionArmed = true
+        beginPlaybackRun()
         isPlaying = true
         player.playImmediately(atRate: rate)
     }
 
-    /// Every explicit transport request retires any queued natural completion
-    /// event so a later consumer can verify it is still current.
-    private func invalidateCompletion() {
+    /// Opens a new playback run identity and arms its single natural completion.
+    private func beginPlaybackRun() {
         transportGeneration &+= 1
-        completionArmed = false
+        completion = nil
+        completionArmed = true
+    }
+
+    /// Every explicit transport request retires any queued natural completion
+    /// event so a later consumer can verify it is still current. `rearm` is used
+    /// when an external seek continues an already playing run.
+    private func invalidateCompletion(rearm: Bool = false) {
+        transportGeneration &+= 1
+        completionArmed = rearm
         if completion != nil { completion = nil }
     }
 
@@ -1055,6 +1115,7 @@ private final class PlaybackObservations {
     private let jump: NSObjectProtocol
 
     init(player: AVPlayer, item: AVPlayerItem, didAdvance: @escaping @Sendable (Double) -> Void,
+         didJump: @escaping @Sendable () -> Void,
          didEnd: @escaping @Sendable () -> Void, didSelect: @escaping @Sendable () -> Void) {
         self.player = player
         time = player.addPeriodicTimeObserver(forInterval: CMTime(seconds: 0.10, preferredTimescale: 600), queue: .main) {
@@ -1062,7 +1123,7 @@ private final class PlaybackObservations {
         }
         end = NotificationCenter.default.addObserver(forName: .AVPlayerItemDidPlayToEndTime, object: item, queue: .main) { _ in didEnd() }
         selection = NotificationCenter.default.addObserver(forName: AVPlayerItem.mediaSelectionDidChangeNotification, object: item, queue: .main) { _ in didSelect() }
-        jump = NotificationCenter.default.addObserver(forName: AVPlayerItem.timeJumpedNotification, object: item, queue: .main) { _ in didAdvance(0) }
+        jump = NotificationCenter.default.addObserver(forName: AVPlayerItem.timeJumpedNotification, object: item, queue: .main) { _ in didJump() }
     }
 
     deinit {
