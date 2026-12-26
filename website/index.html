@@ -233,7 +233,15 @@
           "name": "Which video formats can it open?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "NextFramePlayer opens whatever AVFoundation decodes on your Mac. It has been verified with H.264, HEVC, variable frame rate, long-GOP and 4K H.264 files. HDR, 10-bit and Dolby Vision sources are untested."
+            "text": "Whatever AVFoundation can demux and decode. In the measured table above, H.264 (including 10-bit), HEVC tagged hvc1, HEVC HDR10, ProRes 422 and MPEG-2 open, while MKV, WebM, AVI, WMV, FLV and hev1-tagged HEVC do not."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "A file will not open. What now?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "It is usually the container, not the file. AVFoundation has no demuxer for MKV, WebM, AVI, WMV or FLV, and it refuses HEVC tagged hev1. Convert it to MP4 with MP4Flow, then open the MP4 it writes."
           }
         },
         {
@@ -480,6 +488,135 @@
               <div><dt><kbd>⌥⌘F</kbd></dt><dd>Show / hide the filmstrip</dd></div>
             </dl>
             <p class="fine">The complete list is in the README's shortcut table.</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="formats">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">Formats</p>
+            <h2>What it opens, and what to do when it will not.</h2>
+            <p>
+              An extension does not decide whether a file plays. macOS plays it only when
+              AVFoundation has a demuxer for the container and a decoder for the codec. Every
+              row below was run on this Mac rather than copied from a spec sheet; press ⌘I in
+              the app to see what it read from a particular file.
+            </p>
+          </div>
+
+          <table class="compare formats">
+            <caption class="vh">
+              Video containers and codecs NextFramePlayer opens and refuses, measured on
+              macOS 27.3 on an Apple M1 Pro
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">Container and codec</th>
+                <th scope="col">Plays</th>
+                <th scope="col">Notes</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group"><th colspan="3">Plays — measured on this Mac</th></tr>
+              <tr>
+                <th scope="row">H.264 (avc1) in .mp4, .mov, .m4v, .ts</th>
+                <td data-col="Plays">Yes</td>
+                <td data-col="Notes">A frame was extracted at 1.0 s from all four</td>
+              </tr>
+              <tr>
+                <th scope="row">H.264 High 10 (10-bit depth)</th>
+                <td data-col="Plays">Yes</td>
+                <td data-col="Notes">Decodes and gives thumbnails</td>
+              </tr>
+              <tr>
+                <th scope="row">HEVC (hvc1) in .mp4 and .mov</th>
+                <td data-col="Plays">Yes</td>
+                <td data-col="Notes">The hvc1 tag matters; see the row below</td>
+              </tr>
+              <tr>
+                <th scope="row">HEVC HDR10 (10-bit, BT.2020 / PQ)</th>
+                <td data-col="Plays">Yes</td>
+                <td data-col="Notes">Decodes and gives thumbnails; whether the colours land correctly on an SDR display is not verified</td>
+              </tr>
+              <tr>
+                <th scope="row">ProRes 422 HQ (apch, 10-bit) in .mov</th>
+                <td data-col="Plays">Yes</td>
+                <td data-col="Notes">Decodes and gives thumbnails</td>
+              </tr>
+              <tr>
+                <th scope="row">MPEG-2 (mp2v) in .mpg</th>
+                <td data-col="Plays">Yes</td>
+                <td data-col="Notes">Not expected, but measured</td>
+              </tr>
+              <tr>
+                <th scope="row">AAC audio, several tracks</th>
+                <td data-col="Plays">Yes</td>
+                <td data-col="Notes">Tracks switch inside the app</td>
+              </tr>
+              <tr>
+                <th scope="row">Embedded mov_text, plus SRT, WebVTT and ASS/SSA sidecar files</th>
+                <td data-col="Plays">Yes</td>
+                <td data-col="Notes">Sidecar files can carry a sync offset</td>
+              </tr>
+
+              <tr class="group"><th colspan="3">Does not open — also measured</th></tr>
+              <tr>
+                <th scope="row">HEVC tagged <code>hev1</code></th>
+                <td data-col="Plays">No</td>
+                <td data-col="Notes">The tag, not the codec: remux to <code>hvc1</code> or convert</td>
+              </tr>
+              <tr>
+                <th scope="row">Matroska <code>.mkv</code></th>
+                <td data-col="Plays">No</td>
+                <td data-col="Notes">AVFoundation has no Matroska demuxer</td>
+              </tr>
+              <tr>
+                <th scope="row">WebM (VP9)</th>
+                <td data-col="Plays">No</td>
+                <td data-col="Notes">No demuxer</td>
+              </tr>
+              <tr>
+                <th scope="row">AVI (MPEG-4 Part 2)</th>
+                <td data-col="Plays">No</td>
+                <td data-col="Notes">No demuxer</td>
+              </tr>
+              <tr>
+                <th scope="row">WMV (WMV2)</th>
+                <td data-col="Plays">No</td>
+                <td data-col="Notes">No demuxer</td>
+              </tr>
+              <tr>
+                <th scope="row">FLV (H.264 inside)</th>
+                <td data-col="Plays">No</td>
+                <td data-col="Notes">No demuxer</td>
+              </tr>
+              <tr>
+                <th scope="row">AV1 (av01) in .mp4</th>
+                <td data-col="Plays">Not here</td>
+                <td data-col="Notes">AV1 decoding depends on the chip; this M1 Pro cannot</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="fine compare-foot">
+            Measured 2026-12-26 on macOS 27.3 with an Apple M1 Pro, using two-second synthetic
+            files built for the test. A different macOS version or chip can give a different
+            answer, so the app shows what it read from your file in the ⌘I panel.
+          </p>
+
+          <div class="compare-note">
+            <h3>If a file will not open, convert it to MP4</h3>
+            <p>
+              Most refusals come from the container, not from a damaged file. MP4Flow is built
+              for that case: it reads what FFmpeg reads — MKV, WebM, AVI, WMV, FLV — and writes
+              a standard MP4 this player opens. It is free, open source and local, so nothing is
+              uploaded. It calls FFmpeg and ffprobe, which have to be installed once before the
+              first conversion.
+            </p>
+            <div class="cta-row">
+              <a class="button button-primary" href="https://github.com/ixiehao/MP4Flow">Get MP4Flow</a>
+              <a class="button button-ghost" href="https://github.com/ixiehao/MP4Flow/releases/latest">Download the latest release</a>
+            </div>
           </div>
         </div>
       </section>
@@ -797,7 +934,7 @@ PlayerView(session: session, markers: markers, language: .english)
               <h2>Specs at a glance</h2>
               <dl class="spec-list">
                 <div><dt>System</dt><dd>macOS 13.0 or later, Apple silicon or Intel</dd></div>
-                <div><dt>Formats</dt><dd>Whatever AVFoundation decodes. Verified with H.264, HEVC, VFR, long-GOP and 4K H.264 fixtures</dd></div>
+                <div><dt>Formats</dt><dd>See <a href="#formats">the measured format table</a>: H.264, HEVC, ProRes and MPEG-2 open; MKV, WebM, AVI, WMV, FLV and <code>hev1</code>-tagged HEVC do not</dd></div>
                 <div><dt>Built with</dt><dd>Swift, SwiftUI and AppKit on AVFoundation; system picture-in-picture through AVKit</dd></div>
                 <div><dt>Signing</dt><dd>Ad-hoc signed (<code>codesign --sign -</code>), not notarized by Apple</dd></div>
                 <div><dt>App languages</dt><dd>English and Simplified Chinese, switchable at runtime</dd></div>
@@ -814,8 +951,9 @@ PlayerView(session: session, markers: markers, language: .english)
                 feel on Intel are unknown.
               </p>
               <p class="note">
-                HDR, 10-bit and Dolby Vision sources are untested. Complex ASS/SSA typesetting
-                plays as styled text without per-glyph positioning.
+              HDR10 and 10-bit HEVC decode and give thumbnails, but whether the colours are
+              right on an SDR display is not verified. Dolby Vision is untested. Complex
+              ASS/SSA typesetting plays as styled text without per-glyph positioning.
               </p>
             </div>
           </div>
@@ -868,7 +1006,11 @@ PlayerView(session: session, markers: markers, language: .english)
             </article>
             <article class="faq-item" id="faq-formats">
               <h3>Which video formats can it open?</h3>
-              <p>NextFramePlayer opens whatever AVFoundation decodes on your Mac. It has been verified with H.264, HEVC, variable frame rate, long-GOP and 4K H.264 files. HDR, 10-bit and Dolby Vision sources are untested.</p>
+              <p>Whatever AVFoundation can demux and decode. In the measured table above, H.264 (including 10-bit), HEVC tagged hvc1, HEVC HDR10, ProRes 422 and MPEG-2 open, while MKV, WebM, AVI, WMV, FLV and hev1-tagged HEVC do not.</p>
+            </article>
+            <article class="faq-item" id="faq-unplayable">
+              <h3>A file will not open. What now?</h3>
+              <p>It is usually the container, not the file. AVFoundation has no demuxer for MKV, WebM, AVI, WMV or FLV, and it refuses HEVC tagged hev1. Convert it to MP4 with MP4Flow, then open the MP4 it writes.</p>
             </article>
             <article class="faq-item" id="faq-embed">
               <h3>Can I embed the player in my own Mac app?</h3>

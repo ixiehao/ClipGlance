@@ -54,14 +54,15 @@ KEYWORDS = {
 OG_LOCALES = {"en": "en_US", "zh-Hans": "zh_CN", "ja": "ja_JP"}
 
 # section ids that existed before the 2026-12-26 redesign: removing one is a failure.
-SECTION_IDS = ["features", "compare", "kit", "download", "faq", "feedback"]
+SECTION_IDS = ["features", "formats", "compare", "kit", "download", "faq", "feedback"]
 ANCHORS = {"main", "requirements", *SECTION_IDS}
 
-# 14 FAQ entries, in page order (01b-keyword revision). faq-size was retired.
+# 15 FAQ entries, in page order (01b-keyword revision; faq-unplayable added 2026-12-26).
 FAQ_IDS = [
     "faq-free", "faq-quicktime", "faq-iina", "faq-privacy", "faq-intel",
-    "faq-gatekeeper", "faq-formats", "faq-embed", "faq-hosts", "faq-save-frame",
-    "faq-lightweight", "faq-native", "faq-frame-exact", "faq-requirements",
+    "faq-gatekeeper", "faq-formats", "faq-unplayable", "faq-embed", "faq-hosts",
+    "faq-save-frame", "faq-lightweight", "faq-native", "faq-frame-exact",
+    "faq-requirements",
 ]
 
 FAQ_ITEM = re.compile(

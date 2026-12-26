@@ -234,7 +234,15 @@
           "name": "支持哪些视频格式？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "AVFoundation 在你这台 Mac 上能解码的格式都能打开。已用 H.264、HEVC、可变帧率、长 GOP 和 4K H.264 素材验证过。HDR、10-bit 和杜比视界素材尚未测试。"
+            "text": "AVFoundation 能解封装、能解码的格式都能打开。在上面那张实测表里，H.264（含 10 位）、标签为 hvc1 的 HEVC、HEVC HDR10、ProRes 422 和 MPEG-2 能打开；MKV、WebM、AVI、WMV、FLV 以及标签为 hev1 的 HEVC 打不开。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "文件打不开怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "多半是封装的问题，不是文件坏了。AVFoundation 没有 MKV、WebM、AVI、WMV、FLV 的解封装器，也会拒绝标签为 hev1 的 HEVC。用 MP4Flow 把它转成 MP4，再打开转出来的 MP4 即可。"
           }
         },
         {
@@ -454,6 +462,129 @@
               <div><dt><kbd>⌥⌘F</kbd></dt><dd>显示 / 隐藏胶片预览</dd></div>
             </dl>
             <p class="fine">完整键位表见仓库 README。</p>
+          </div>
+        </div>
+      </section>
+
+      <section id="formats">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">格式</p>
+            <h2>能打开什么，打不开时怎么办。</h2>
+            <p>
+              能不能播，扩展名说了不算。只有 AVFoundation 认这个封装、也有对应编码的解码器，macOS
+              才播得动。下面每一行都在本机实测过，不是抄规格表；在应用里按 ⌘I，能看到它从某个文件读出的信息。
+            </p>
+          </div>
+
+          <table class="compare formats">
+            <caption class="vh">
+              NextFramePlayer 能打开和打不开的封装与编码，在 macOS 27.3、Apple M1 Pro 上实测
+            </caption>
+            <thead>
+              <tr>
+                <th scope="col">封装与编码</th>
+                <th scope="col">能播吗</th>
+                <th scope="col">说明</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr class="group"><th colspan="3">能播放——在本机实测</th></tr>
+              <tr>
+                <th scope="row">H.264（avc1），封装为 .mp4、.mov、.m4v、.ts</th>
+                <td data-col="能播吗">能</td>
+                <td data-col="说明">四种封装都能在 1.0 秒处取出一帧</td>
+              </tr>
+              <tr>
+                <th scope="row">H.264 High 10（10 位色深）</th>
+                <td data-col="能播吗">能</td>
+                <td data-col="说明">能解码并生成缩略图</td>
+              </tr>
+              <tr>
+                <th scope="row">HEVC（hvc1），封装为 .mp4、.mov</th>
+                <td data-col="能播吗">能</td>
+                <td data-col="说明">关键在 hvc1 这个标签，见下面「打不开」一组里的 hev1 行</td>
+              </tr>
+              <tr>
+                <th scope="row">HEVC HDR10（10 位，BT.2020 / PQ）</th>
+                <td data-col="能播吗">能</td>
+                <td data-col="说明">能解码并生成缩略图；在 SDR 显示器上颜色是否正确，尚未验证</td>
+              </tr>
+              <tr>
+                <th scope="row">ProRes 422 HQ（apch，10 位），封装为 .mov</th>
+                <td data-col="能播吗">能</td>
+                <td data-col="说明">能解码并生成缩略图</td>
+              </tr>
+              <tr>
+                <th scope="row">MPEG-2（mp2v），封装为 .mpg</th>
+                <td data-col="能播吗">能</td>
+                <td data-col="说明">原本没指望它能播，实测能播</td>
+              </tr>
+              <tr>
+                <th scope="row">AAC 音轨，多条</th>
+                <td data-col="能播吗">能</td>
+                <td data-col="说明">可在应用内切换音轨</td>
+              </tr>
+              <tr>
+                <th scope="row">内嵌 mov_text，以及外挂的 SRT、WebVTT、ASS/SSA 字幕</th>
+                <td data-col="能播吗">能</td>
+                <td data-col="说明">外挂字幕可以带同步偏移</td>
+              </tr>
+
+              <tr class="group"><th colspan="3">打不开——同样实测过</th></tr>
+              <tr>
+                <th scope="row">HEVC，标签为 <code>hev1</code></th>
+                <td data-col="能播吗">不能</td>
+                <td data-col="说明">问题出在标签，不在编码：重新封装为 <code>hvc1</code> 即可，或转码</td>
+              </tr>
+              <tr>
+                <th scope="row">Matroska <code>.mkv</code></th>
+                <td data-col="能播吗">不能</td>
+                <td data-col="说明">AVFoundation 没有 Matroska 解封装器</td>
+              </tr>
+              <tr>
+                <th scope="row">WebM（VP9）</th>
+                <td data-col="能播吗">不能</td>
+                <td data-col="说明">没有解封装器</td>
+              </tr>
+              <tr>
+                <th scope="row">AVI（MPEG-4 Part 2）</th>
+                <td data-col="能播吗">不能</td>
+                <td data-col="说明">没有解封装器</td>
+              </tr>
+              <tr>
+                <th scope="row">WMV（WMV2）</th>
+                <td data-col="能播吗">不能</td>
+                <td data-col="说明">没有解封装器</td>
+              </tr>
+              <tr>
+                <th scope="row">FLV（里面是 H.264）</th>
+                <td data-col="能播吗">不能</td>
+                <td data-col="说明">没有解封装器</td>
+              </tr>
+              <tr>
+                <th scope="row">AV1（av01），封装为 .mp4</th>
+                <td data-col="能播吗">这台不能</td>
+                <td data-col="说明">AV1 解码取决于芯片；这台 M1 Pro 解不了</td>
+              </tr>
+            </tbody>
+          </table>
+          <p class="fine compare-foot">
+            2026-12-26 实测于 macOS 27.3、Apple M1 Pro，素材是为测试生成的 2 秒合成文件。
+            换一个 macOS 版本或芯片，结果可能不同；应用里的 ⌘I 面板会显示它从你的文件读到的信息。
+          </p>
+
+          <div class="compare-note">
+            <h3>打不开？用 MP4Flow 转成 MP4</h3>
+            <p>
+              大多数打不开的情况出在封装，而不是文件损坏。MP4Flow 正是为这件事做的：FFmpeg
+              能读的它都能读——MKV、WebM、AVI、WMV、FLV——再写成一个标准 MP4，这个播放器就能打开。
+              免费、开源、本地运行，不上传任何文件。它调用 FFmpeg 和 ffprobe，第一次转换前需要把这两个工具装好。
+            </p>
+            <div class="cta-row">
+              <a class="button button-primary" href="https://github.com/ixiehao/MP4Flow">获取 MP4Flow</a>
+              <a class="button button-ghost" href="https://github.com/ixiehao/MP4Flow/releases/latest">下载最新版本</a>
+            </div>
           </div>
         </div>
       </section>
@@ -759,7 +890,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
               <h2>规格一览</h2>
               <dl class="spec-list">
                 <div><dt>系统</dt><dd>macOS 13.0 或更新，Apple 芯片或 Intel</dd></div>
-                <div><dt>格式</dt><dd>AVFoundation 能解码的格式都支持。已用 H.264、HEVC、可变帧率、长 GOP、4K H.264 素材验证</dd></div>
+                <div><dt>格式</dt><dd>见<a href="#formats">实测格式表</a>：H.264、HEVC、ProRes、MPEG-2 能打开；MKV、WebM、AVI、WMV、FLV 与标签为 <code>hev1</code> 的 HEVC 打不开</dd></div>
                 <div><dt>技术栈</dt><dd>Swift、SwiftUI 与 AppKit，播放基于 AVFoundation；系统画中画由 AVKit 提供</dd></div>
                 <div><dt>签名</dt><dd>ad-hoc 签名（<code>codesign --sign -</code>），未经 Apple 公证</dd></div>
                 <div><dt>界面语言</dt><dd>英语与简体中文，可在运行时切换</dd></div>
@@ -775,7 +906,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
                 上的解码、窗口适配与触控板手感尚无结论。
               </p>
               <p class="note">
-                HDR、10-bit 与杜比视界素材未测试。复杂的 ASS/SSA 排版按样式文本播放，不做逐字定位。
+                HDR10 与 10 位 HEVC 能解码并生成缩略图，但在 SDR 显示器上颜色是否正确尚未验证。杜比视界未测试。复杂的 ASS/SSA 排版按样式文本播放，不做逐字定位。
               </p>
             </div>
           </div>
@@ -826,7 +957,11 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
             </article>
             <article class="faq-item" id="faq-formats">
               <h3>支持哪些视频格式？</h3>
-              <p>AVFoundation 在你这台 Mac 上能解码的格式都能打开。已用 H.264、HEVC、可变帧率、长 GOP 和 4K H.264 素材验证过。HDR、10-bit 和杜比视界素材尚未测试。</p>
+              <p>AVFoundation 能解封装、能解码的格式都能打开。在上面那张实测表里，H.264（含 10 位）、标签为 hvc1 的 HEVC、HEVC HDR10、ProRes 422 和 MPEG-2 能打开；MKV、WebM、AVI、WMV、FLV 以及标签为 hev1 的 HEVC 打不开。</p>
+            </article>
+            <article class="faq-item" id="faq-unplayable">
+              <h3>文件打不开怎么办？</h3>
+              <p>多半是封装的问题，不是文件坏了。AVFoundation 没有 MKV、WebM、AVI、WMV、FLV 的解封装器，也会拒绝标签为 hev1 的 HEVC。用 MP4Flow 把它转成 MP4，再打开转出来的 MP4 即可。</p>
             </article>
             <article class="faq-item" id="faq-embed">
               <h3>能把这个播放器嵌进我自己的 Mac 应用吗？</h3>

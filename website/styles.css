@@ -263,6 +263,12 @@ kbd { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace; fo
 .compare tbody th[scope="row"] { font-weight: 600; color: var(--c-fg); }
 .compare td { color: var(--c-fg-soft); }
 .compare td.is-own { background: var(--c-own-col); color: var(--c-fg); font-weight: 560; }
+.compare tr.group { border-top: 0; }
+.compare tr.group + tr { border-top: 0; }
+.compare tr.group th { padding: var(--sp-6) 0 var(--sp-2); border-bottom: var(--bw-1) solid var(--c-line-strong); font-size: var(--fs-1); font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--c-fg-soft); }
+.formats thead th:first-child { width: 38%; }
+.formats thead th:nth-child(2) { width: 16%; }
+.formats td:first-of-type { color: var(--c-fg); font-weight: 600; }
 
 .compare-foot { margin: var(--sp-4) 0 0; max-width: 52rem; }
 .compare-note { border-top: var(--bw-1) solid var(--c-line); padding-top: var(--sp-7); margin-top: var(--sp-8); }
@@ -407,6 +413,8 @@ pre code { font-size: inherit; }
   .compare td::before { content: attr(data-col); font-size: var(--fs-1); line-height: var(--lh-small); color: var(--c-fg-soft); }
   .compare td.is-own { background: none; font-weight: 560; }
   .compare td.is-own::before { color: var(--c-fg); font-weight: 600; }
+  .compare tr.group { padding: var(--sp-6) 0 0; }
+  .compare tr.group th { display: block; padding: 0 0 var(--sp-2); }
 }
 
 @media (max-width: 720px) {
