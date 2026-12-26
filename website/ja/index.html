@@ -3,31 +3,33 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NextFramePlayer — macOS でフレーム単位の動画閲覧</title>
+    <title>NextFramePlayer — 軽量な Mac コマ送り動画プレーヤー</title>
     <meta
       name="description"
-      content="macOS ネイティブの動画プレーヤー。フィルムストリップ表示、フレーム単位のシーク、確認作業のための高速レビュー。同じプレーヤーを Swift パッケージ NextFramePlayerKit として自分の Mac アプリに組み込めます。"
+      content="軽量・無料（MIT）の macOS 動画プレーヤー。フィルムストリップ、⌘J のタイムコード移動、コマ送り、PNG 書き出し。通信なし。組み込み用 Kit 付き。"
     />
     <link rel="canonical" href="https://ixiehao.github.io/NextFramePlayer/ja/" />
     <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/" />
     <link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/NextFramePlayer/zh/" />
     <link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/NextFramePlayer/ja/" />
     <link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/NextFramePlayer/" />
+    <link rel="describedby" type="text/markdown" href="https://ixiehao.github.io/NextFramePlayer/llms.txt" />
     <link rel="icon" href="../assets/icon-512.png" />
     <link rel="apple-touch-icon" href="../assets/icon-512.png" />
     <link rel="stylesheet" href="../styles.css" />
-    <meta name="theme-color" content="#12161c" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4f6" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f131a" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="NextFramePlayer" />
     <meta property="og:locale" content="ja_JP" />
-    <meta property="og:locale:alternate" content="en" />
+    <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:locale:alternate" content="zh_CN" />
     <meta property="og:url" content="https://ixiehao.github.io/NextFramePlayer/ja/" />
     <meta property="og:title" content="NextFramePlayer — フレーム単位で正確に" />
     <meta
       property="og:description"
-      content="macOS ネイティブ再生、フィルムストリップ、フレーム単位のシーク。他の Mac アプリに組み込めるプレーヤー Kit 付き — ShotMap、Video Locator、MP4Flow の統合ブランチに組み込み済み、公開版には未収録。"
+      content="無料・MIT の macOS 動画プレーヤー。フィルムストリップ、⌘J のタイムコード移動、PNG 書き出し。NextFramePlayerKit は ShotMap、Video Locator、MP4Flow の統合ブランチに組み込み済みで、公開版には未収録です。"
     />
     <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-ja.png" />
     <meta property="og:image:type" content="image/png" />
@@ -38,10 +40,264 @@
     <meta name="twitter:title" content="NextFramePlayer — フレーム単位で正確に" />
     <meta
       name="twitter:description"
-      content="macOS ネイティブ再生、フィルムストリップ、フレーム単位のシーク。組み込み可能なプレーヤー Kit 付き。"
+      content="無料・MIT の macOS 動画プレーヤー。フィルムストリップ表示、タイムコード移動、コマ送り、PNG 書き出し。組み込み可能な Swift プレーヤー Kit 付き。"
     />
     <meta name="twitter:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-ja.png" />
     <meta name="twitter:image:alt" content="NextFramePlayer のロゴとフィルムストリップ" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/#organization",
+      "name": "ixiehao",
+      "url": "https://github.com/ixiehao",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://ixiehao.github.io/NextFramePlayer/assets/icon-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": [
+        "https://github.com/ixiehao"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/#website",
+      "url": "https://ixiehao.github.io/NextFramePlayer/",
+      "name": "NextFramePlayer",
+      "inLanguage": [
+        "en",
+        "zh-Hans",
+        "ja"
+      ],
+      "publisher": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/ja/#webpage",
+      "url": "https://ixiehao.github.io/NextFramePlayer/ja/",
+      "name": "NextFramePlayer — Mac のコマ送り動画プレーヤー、無料",
+      "inLanguage": "ja",
+      "isPartOf": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#website"
+      },
+      "about": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/ja/#software"
+      },
+      "primaryImageOfPage": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/ja/#screenshot"
+      }
+    },
+    {
+      "@type": "ImageObject",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/ja/#screenshot",
+      "contentUrl": "https://ixiehao.github.io/NextFramePlayer/assets/player-full.webp",
+      "width": 1728,
+      "height": 972,
+      "caption": "一時停止した動画の下にデコード済みのフィルムストリップ、右側にプレイリストと音量コントロールを表示した NextFramePlayer"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/ja/#software",
+      "name": "NextFramePlayer",
+      "alternateName": "NextFramePlayer コマ送りプレーヤー",
+      "description": "無料・MIT ライセンスの macOS 動画プレーヤー。タイムラインの下に 6〜16 コマのデコード済みフィルムストリップ、タイムコード移動、A–B ループ、確認したコマの PNG 書き出し。同じプレーヤーは Swift パッケージ NextFramePlayerKit として他の Mac アプリに組み込めます。",
+      "applicationCategory": "MultimediaApplication",
+      "applicationSubCategory": "動画プレーヤー",
+      "operatingSystem": "macOS 13.0 以降",
+      "processorRequirements": "Apple シリコンまたは Intel",
+      "softwareVersion": "0.1.0 (15)",
+      "fileSize": "2 MB",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock"
+      },
+      "license": "https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE",
+      "downloadUrl": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1",
+      "installUrl": "https://ixiehao.github.io/NextFramePlayer/ja/#download",
+      "releaseNotes": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1",
+      "softwareHelp": "https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md",
+      "screenshot": "https://ixiehao.github.io/NextFramePlayer/assets/player-full.webp",
+      "inLanguage": [
+        "en",
+        "zh-Hans"
+      ],
+      "featureList": [
+        "タイムライン下に 6〜16 コマのフィルムストリップ、全編・10 秒・30 秒の 3 段階",
+        "左右の矢印キーで 1 コマ、Shift 併用で 5 コマ",
+        "⌘J のタイムコード移動（6.5、00:00:06.500、全角数字に対応）",
+        "A–B ループ",
+        "⇧⌘S で確認したコマをフル解像度 PNG として選択した保存先に書き出し、元の動画は上書きしない",
+        "内蔵の字幕・音声トラック、SRT・WebVTT・ASS/SSA ファイルと同期オフセット",
+        "ピクチャ・イン・ピクチャはメインウインドウと同じ再生セッションを共有",
+        "ネットワーク通信なし：アカウントなし、計測なし、更新確認なし",
+        "インストール後 約 2 MB、FFmpeg も補助プロセスも同梱しない"
+      ],
+      "author": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+      },
+      "publisher": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+      },
+      "mainEntityOfPage": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/ja/#webpage"
+      },
+      "sameAs": [
+        "https://github.com/ixiehao/NextFramePlayer"
+      ]
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/ja/#source",
+      "name": "NextFramePlayer のソースコード",
+      "description": "NextFramePlayer アプリと、組み込み用プレーヤーパッケージ NextFramePlayerKit の Swift ソース。組み込む側が特定のコミットを固定します。FFmpeg も補助プロセスも実行時のダウンロードもありません。",
+      "codeRepository": "https://github.com/ixiehao/NextFramePlayer",
+      "programmingLanguage": {
+        "@type": "ComputerLanguage",
+        "name": "Swift"
+      },
+      "runtimePlatform": "macOS 13.0 以降",
+      "license": "https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE",
+      "targetProduct": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/ja/#software"
+      },
+      "author": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/ja/#faq",
+      "inLanguage": "ja",
+      "isPartOf": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/ja/#webpage"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "NextFramePlayer は無料ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "無料です。NextFramePlayer は MIT ライセンスのオープンソースで、組み込み用の NextFramePlayerKit も同じです。アカウント登録もライセンスキーも不要で、ソースコードは GitHub で公開しています。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "QuickTime Player との違いは何ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "QuickTime Player が動画を「見る」ためのアプリなのに対し、NextFramePlayer は「見たい 1 コマで止まる」ために作られています。QuickTime Player も左右の矢印キーでコマ送りができますが、NextFramePlayer にはタイムライン下のフィルムストリップ（6 コマから 16 コマ）、⌘J のタイムコード移動、A–B ループ、確認したコマの PNG 保存があります。動画をただ見たいだけなら、Mac に最初から入っている QuickTime Player のほうが手軽です。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "IINA と比べるとどうですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "IINA は mpv をベースにした無料・オープンソースのプレーヤーで、対応形式の広さとプラグインが強みです。NextFramePlayer は AVFoundation を使う無料・MIT のプレーヤーで、コマ単位の確認作業に絞っています。同じプレーヤーを Swift パッケージ NextFramePlayerKit として自分の Mac アプリに組み込めるのも違いです。mpv の形式対応やプラグインが要るなら IINA、フィルムストリップやコマ送りのキー操作、組み込めるプレーヤーが欲しいなら NextFramePlayer を選んでください。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "動画がどこかにアップロードされることはありますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "いいえ。NextFramePlayer はネットワーク通信を行いません。アカウントもテレメトリも更新確認もなく、動画はお使いの Mac の中で再生されます。履歴は既定でオフで、オンにしたあとオフに戻すと、最近の動画と再生位置はその場で消去されます。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Intel の Mac でも使えますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "macOS 13 以降向けの Intel（x86_64）版があります。ただしクロスコンパイルで作成したもので、Intel の実機では一度も実行していません。署名と構造の検証は済んでいますが、デコード、ウインドウの収まり、トラックパッドの操作感は未確認です。Intel の方は早期プレビューとしてお試しください。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS に「開けません」と止められました。どうすればいいですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "このアプリは ad-hoc 署名で Apple の公証を受けていないため、Gatekeeper が初回起動時に確認を求めています。「システム設定 → プライバシーとセキュリティ」を開き、「このまま開く」を選んで確認してください。操作は一度だけで済みます。バックグラウンドの補助プロセスやシステム拡張はインストールされません。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "どの動画形式に対応していますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "お使いの Mac の AVFoundation がデコードできる形式に対応します。H.264、HEVC、可変フレームレート、長い GOP、4K H.264 の素材で検証済みです。HDR、10-bit、Dolby Vision の素材は未検証です。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "自分の Mac アプリにこのプレーヤーを組み込めますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい。アプリ内のプレーヤーはそのまま Swift パッケージの NextFramePlayerKit です。組み込む側が特定のコミットを固定するため、Kit を更新しても組み込み済みのアプリが黙って変わることはありません。FFmpeg も補助プロセスも実行時のダウンロードもありません。ShotMap、VideoLocator、MP4Flow は統合ブランチで組み込み済みですが、公開版には未収録です。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ShotMap、VideoLocator、MP4Flow ではもうこのプレーヤーを使えますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "現在の公開版ではまだ使えません。3 つのアプリはそれぞれの統合ブランチ（codex/nextframeplayer-integration）で NextFramePlayerKit を組み込み、各アプリの業務フローで受け入れを通過しています。ただし現時点の公開リリース（ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0）には含まれていません。このページのスクリーンショットは統合ブランチのビルドから取得したものです。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "フレームを画像として保存できますか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "はい。⇧⌘S で、確認中のフレームをフル解像度の PNG として選択した保存先に書き出せます。表示上の回転は反映され、字幕やウインドウのコントロールは含まれません。⌥⌘C ならクリップボードにコピーできます。元の動画が書き換えられることはありません。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "実際どのくらい軽いのですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "インストール後は約 2 MB です。ディスクイメージは Apple シリコン版が 1.1 MB、Intel 版が 1.2 MB。再生とデコードは macOS 標準の AVFoundation に任せているため、FFmpeg の同梱も補助プロセスも実行時のダウンロードもありません。アプリ内のフィルムストリップはサムネイル生成器を最大 2 つしか使わず、キャッシュ上限は 24 MiB、待機時の解放は 3 段階です。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ネイティブな Mac アプリですか、それとも Web のラッパーですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "ネイティブです。NextFramePlayer は Swift、SwiftUI、AppKit で AVFoundation の上に書かれていて、再生レイヤーは標準の AVPlayerLayer です。ピクチャ・イン・ピクチャは AVKit の AVPictureInPictureController によるシステム機能で、ウインドウ内のプレーヤーと浮動ウインドウは同じ AVPlayer を共有します。Electron も WebView も、ブラウザエンジンの同梱もありません。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "コマ送りはどこまで正確ですか？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "キーを 1 回押すごとに、再生位置は 1 コマだけ動いて止まります。左右の矢印キーは 1 コマずつ、⇧ を押しながらなら 5 コマ、⌥ なら先頭または末尾のコマへ移動します。シークは近い秒に吸着せず確認したコマで止まり、⌘J でタイムコードを直接指定できます。確認したコマは ⇧⌘S でフル解像度の PNG として選択した保存先に書き出せ、元の動画は書き換わりません。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "動作環境を教えてください。",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "macOS 13.0 以降の Apple シリコンまたは Intel の Mac で、ディスク容量は約 2 MB、アカウントもネット接続も不要です。アプリの表示言語は英語と簡体字中国語で、実行中に切り替えられます。この日本語ページは Web サイトの翻訳で、アプリ内に日本語 UI はまだありません。"
+          }
+        }
+      ]
+    }
+  ]
+}
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">本文へ移動</a>
@@ -54,9 +310,10 @@
         </a>
         <nav class="site-nav" aria-label="メインナビゲーション">
           <a href="#features">機能</a>
+          <a href="#compare">比較</a>
           <a href="#kit">組み込み Kit</a>
+          <a href="#faq">よくある質問</a>
           <a href="#download">ダウンロード</a>
-          <a href="#requirements">動作環境</a>
         </nav>
         <div class="langs" role="group" aria-label="言語">
           <a href="../" hreflang="en" lang="en">EN</a>
@@ -70,25 +327,28 @@
       <section class="hero">
         <div class="wrap">
           <div class="hero-top">
-            <p class="eyebrow">パブリックベータ · 0.1.0 (15)</p>
-            <h1>そのフレームを、確実に。</h1>
+            <p class="eyebrow eyebrow-tags">軽量 · macOS ネイティブ · 軽快 · 組み込み可能</p>
+            <h1>フレーム単位で正確な macOS 動画プレーヤー。</h1>
             <p class="lede">
-              確認作業のための macOS ネイティブプレーヤー。タイムラインの下には実際にデコードした
-              フィルムストリップが並び、トラックパッドの操作に追従し、クリックしたコマにそのまま停止します。
-              同じプレーヤーは、自分の Mac アプリに組み込める Kit としても使えます。
+              軽量でネイティブな macOS プレーヤー。コマで止まって確かめたい人のために、フィルムストリップ、追従のよいコマ送り、⌘J
+              のタイムコード移動があります。同じプレーヤーは NextFramePlayerKit として、自分の Mac アプリに組み込めます。
             </p>
             <div class="cta-row">
               <a class="button button-primary" href="#download">Mac 版をダウンロード</a>
-              <a class="button button-ghost" href="#kit">プレーヤーを組み込む</a>
+              <a class="button button-ghost" href="#kit">自分の Mac アプリに組み込む</a>
             </div>
             <ul class="hero-meta">
+              <li>パブリックベータ · 0.1.0 (15)</li>
               <li>macOS 13 以降</li>
-              <li>Apple シリコン &amp; Intel</li>
-              <li>ad-hoc 署名・公証なし</li>
-              <li>MIT ライセンス</li>
+              <li>無料・オープンソース（MIT）</li>
+              <li>約 2 MB</li>
+              <li>アカウント不要・ネット通信なし</li>
             </ul>
+            <p class="hero-link">
+              <a href="#compare">QuickTime Player・IINA との違いを見る →</a>
+            </p>
           </div>
-          <figure class="shot-frame" style="margin: 0">
+          <figure class="shot-frame">
             <img
               src="../assets/player-full.webp"
               width="1728"
@@ -98,42 +358,21 @@
               alt="NextFramePlayer のメインウインドウ。一時停止した映像の下に 10 コマのフィルムストリップ、左にプレイリストと音量"
             />
           </figure>
-        </div>
-      </section>
-
-      <section class="on-paper" id="why">
-        <div class="wrap">
-          <ul class="value-row">
-            <li>
-              <h3>信頼できるシーク</h3>
-              <p>
-                タイムコードを入力するか、1 コマずつ進めます。再生位置は近い秒に吸着せず、確認したフレームで止まります。
-              </p>
-            </li>
-            <li>
-              <h3>3 つのフィルムストリップ範囲</h3>
-              <p>
-                クリップ全体、10 秒、30 秒。プレーヤーが待機中でも帯は表示されたまま — 空白のコマも、再デコードのちらつきもありません。
-              </p>
-            </li>
-            <li>
-              <h3>ネイティブな操作感、軽い負荷</h3>
-              <p>
-                ハードウェアデコード、共有する 1 つの再生セッション、待機時のキャッシュ解放。約 2 MB のアプリが普通のマシンでも軽快に動きます。
-              </p>
-            </li>
+          <ul class="proof-bar">
+            <li>6〜16 コマのデコード済みサムネイル（幅に応じて変化）</li>
+            <li>クリップ全体・10 秒・30 秒の 3 段階</li>
+            <li>矢印キー 1 回で 1 コマ</li>
           </ul>
         </div>
       </section>
 
-      <section id="features">
+      <section class="on-paper" id="features">
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">機能</p>
-            <h2>普段は飛ばされがちな部分のために作りました。</h2>
+            <h2>速さが要るのは、1 コマに止まるとき。</h2>
             <p>
-              再生そのものは AVFoundation の定型作業です。時間がかかるのは閲覧です。ある瞬間を見つけ、確認し、
-              位置を失わずに次へ進む。そこに手を入れています。
+              軽量でネイティブな作りだから、映像が手に追いついてきます。デコード済みのフィルムストリップ、追従のよいコマ送り、近い秒に吸着せず確認したフレームで止まるシーク。カットの確認、字幕とタイミングの突き合わせ、スチルの書き出し、自作ツールでのレビューなど、ひとつのコマで止まって確かめたい人のために。
             </p>
           </div>
 
@@ -147,48 +386,201 @@
               alt="フィルムストリップの拡大。現在の動画からデコードした 10 枚のサムネイルと、先頭コマの再生ヘッド"
             />
             <figcaption>
-              タイムライン下のフィルムストリップは実際にデコードしたサムネイルで、ウインドウ幅 82 ポイントごとに 1 コマ、6 コマから最大 16 コマまで幅に応じて変わります。クリックでそのフレームへ、ドラッグで連続閲覧。
+              ウインドウ幅 82 ポイントごとに 1 コマを実際にデコードして並べます。狭いウインドウでは 6 コマから、広いウインドウでは最大 16 コマまで。範囲はクリップ全体・10 秒・30 秒の 3 段階で、コマをクリックするとそのフレームに移動し、ドラッグすれば連続して確認できます。
             </figcaption>
           </figure>
+
+          <ul class="evidence">
+            <li>
+              <strong>軽さは作りから来ています。</strong>インストール後は約 2 MB、サムネイル生成器は最大 2
+              つ、キャッシュ上限 24 MiB、待機解放は 3 段階。FFmpeg も補助プロセスも実行時のダウンロードもありません。
+            </li>
+            <li>
+              <strong>速さも同じです。</strong>AVFoundation によるハードウェアデコード、メインウインドウとシステム
+              PiP で共有する 1 つの再生セッション、入力に追従するタイムライン。
+            </li>
+          </ul>
 
           <div class="grid">
             <article class="card">
               <h3>タイムコードとコマ送り</h3>
               <p>
-                ⌘J でジャンプ欄を開きます。6.5、00:00:06.500、中国語 IME の全角数字も受け付けます。J / L で 5 秒、左右の矢印キーで 1 コマ（Shift で 5 コマ）、上下の矢印キーで音量を 5% 刻みで調整。
+                ⌘J でジャンプ欄を開き、6.5、00:00:06.500、中国語 IME の全角数字も入力できます。J / L で 5 秒移動、左右の矢印キーで 1 コマずつ（Shift で 5 コマ、Option で先頭または末尾へ）、上下の矢印キーで音量を 5% 刻みで調整します。
               </p>
             </article>
             <article class="card">
               <h3>字幕と音声トラック</h3>
               <p>
-                埋め込みトラックの選択、または SRT・WebVTT・ASS/SSA の外部字幕をオフセット付きで読み込み。
-                同じ場所にある同名字幕は自動で認識します。
+                埋め込みトラックを選ぶか、SRT・WebVTT・ASS/SSA の外部字幕を同期オフセット付きで読み込みます。動画と同じ場所にある同名字幕は自動で認識されます。
               </p>
             </article>
             <article class="card">
               <h3>ピクチャ・イン・ピクチャと全画面</h3>
               <p>
-                システムの PiP ウインドウはメインウインドウと同じ再生セッションを共有します。再生後はコントロールが隠れ、操作で戻ります。
+                システムの PiP ウインドウはメインウインドウと同じ再生セッションを共有します。再生を始めるとコントロールは隠れ、操作すると戻ります。
               </p>
             </article>
             <article class="card">
               <h3>A–B 区間ループ</h3>
               <p>
-                タイムラインに A と B を置いて同じ瞬間を見返せます。区間を離れてもマークは残り、解除すると通常の再生終了に戻ります。
+                タイムラインに A と B を置いて、同じ瞬間を何度でも見返せます。区間の外へ移動してもマークは残り、解除すると通常の再生終了に戻ります。
               </p>
             </article>
             <article class="card">
-              <h3>書き出しと回転</h3>
+              <h3>フレームを保存し、向きを変えて見る</h3>
               <p>
-                確認したフレームをフル解像度の PNG として保存またはコピー。表示上の回転は適用され、重ねた UI は含みません。回転はファイルに書き戻しません。
+                ⇧⌘S で、確認したフレームをフル解像度の PNG として選択した保存先に保存します。表示上の回転は適用され、字幕やウインドウのコントロールは含まれません。⌥⌘C ならコピーできます。回転はファイルに書き戻さず、保存した PNG が元の動画を上書きすることもありません。
               </p>
             </article>
             <article class="card">
               <h3>既定でプライベート</h3>
               <p>
-                履歴は既定でオフ。オフにすると最近の動画と再生位置はその場で消去されます。データは Mac の外に出ません。
+                履歴は既定でオフで、有効にしたときだけ記録されます。オフにすると最近の動画と再生位置はその場で消去されます。アカウントなし、テレメトリなし、ネットワーク通信なし。
               </p>
             </article>
+          </div>
+
+          <div class="shortcuts">
+            <h3>覚えておきたいキー</h3>
+            <dl>
+              <div><dt><kbd>⌘J</kbd></dt><dd>タイムコードへ移動</dd></div>
+              <div><dt><kbd>J / L</kbd></dt><dd>5 秒戻る / 進む</dd></div>
+              <div><dt><kbd>← / →</kbd></dt><dd>1 コマ戻る / 進む</dd></div>
+              <div><dt><kbd>⇧← / ⇧→</kbd></dt><dd>5 コマ戻る / 進む</dd></div>
+              <div><dt><kbd>⌥← / ⌥→</kbd></dt><dd>先頭 / 末尾へ</dd></div>
+              <div><dt><kbd>↑ / ↓</kbd></dt><dd>音量 ±5%</dd></div>
+              <div><dt><kbd>⇧⌘S</kbd></dt><dd>フレームを PNG で保存</dd></div>
+              <div><dt><kbd>⌥⌘C</kbd></dt><dd>フレームをコピー</dd></div>
+              <div><dt><kbd>Space</kbd></dt><dd>再生 / 一時停止</dd></div>
+              <div><dt><kbd>⌥⌘F</kbd></dt><dd>フィルムストリップの表示切替</dd></div>
+            </dl>
+            <p class="fine">キー一覧の全文はリポジトリの README にあります。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="on-paper band-tint" id="compare">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">比較</p>
+            <h2>QuickTime Player や IINA ではだめなのか。</h2>
+            <p>
+              QuickTime Player は左右の矢印キーでコマ送りができますし、IINA は高機能なオープンソースプレーヤーです。NextFramePlayer
+              は軽量でネイティブな macOS プレーヤーで、1 コマを軸に、ひと目で読めるフィルムストリップ、⌘J
+              のタイムコード移動、A–B ループ、確認したコマの PNG 保存（⇧⌘S）を足しました。同じプレーヤーを自分のアプリに組み込むこともできます。
+            </p>
+          </div>
+
+          <div class="compare-wrap">
+            <table class="compare">
+              <caption class="vh">NextFramePlayer と QuickTime Player、IINA、ffmpeg の比較</caption>
+              <thead>
+                <tr>
+                  <th scope="col"><span class="vh">項目</span></th>
+                  <th scope="col" class="is-own">NextFramePlayer 0.1.0</th>
+                  <th scope="col">QuickTime Player</th>
+                  <th scope="col">IINA</th>
+                  <th scope="col">ffmpeg（コマンドライン）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">種類</th>
+                  <td class="is-own" data-col="NextFramePlayer">軽量・ネイティブな macOS プレーヤー（AVFoundation ベース）</td>
+                  <td data-col="QuickTime">macOS 標準のプレーヤー</td>
+                  <td data-col="IINA">mpv をベースにしたオープンソースの macOS プレーヤー</td>
+                  <td data-col="ffmpeg">プレーヤー画面を持たないコマンドラインツール</td>
+                </tr>
+                <tr>
+                  <th scope="row">価格とライセンス</th>
+                  <td class="is-own" data-col="NextFramePlayer">無料、MIT</td>
+                  <td data-col="QuickTime">macOS に付属、クローズドソース</td>
+                  <td data-col="IINA">無料、GPLv3</td>
+                  <td data-col="ffmpeg">無料、LGPL 2.1+ または GPL（ビルドによる）</td>
+                </tr>
+                <tr>
+                  <th scope="row">最低 macOS</th>
+                  <td class="is-own" data-col="NextFramePlayer">13.0</td>
+                  <td data-col="QuickTime">macOS に付属</td>
+                  <td data-col="IINA">12.0（IINA 1.5.2）</td>
+                  <td data-col="ffmpeg">ビルドによる</td>
+                </tr>
+                <tr>
+                  <th scope="row">インストール後のサイズ</th>
+                  <td class="is-own" data-col="NextFramePlayer">約 2 MB</td>
+                  <td data-col="QuickTime">macOS に付属</td>
+                  <td data-col="IINA">—</td>
+                  <td data-col="ffmpeg">ビルドによる</td>
+                </tr>
+                <tr>
+                  <th scope="row">フィルムストリップ表示</th>
+                  <td class="is-own" data-col="NextFramePlayer">タイムライン下に 6〜16 コマのデコード済みサムネイル。クリック／ドラッグ、クリップ全体・10 秒・30 秒の 3 段階</td>
+                  <td data-col="QuickTime">—</td>
+                  <td data-col="IINA">—</td>
+                  <td data-col="ffmpeg">再生画面なし。フィルターでフレームを抽出可能</td>
+                </tr>
+                <tr>
+                  <th scope="row">コマ送り</th>
+                  <td class="is-own" data-col="NextFramePlayer">左右の矢印キーで 1 コマ、Shift で 5 コマ、Option で先頭・末尾へ。J / L で 5 秒移動</td>
+                  <td data-col="QuickTime">左右の矢印キーで 1 コマ、Option＋矢印キーで先頭・末尾へ</td>
+                  <td data-col="IINA">キーバインドでコマ送り可能。既定のキー割り当ては公式ドキュメントの記載で、こちらでの再検証はしていません（IINA wiki 参照）</td>
+                  <td data-col="ffmpeg">対話操作なし。<code>-ss</code> と <code>-frames:v 1</code> でフレームを抽出</td>
+                </tr>
+                <tr>
+                  <th scope="row">A–B 区間ループ</th>
+                  <td class="is-own" data-col="NextFramePlayer">あり</td>
+                  <td data-col="QuickTime">動画全体のループ（⌥⌘L）あり。区間ループは —</td>
+                  <td data-col="IINA">—</td>
+                  <td data-col="ffmpeg">対話的なループなし。<code>-ss</code> と <code>-to</code> で切り出し</td>
+                </tr>
+                <tr>
+                  <th scope="row">現在のフレームを保存</th>
+                  <td class="is-own" data-col="NextFramePlayer">⇧⌘S で選択した保存先に PNG を保存。元の動画は上書きしない</td>
+                  <td data-col="QuickTime">—</td>
+                  <td data-col="IINA">—</td>
+                  <td data-col="ffmpeg"><code>-frames:v 1</code> で 1 コマを画像として書き出し</td>
+                </tr>
+                <tr>
+                  <th scope="row">自アプリへの組み込み</th>
+                  <td class="is-own" data-col="NextFramePlayer">NextFramePlayerKit（Swift パッケージ、コミット固定、FFmpeg も補助プロセスもなし）</td>
+                  <td data-col="QuickTime">—</td>
+                  <td data-col="IINA">プラグインで拡張可能</td>
+                  <td data-col="ffmpeg">libav* ライブラリをリンク可能。ライセンス条件に従う</td>
+                </tr>
+                <tr>
+                  <th scope="row">ネットワーク</th>
+                  <td class="is-own" data-col="NextFramePlayer">アカウントなし、テレメトリなし、更新確認なし</td>
+                  <td data-col="QuickTime">—</td>
+                  <td data-col="IINA">iina.io に「追跡もテレメトリも含まない」と記載</td>
+                  <td data-col="ffmpeg">自分から要求しない限り通信しない</td>
+                </tr>
+                <tr>
+                  <th scope="row">向いている用途</th>
+                  <td class="is-own" data-col="NextFramePlayer">1 コマを見つけて確認したいとき／そのプレーヤーを Mac アプリに組み込みたいとき</td>
+                  <td data-col="QuickTime">インストールもセキュリティ確認も不要な、ふだんの再生</td>
+                  <td data-col="IINA">mpv 由来の幅広い形式対応とプラグイン</td>
+                  <td data-col="ffmpeg">スクリプトでのフレーム抽出・処理</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine compare-foot">
+            出典：Apple サポート「Mac の QuickTime Player のキーボードショートカットとジェスチャ」、iina.io と
+            IINA Wiki、ffmpeg のドキュメント。確認日 2026-12-26。「—」は動作を確認できていない項目で、主張はしません。
+            公式ドキュメントの記載と明記した欄は、その記載のみを根拠としており、こちらでの再検証はしていません。
+          </p>
+
+          <div class="compare-note">
+            <h3>気楽なほうがいい場面</h3>
+            <p>
+              動画を最後まで見るだけなら、あるいは開いてもセキュリティの確認が出ないアプリのほうがよければ、QuickTime Player
+              のままで構いません。mpv の形式対応やプラグインが要るなら IINA を。フィルムストリップ、タイムコード移動、A–B
+              ループ、そして自分のアプリに組み込めるプレーヤーが足りないと感じたら、NextFramePlayer を試してください。
+            </p>
+            <div class="cta-row">
+              <a class="button button-primary" href="#download">Mac 版をダウンロード</a>
+              <a class="button button-ghost" href="#faq">よくある質問を読む</a>
+            </div>
           </div>
         </div>
       </section>
@@ -197,44 +589,19 @@
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">NextFramePlayerKit</p>
-            <h2>プレーヤーを書く代わりに、できたものを組み込む。</h2>
+            <h2>いま見たプレーヤーは、そのまま Swift パッケージです。軽量でネイティブな同じプレーヤーを、自分のアプリに組み込めます。</h2>
             <p>
-              このアプリのプレーヤーは Swift パッケージそのものです。依存を 1 つ加えるだけで、映像面、フィルムストリップ、
-              ジェスチャ、字幕、音声トラック、PiP が手に入ります。メニュー、キュー、データモデルは自分のままです。
+              このアプリのプレーヤーは NextFramePlayerKit そのもので、別に作られた SDK ではありません。AVFoundation を使う 1
+              つの Swift パッケージで、FFmpeg も補助プロセスも実行時のダウンロードもありません。特定のコミットに固定した依存を 1
+              つ追加すれば、映像面、フィルムストリップ、ジェスチャ、字幕、音声トラック、PiP が手に入ります。メニュー、キュー、データモデルは自分のままです。
             </p>
           </div>
 
-          <div class="kit-grid">
-            <div>
-              <ul class="ticks">
-                <li><strong>1 つの製品、外部依存なし。</strong>FFmpeg も補助プロセスも実行時のダウンロードもありません。同梱の MediaPlayback スナップショットと Tabler アイコンのみ、いずれも MIT。</li>
-                <li><strong>小さいフットプリント。</strong>サムネイル生成器は最大 2 つ、キャッシュ上限 24 MiB、3 段階の待機解放。プレーヤーを隠すと空きページをシステムに返します。</li>
-                <li><strong>制御はホスト側に。</strong>ウインドウ、メニュー、ショートカット、言語、保存はホストのもの。Kit はセッション、マーカー、書き出し、A–B 区間を安定した API で公開します。</li>
-                <li><strong>バージョン固定。</strong>組み込む側は特定のコミットを固定するので、Kit を更新しても組み込み済みのアプリが黙って変わることはありません。</li>
-              </ul>
-              <p style="margin: 0 0 12px">
-                <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
-                  組み込みガイド
-                </a>
-              </p>
-            </div>
-            <div>
-              <pre><code>// Package.swift
-.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
-
-// ホスト target の依存
-.product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
-              <pre style="margin-top: 14px"><code>// SwiftUI ホスト
-PlayerView(session: session, markers: markers, language: .system)
-    .task(id: video) { session.open(video, at: startTime) }
-    .onDisappear { session.close() }</code></pre>
-            </div>
-          </div>
-
-          <h3 style="margin: 40px 0 6px">統合ブランチで組み込み・受け入れ済み、公開版には未収録</h3>
-          <p style="max-width: 42rem; color: var(--paper-dim)">
-            ShotMap、VideoLocator、MP4Flow はそれぞれの統合ブランチ（<code>codex/nextframeplayer-integration</code>）で同じプレーヤーを組み込み、実際の業務フローで受け入れを通過しています。現在の公開リリースにはまだ NextFramePlayerKit が含まれておらず、今後のリリースで各ホストとともに公開されます。下のスクリーンショットは統合ブランチのビルドから取得したもので、現在の公開版ではありません。
+          <h3 class="sub-head">統合ブランチでは組み込み済み、公開版には未収録。</h3>
+          <p class="kit-lede">
+            ShotMap、VideoLocator、MP4Flow は、それぞれの統合ブランチ（<code>codex/nextframeplayer-integration</code>）で
+            NextFramePlayerKit を組み込み、実際の業務フローで受け入れを通過しています。現在の公開リリース（ShotMap
+            v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0）にはまだ含まれておらず、公開版には未収録です。スクリーンショットは統合ブランチのビルドから取得したもので、これらの公開版のものではありません。
           </p>
           <ul class="hosts">
             <li class="host">
@@ -283,6 +650,35 @@ PlayerView(session: session, markers: markers, language: .system)
               </div>
             </li>
           </ul>
+
+          <h3 class="sub-head">ホストアプリが手に入るもの</h3>
+          <div class="kit-grid">
+            <div>
+              <ul class="ticks">
+                <li><strong>1 つの製品、外部依存なし。</strong>FFmpeg も補助プロセスも実行時のダウンロードもありません。同梱するのは MediaPlayback のスナップショットと Tabler アイコンのサブセットのみで、いずれも MIT です。</li>
+                <li><strong>小さいフットプリント。</strong>サムネイル生成器は最大 2 つ、キャッシュ上限 24 MiB、3 段階の待機解放。プレーヤーを隠すと進行中のデコードを止めてキャッシュを空にし、空きページをシステムに返します。</li>
+                <li><strong>制御はホスト側に。</strong>ウインドウ、メニュー、ショートカット、言語、保存はホストのものです。NextFramePlayerKit はセッション、マーカー、書き出し、A–B 区間を公開 API で提供します。</li>
+                <li><strong>バージョン固定。</strong>組み込む側は特定のコミットを固定するため、Kit を更新しても組み込み済みのアプリが黙って変わることはありません。</li>
+              </ul>
+              <p class="kit-cta">
+                <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
+                  組み込みガイド
+                </a>
+              </p>
+            </div>
+            <div class="code-stack">
+              <pre><code>// Package.swift
+.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
+         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
+
+// Host target dependencies
+.product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
+              <pre><code>// SwiftUI host
+PlayerView(session: session, markers: markers, language: .system)
+    .task(id: video) { session.open(video, at: startTime) }
+    .onDisappear { session.close() }</code></pre>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -290,10 +686,11 @@ PlayerView(session: session, markers: markers, language: .system)
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">ダウンロード</p>
-            <h2>バージョン 0.1.0 (15)</h2>
+            <h2>NextFramePlayer 0.1.0 (15) をダウンロード</h2>
             <p>
-              macOS 13.0 以降が必要です。お使いの Mac に合うディスクイメージを選び、開いてアプリを
-              「アプリケーション」へドラッグし、起動してください。
+              パブリックベータ。無料、MIT ライセンス、インストール後は約 2 MB のネイティブ macOS アプリで、macOS 13.0
+              以降が必要です。お使いの Mac に合うディスクイメージを選んでください。このビルドは ad-hoc 署名で公証を受けていないため、初回起動時に
+              macOS が確認を求めることがあります。手順 3 に、どこを押すかを書いています。
             </p>
           </div>
 
@@ -311,8 +708,11 @@ PlayerView(session: session, markers: markers, language: .system)
                 DMG をダウンロード
               </a>
               <p class="detail">
-                <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256">SHA-256</a>
-                · ad-hoc 署名
+                <a
+                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256"
+                  aria-label="Apple シリコン版ディスクイメージの SHA-256 チェックサム"
+                >SHA-256</a>
+                チェックサム · ad-hoc 署名・公証なし
               </p>
             </article>
 
@@ -329,59 +729,134 @@ PlayerView(session: session, markers: markers, language: .system)
                 DMG をダウンロード
               </a>
               <p class="detail">
-                <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256">SHA-256</a>
-                · ad-hoc 署名
+                <a
+                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256"
+                  aria-label="Intel 版ディスクイメージの SHA-256 チェックサム"
+                >SHA-256</a>
+                チェックサム · ad-hoc 署名・公証なし
               </p>
             </article>
           </div>
 
+          <p class="chip-hint">
+            お使いの Mac のチップが分からないときは、Apple メニュー →「この Mac について」を開いてください。「チップ」が Apple M
+            シリーズ、「プロセッサ」が Intel です。
+          </p>
+
+          <h3 class="sub-head">4 ステップで導入</h3>
           <ol class="steps">
             <li>ダウンロードした DMG を開き、<strong>NextFramePlayer</strong> を「アプリケーション」フォルダのショートカットへドラッグします。</li>
-            <li>「アプリケーション」から起動します。ad-hoc 署名で公証がないため、初回起動が macOS に止められる場合があります。</li>
-            <li>止められた場合は「システム設定 → プライバシーとセキュリティ」で「このまま開く」を選び、確認します。</li>
+            <li>「アプリケーション」から起動します。このビルドは ad-hoc 署名で公証がないため、初回起動が macOS に止められる場合があります。</li>
+            <li>止められた場合は「システム設定 → プライバシーとセキュリティ」を開き、「このまま開く」を選んで確認します。操作は一度だけで済みます。公証は Apple の自動セキュリティ検査で、このベータはまだ受けていません。</li>
             <li>⌘O で動画を開くか、ウインドウへドロップします。タイムラインの下にフィルムストリップが現れます。</li>
           </ol>
+          <p class="fine">
+            バックグラウンドの補助プロセスやシステム拡張はインストールされません。ディスクへの書き込みについては、下の仕様一覧をご覧ください。
+          </p>
+
+          <div class="specs split" id="requirements">
+            <div>
+              <p class="kicker">仕様と制限</p>
+              <h2>仕様のまとめ</h2>
+              <dl class="spec-list">
+                <div><dt>システム</dt><dd>macOS 13.0 以降、Apple シリコンまたは Intel</dd></div>
+                <div><dt>形式</dt><dd>AVFoundation がデコードできる形式。H.264、HEVC、可変フレームレート、長い GOP、4K H.264 で検証済み</dd></div>
+                <div><dt>技術スタック</dt><dd>Swift、SwiftUI、AppKit と AVFoundation。システムの PiP は AVKit を使用</dd></div>
+                <div><dt>署名</dt><dd>ad-hoc 署名（<code>codesign --sign -</code>）、Apple の公証なし</dd></div>
+                <div><dt>アプリの表示言語</dt><dd>英語と簡体字中国語。実行中に切り替え可能。この日本語ページは Web サイトの翻訳で、アプリ内 UI は英語と簡体字中国語のみ</dd></div>
+                <div><dt>サイズ</dt><dd>インストール後 約 2 MB、ディスクイメージ 1.1 MB（arm64）/ 1.2 MB（Intel）</dd></div>
+                <div><dt>ネットワーク</dt><dd>使用しません。アカウントなし、計測なし、更新確認なし</dd></div>
+                <div><dt>書き込み先</dt><dd>自分の環境設定のみ。履歴を有効にした場合だけ、最近の動画と再生位置を記録します。⇧⌘S では PNG を選択した保存先に書き込み、元の動画は上書きしません</dd></div>
+              </dl>
+            </div>
+            <div>
+              <h2>既知の制限</h2>
+              <p class="note">
+                Intel 版はクロスコンパイル、署名、構造検証まで行っていますが、Intel の実機では一度も実行していません。Intel
+                でのデコード、ウインドウの収まり、トラックパッドの操作感は未確認です。
+              </p>
+              <p class="note">
+                HDR、10-bit、Dolby Vision の素材は未検証です。複雑な ASS/SSA の組版は、文字ごとの位置指定を行わずスタイル付きテキストとして再生します。
+              </p>
+            </div>
+          </div>
 
           <p class="download-alt">
-            その他：<a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-AppleSilicon-Preview.zip">Apple シリコン版 ZIP</a>、
+            リリースページにはほかにも
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-AppleSilicon-Preview.zip">Apple シリコン版 ZIP</a>、
             <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-Intel-Preview.zip">Intel 版 ZIP</a>、
             <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/SHA256SUMS.txt">SHA256SUMS.txt</a>、
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">リリースノート</a>。
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">リリースノート</a>があります。
           </p>
         </div>
       </section>
 
-      <section id="requirements">
-        <div class="wrap split">
-          <div>
-            <p class="kicker">動作環境と制限</p>
-            <h2>このビルドがどこまで対応しているか。</h2>
-            <dl class="spec-list">
-              <div><dt>システム</dt><dd>macOS 13.0 以降、Apple シリコンまたは Intel</dd></div>
-              <div><dt>形式</dt><dd>AVFoundation がデコードできる形式。H.264、HEVC、可変フレームレート、長い GOP、4K H.264 で検証済み</dd></div>
-              <div><dt>署名</dt><dd>ad-hoc 署名（<code>codesign --sign -</code>）、Apple の公証なし</dd></div>
-              <div><dt>アプリの表示言語</dt><dd>英語と簡体字中国語。実行中に切り替え可能</dd></div>
-              <div><dt>サイズ</dt><dd>インストール後 約 2 MB、ディスクイメージ 1.1 MB（arm64）/ 1.2 MB（Intel）</dd></div>
-              <div><dt>ネットワーク</dt><dd>使用しません。アカウントなし、計測なし、更新確認なし</dd></div>
-            </dl>
+      <section class="on-paper band-tint" id="faq">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">よくある質問</p>
+            <h2>軽量な Mac プレーヤーのよくある質問に、直接答えます。</h2>
+            <p>
+              実際どのくらい軽いのか、ネイティブとはどういうことか、コマ送りはどこまで正確か。インストール前に聞かれる 3 つの点をまとめました。
+            </p>
           </div>
-          <div>
-            <h2>既知の制限</h2>
-            <p class="note">
-              Intel 版はクロスコンパイル、署名、構造検証まで行っていますが、Intel の実機では一度も実行していません。
-              Intel でのデコード、ウインドウの収まり、トラックパッドの操作感は未確認です。
-            </p>
-            <p class="note">
-              HDR、10-bit、Dolby Vision の素材は未検証です。複雑な ASS/SSA の組版は、文字ごとの位置指定を行わず
-              スタイル付きテキストとして再生します。
-            </p>
-            <p class="note">
-              公証がないため、初回起動時に Gatekeeper の確認が 1 回必要です。アプリバンドルの外に書き込むのは、
-              自分の環境設定と、有効にした場合の最近の動画・再生位置の記録だけです。現在のフレームを明示的に保存（⇧⌘S）すると、PNG が選択した保存先に書き込まれます。元の動画は上書きされません。
-            </p>
-            <p class="note">
-              この日本語ページは説明のために用意したもので、アプリ内の UI は英語と簡体字中国語のみです。
-            </p>
+          <div class="faq-grid">
+            <article class="faq-item" id="faq-free">
+              <h3>NextFramePlayer は無料ですか？</h3>
+              <p>無料です。NextFramePlayer は MIT ライセンスのオープンソースで、組み込み用の NextFramePlayerKit も同じです。アカウント登録もライセンスキーも不要で、ソースコードは GitHub で公開しています。</p>
+            </article>
+            <article class="faq-item" id="faq-quicktime">
+              <h3>QuickTime Player との違いは何ですか？</h3>
+              <p>QuickTime Player が動画を「見る」ためのアプリなのに対し、NextFramePlayer は「見たい 1 コマで止まる」ために作られています。QuickTime Player も左右の矢印キーでコマ送りができますが、NextFramePlayer にはタイムライン下のフィルムストリップ（6 コマから 16 コマ）、⌘J のタイムコード移動、A–B ループ、確認したコマの PNG 保存があります。動画をただ見たいだけなら、Mac に最初から入っている QuickTime Player のほうが手軽です。</p>
+            </article>
+            <article class="faq-item" id="faq-iina">
+              <h3>IINA と比べるとどうですか？</h3>
+              <p>IINA は mpv をベースにした無料・オープンソースのプレーヤーで、対応形式の広さとプラグインが強みです。NextFramePlayer は AVFoundation を使う無料・MIT のプレーヤーで、コマ単位の確認作業に絞っています。同じプレーヤーを Swift パッケージ NextFramePlayerKit として自分の Mac アプリに組み込めるのも違いです。mpv の形式対応やプラグインが要るなら IINA、フィルムストリップやコマ送りのキー操作、組み込めるプレーヤーが欲しいなら NextFramePlayer を選んでください。</p>
+            </article>
+            <article class="faq-item" id="faq-privacy">
+              <h3>動画がどこかにアップロードされることはありますか？</h3>
+              <p>いいえ。NextFramePlayer はネットワーク通信を行いません。アカウントもテレメトリも更新確認もなく、動画はお使いの Mac の中で再生されます。履歴は既定でオフで、オンにしたあとオフに戻すと、最近の動画と再生位置はその場で消去されます。</p>
+            </article>
+            <article class="faq-item" id="faq-intel">
+              <h3>Intel の Mac でも使えますか？</h3>
+              <p>macOS 13 以降向けの Intel（x86_64）版があります。ただしクロスコンパイルで作成したもので、Intel の実機では一度も実行していません。署名と構造の検証は済んでいますが、デコード、ウインドウの収まり、トラックパッドの操作感は未確認です。Intel の方は早期プレビューとしてお試しください。</p>
+            </article>
+            <article class="faq-item" id="faq-gatekeeper">
+              <h3>macOS に「開けません」と止められました。どうすればいいですか？</h3>
+              <p>このアプリは ad-hoc 署名で Apple の公証を受けていないため、Gatekeeper が初回起動時に確認を求めています。「システム設定 → プライバシーとセキュリティ」を開き、「このまま開く」を選んで確認してください。操作は一度だけで済みます。バックグラウンドの補助プロセスやシステム拡張はインストールされません。</p>
+            </article>
+            <article class="faq-item" id="faq-formats">
+              <h3>どの動画形式に対応していますか？</h3>
+              <p>お使いの Mac の AVFoundation がデコードできる形式に対応します。H.264、HEVC、可変フレームレート、長い GOP、4K H.264 の素材で検証済みです。HDR、10-bit、Dolby Vision の素材は未検証です。</p>
+            </article>
+            <article class="faq-item" id="faq-embed">
+              <h3>自分の Mac アプリにこのプレーヤーを組み込めますか？</h3>
+              <p>はい。アプリ内のプレーヤーはそのまま Swift パッケージの NextFramePlayerKit です。組み込む側が特定のコミットを固定するため、Kit を更新しても組み込み済みのアプリが黙って変わることはありません。FFmpeg も補助プロセスも実行時のダウンロードもありません。ShotMap、VideoLocator、MP4Flow は統合ブランチで組み込み済みですが、公開版には未収録です。</p>
+            </article>
+            <article class="faq-item" id="faq-hosts">
+              <h3>ShotMap、VideoLocator、MP4Flow ではもうこのプレーヤーを使えますか？</h3>
+              <p>現在の公開版ではまだ使えません。3 つのアプリはそれぞれの統合ブランチ（codex/nextframeplayer-integration）で NextFramePlayerKit を組み込み、各アプリの業務フローで受け入れを通過しています。ただし現時点の公開リリース（ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0）には含まれていません。このページのスクリーンショットは統合ブランチのビルドから取得したものです。</p>
+            </article>
+            <article class="faq-item" id="faq-save-frame">
+              <h3>フレームを画像として保存できますか？</h3>
+              <p>はい。⇧⌘S で、確認中のフレームをフル解像度の PNG として選択した保存先に書き出せます。表示上の回転は反映され、字幕やウインドウのコントロールは含まれません。⌥⌘C ならクリップボードにコピーできます。元の動画が書き換えられることはありません。</p>
+            </article>
+            <article class="faq-item" id="faq-lightweight">
+              <h3>実際どのくらい軽いのですか？</h3>
+              <p>インストール後は約 2 MB です。ディスクイメージは Apple シリコン版が 1.1 MB、Intel 版が 1.2 MB。再生とデコードは macOS 標準の AVFoundation に任せているため、FFmpeg の同梱も補助プロセスも実行時のダウンロードもありません。アプリ内のフィルムストリップはサムネイル生成器を最大 2 つしか使わず、キャッシュ上限は 24 MiB、待機時の解放は 3 段階です。</p>
+            </article>
+            <article class="faq-item" id="faq-native">
+              <h3>ネイティブな Mac アプリですか、それとも Web のラッパーですか？</h3>
+              <p>ネイティブです。NextFramePlayer は Swift、SwiftUI、AppKit で AVFoundation の上に書かれていて、再生レイヤーは標準の AVPlayerLayer です。ピクチャ・イン・ピクチャは AVKit の AVPictureInPictureController によるシステム機能で、ウインドウ内のプレーヤーと浮動ウインドウは同じ AVPlayer を共有します。Electron も WebView も、ブラウザエンジンの同梱もありません。</p>
+            </article>
+            <article class="faq-item" id="faq-frame-exact">
+              <h3>コマ送りはどこまで正確ですか？</h3>
+              <p>キーを 1 回押すごとに、再生位置は 1 コマだけ動いて止まります。左右の矢印キーは 1 コマずつ、⇧ を押しながらなら 5 コマ、⌥ なら先頭または末尾のコマへ移動します。シークは近い秒に吸着せず確認したコマで止まり、⌘J でタイムコードを直接指定できます。確認したコマは ⇧⌘S でフル解像度の PNG として選択した保存先に書き出せ、元の動画は書き換わりません。</p>
+            </article>
+            <article class="faq-item" id="faq-requirements">
+              <h3>動作環境を教えてください。</h3>
+              <p>macOS 13.0 以降の Apple シリコンまたは Intel の Mac で、ディスク容量は約 2 MB、アカウントもネット接続も不要です。アプリの表示言語は英語と簡体字中国語で、実行中に切り替えられます。この日本語ページは Web サイトの翻訳で、アプリ内に日本語 UI はまだありません。</p>
+            </article>
           </div>
         </div>
       </section>
@@ -392,11 +867,10 @@ PlayerView(session: session, markers: markers, language: .system)
             <p class="kicker">フィードバック</p>
             <h2>おかしなフレームがありましたか。</h2>
             <p>
-              macOS のバージョン、Mac の機種、ファイルの種類を添えて報告してください。
-              テスト記録と互換性の一覧はリポジトリにあります。
+              狙ったコマと違うフレームで止まったときは、macOS のバージョン、Mac の機種、ファイルの種類を添えて報告してください。テスト記録と互換性の一覧はリポジトリにあります。
             </p>
           </div>
-          <div class="cta-row" style="margin: 0">
+          <div class="cta-row cta-row--flush">
             <a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">
               問題を報告
             </a>
@@ -413,10 +887,39 @@ PlayerView(session: session, markers: markers, language: .system)
 
     <footer class="site-foot">
       <div class="wrap">
-        <a href="https://github.com/ixiehao/NextFramePlayer">ソース</a>
-        <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">Issues</a>
-        <a href="https://github.com/ixiehao">ixiehao</a>
-        <span class="legal">MIT ライセンス · MediaPlayback と Tabler Icons も MIT · © 2026 ixiehao</span>
+        <div class="foot-grid">
+          <nav aria-label="製品">
+            <p class="foot-title">製品</p>
+            <a href="#features">機能</a>
+            <a href="#compare">比較</a>
+            <a href="#download">ダウンロード</a>
+            <a href="#faq">よくある質問</a>
+          </nav>
+          <nav aria-label="開発者向け">
+            <p class="foot-title">開発者向け</p>
+            <a href="#kit">NextFramePlayerKit</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">組み込みガイド</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer">ソース</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">Issues</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/TESTING.md">テスト記録</a>
+          </nav>
+          <nav aria-label="ライセンスとデータ">
+            <p class="foot-title">ライセンスとデータ</p>
+            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE">MIT ライセンス</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE">サードパーティ表記</a>
+            <a href="#requirements">書き込み先</a>
+          </nav>
+          <nav aria-label="言語">
+            <p class="foot-title">言語</p>
+            <a href="../">EN</a>
+            <a href="../zh/">中文</a>
+            <a href="./">日本語</a>
+          </nav>
+        </div>
+        <p class="legal">
+          NextFramePlayer 0.1.0 (15) パブリックベータ · MIT ライセンス · MediaPlayback と Tabler Icons も MIT · © 2026
+          <a href="https://github.com/ixiehao">ixiehao</a>
+        </p>
       </div>
     </footer>
   </body>

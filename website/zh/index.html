@@ -3,31 +3,33 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NextFramePlayer — macOS 上精确到帧的视频浏览</title>
+    <title>NextFramePlayer — 轻量原生的 macOS 逐帧视频播放器</title>
     <meta
       name="description"
-      content="原生 macOS 播放器：胶片预览、精准寻帧、快速审片。内置 NextFramePlayerKit，同一个播放器可作为 Swift 包嵌入你自己的 Mac 应用。"
+      content="轻量、免费开源的 macOS 逐帧视频播放器：时间轴下胶片预览、⌘J 时间码跳转、左右方向键逐帧、当前帧存 PNG，全程不联网。附带可嵌入的 Swift 播放器 Kit。"
     />
     <link rel="canonical" href="https://ixiehao.github.io/NextFramePlayer/zh/" />
     <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/" />
     <link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/NextFramePlayer/zh/" />
     <link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/NextFramePlayer/ja/" />
     <link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/NextFramePlayer/" />
+    <link rel="describedby" type="text/markdown" href="https://ixiehao.github.io/NextFramePlayer/llms.txt" />
     <link rel="icon" href="../assets/icon-512.png" />
     <link rel="apple-touch-icon" href="../assets/icon-512.png" />
     <link rel="stylesheet" href="../styles.css" />
-    <meta name="theme-color" content="#12161c" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4f6" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f131a" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="NextFramePlayer" />
     <meta property="og:locale" content="zh_CN" />
-    <meta property="og:locale:alternate" content="en" />
-    <meta property="og:locale:alternate" content="ja" />
+    <meta property="og:locale:alternate" content="en_US" />
+    <meta property="og:locale:alternate" content="ja_JP" />
     <meta property="og:url" content="https://ixiehao.github.io/NextFramePlayer/zh/" />
-    <meta property="og:title" content="NextFramePlayer — 精确到帧" />
+    <meta property="og:title" content="NextFramePlayer — 找到那一帧" />
     <meta
       property="og:description"
-      content="原生 macOS 播放，胶片预览与精准寻帧，另附可嵌入其他 Mac 应用的播放器 Kit —— 已在集成分支接入 ShotMap、Video Locator、MP4Flow，尚未随公开版本发行。"
+      content="免费开源的 macOS 逐帧审片播放器：胶片预览、⌘J 时间码跳转、PNG 导出当前帧。NextFramePlayerKit 已在集成分支接入 ShotMap、Video Locator、MP4Flow，尚未随公开版本发行。"
     />
     <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-zh.png" />
     <meta property="og:image:type" content="image/png" />
@@ -35,13 +37,267 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="NextFramePlayer 字标置于墨色背景之上，下方是一条胶片预览缩略图" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="NextFramePlayer — 精确到帧" />
+    <meta name="twitter:title" content="NextFramePlayer — 找到那一帧" />
     <meta
       name="twitter:description"
-      content="原生 macOS 播放，胶片预览与精准寻帧，另附可嵌入其他应用的播放器 Kit。"
+      content="免费开源的 macOS 逐帧审片播放器：胶片预览、时间码跳转与 PNG 导出，另附可嵌入的 Swift 播放器 Kit。"
     />
     <meta name="twitter:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-zh.png" />
     <meta name="twitter:image:alt" content="NextFramePlayer 字标与胶片预览" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/#organization",
+      "name": "ixiehao",
+      "url": "https://github.com/ixiehao",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://ixiehao.github.io/NextFramePlayer/assets/icon-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": [
+        "https://github.com/ixiehao"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/#website",
+      "url": "https://ixiehao.github.io/NextFramePlayer/",
+      "name": "NextFramePlayer",
+      "inLanguage": [
+        "en",
+        "zh-Hans",
+        "ja"
+      ],
+      "publisher": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#webpage",
+      "url": "https://ixiehao.github.io/NextFramePlayer/zh/",
+      "name": "NextFramePlayer — macOS 逐帧视频播放器，免费开源",
+      "inLanguage": "zh-Hans",
+      "isPartOf": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#website"
+      },
+      "about": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#software"
+      },
+      "primaryImageOfPage": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#screenshot"
+      }
+    },
+    {
+      "@type": "ImageObject",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#screenshot",
+      "contentUrl": "https://ixiehao.github.io/NextFramePlayer/assets/player-full.webp",
+      "width": 1728,
+      "height": 972,
+      "caption": "NextFramePlayer 暂停在某一帧，时间轴下方是解码出的胶片预览，右侧是播放列表与音量控制"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#software",
+      "name": "NextFramePlayer",
+      "alternateName": "NextFramePlayer 逐帧播放器",
+      "description": "免费开源的 macOS 逐帧视频播放器。时间轴下方有 6 到 16 格解码胶片预览，支持时间码跳转、A–B 区间循环，以及把确认好的那一帧存成 PNG。同一个播放器以 NextFramePlayerKit 的形式作为 Swift 包发布，可嵌入其他 Mac 应用。",
+      "applicationCategory": "MultimediaApplication",
+      "applicationSubCategory": "视频播放器",
+      "operatingSystem": "macOS 13.0 或更新",
+      "processorRequirements": "Apple 芯片或 Intel",
+      "softwareVersion": "0.1.0 (15)",
+      "fileSize": "2 MB",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "CNY",
+        "availability": "https://schema.org/InStock"
+      },
+      "license": "https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE",
+      "downloadUrl": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1",
+      "installUrl": "https://ixiehao.github.io/NextFramePlayer/zh/#download",
+      "releaseNotes": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1",
+      "softwareHelp": "https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md",
+      "screenshot": "https://ixiehao.github.io/NextFramePlayer/assets/player-full.webp",
+      "inLanguage": [
+        "en",
+        "zh-Hans"
+      ],
+      "featureList": [
+        "时间轴下方 6 到 16 格的解码胶片预览，支持全片、10 秒、30 秒三档范围",
+        "左右方向键逐帧，按住 Shift 一次五帧",
+        "⌘J 时间码跳转，可输入 6.5、00:00:06.500 或中文输入法的全角数字",
+        "A–B 区间循环",
+        "⇧⌘S 把确认好的那一帧存成全分辨率 PNG 到你选择的位置，不覆盖源视频",
+        "内嵌字幕与音轨，支持 SRT、WebVTT、ASS/SSA 文件与同步偏移",
+        "画中画与主窗口共用同一个播放会话",
+        "不发起任何网络请求：没有账号、没有遥测、没有更新检查",
+        "安装后约 2 MB，不内置 FFmpeg，不起辅助进程"
+      ],
+      "author": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+      },
+      "publisher": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+      },
+      "mainEntityOfPage": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#webpage"
+      },
+      "sameAs": [
+        "https://github.com/ixiehao/NextFramePlayer"
+      ]
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#source",
+      "name": "NextFramePlayer 源代码",
+      "description": "NextFramePlayer 应用与可嵌入播放器包 NextFramePlayerKit 的 Swift 源码。接入方锁定一个确切的提交；Kit 不引入 FFmpeg、不起辅助进程、不在运行时下载。",
+      "codeRepository": "https://github.com/ixiehao/NextFramePlayer",
+      "programmingLanguage": {
+        "@type": "ComputerLanguage",
+        "name": "Swift"
+      },
+      "runtimePlatform": "macOS 13.0 或更新",
+      "license": "https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE",
+      "targetProduct": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#software"
+      },
+      "author": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#faq",
+      "inLanguage": "zh-Hans",
+      "isPartOf": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#webpage"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "NextFramePlayer 是免费的吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "免费。NextFramePlayer 以 MIT 许可开源，可嵌入的 NextFramePlayerKit 也一样。不需要注册账号，也没有许可证密钥，源码全部在 GitHub 上。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "它和 QuickTime Player 有什么区别？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "QuickTime Player 用来「看」视频，NextFramePlayer 用来「停在某一帧上」。QuickTime Player 的左右方向键本来就能逐帧；NextFramePlayer 多出来的是时间轴下方的胶片预览（6 到 16 格）、⌘J 时间码跳转、A–B 区间循环，以及把确认好的那一帧存成 PNG。只是想把片子看完，用 Mac 自带的 QuickTime Player 更省事。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "和 IINA 比呢？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "IINA 是基于 mpv 的免费开源播放器，强在格式覆盖和插件；NextFramePlayer 是基于 AVFoundation 的免费播放器，MIT 开源，专注逐帧审片。同一个播放器还是 NextFramePlayerKit 这个 Swift 包，可以嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入的播放器选 NextFramePlayer。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "它会把我的视频上传到什么地方吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "不会。NextFramePlayer 不发起任何网络请求：没有账号、没有遥测、没有更新检查，视频只在你自己的 Mac 上播放。历史记录默认关闭；开启后再关掉，最近视频和续播位置会立刻清空。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Intel 的 Mac 能用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "有适用于 macOS 13 或更新的 Intel（x86_64）版，但它是交叉编译的，从未在 Intel 机器上运行过。签名和结构校验已经通过，Intel 上的解码、窗口适配和触控板手感都还没有验证。Intel 用户请把它当作早期预览。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS 提示无法打开、无法验证开发者，怎么办？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "这是 Gatekeeper 在请你确认，因为这一版是 ad-hoc 签名、没有经过 Apple 公证。打开「系统设置 → 隐私与安全性」，点「仍要打开」再确认一次即可，只需操作一次。应用不安装后台助手，也不安装系统扩展。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "支持哪些视频格式？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "AVFoundation 在你这台 Mac 上能解码的格式都能打开。已用 H.264、HEVC、可变帧率、长 GOP 和 4K H.264 素材验证过。HDR、10-bit 和杜比视界素材尚未测试。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "能把这个播放器嵌进我自己的 Mac 应用吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "能。应用里的播放器本身就是 NextFramePlayerKit 这个 Swift 包；接入方锁定一个确切的提交（commit），更新 Kit 不会悄悄改变已经接入的应用。它不用 FFmpeg、不起辅助进程、不在运行时下载。ShotMap、VideoLocator、MP4Flow 已在集成分支接入，尚未随公开版本发行。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "ShotMap、VideoLocator、MP4Flow 现在能用上这个播放器了吗？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "公开版本里还用不上。三款应用都在各自的集成分支（codex/nextframeplayer-integration）接入了 NextFramePlayerKit，并通过了各自业务流程的验收；当前公开发行版——ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0——还没有包含它。本页截图来自接入后的集成分支。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "怎么把某一帧存成图片？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "按 ⇧⌘S，把当前确认的那一帧保存为全分辨率 PNG，存到你选择的位置；画面旋转会一并套用，不含字幕和窗口控件。按 ⌥⌘C 则复制到剪贴板。源视频不会被改写。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "它到底有多轻？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "安装后约 2 MB：Apple 芯片的磁盘映像 1.1 MB，Intel 版 1.2 MB。播放和解码交给 macOS 自带的 AVFoundation，所以应用不内置 FFmpeg、不起辅助进程，运行时也不下载任何东西。应用内的胶片预览最多只用两个缩略图生成器，缓存预算 24 MiB，并分三级做空闲回收。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "它是原生 Mac 应用，还是网页套壳？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "是原生的。NextFramePlayer 用 Swift、SwiftUI 和 AppKit 写在 AVFoundation 之上，播放层就是系统的 AVPlayerLayer。画中画是系统能力，由 AVKit 的 AVPictureInPictureController 提供，主窗口里的播放器和悬浮小窗共用同一个 AVPlayer。没有 Electron，没有 WebView，也没有携带浏览器内核。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "逐帧能精确到什么程度？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "每按一次键，播放头只走一帧就停住：左右方向键走一帧，按住 ⇧ 走五帧，⌥ 直接跳到首帧或尾帧。定位落在你确认的那一帧，而不是吸附到最近的整秒；⌘J 可以直接跳到指定时间码。确认后按 ⇧⌘S，把这一帧存成全分辨率 PNG，写到你选择的位置，源视频不会被改动。"
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "运行 NextFramePlayer 需要什么？",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "macOS 13.0 或更新，Apple 芯片或 Intel 均可，约 2 MB 磁盘空间，不需要账号，也不需要联网。界面提供英语和简体中文，可在运行时切换。除此之外不需要安装别的东西。"
+          }
+        }
+      ]
+    }
+  ]
+}
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">跳到正文</a>
@@ -54,9 +310,10 @@
         </a>
         <nav class="site-nav" aria-label="主导航">
           <a href="#features">功能</a>
+          <a href="#compare">对照</a>
           <a href="#kit">可嵌入 Kit</a>
+          <a href="#faq">常见问题</a>
           <a href="#download">下载</a>
-          <a href="#requirements">系统要求</a>
         </nav>
         <div class="langs" role="group" aria-label="语言">
           <a href="../" hreflang="en" lang="en">EN</a>
@@ -70,24 +327,28 @@
       <section class="hero">
         <div class="wrap">
           <div class="hero-top">
-            <p class="eyebrow">公开测试版 · 0.1.0 (15)</p>
-            <h1>找到那一帧。</h1>
+            <p class="eyebrow eyebrow-tags">轻量化 · macOS 原生 · 敏捷快速 · 可嵌入</p>
+            <h1>精确到帧的 macOS 视频播放器。</h1>
             <p class="lede">
-              为审片而生的原生 macOS 播放器：时间轴下方是一条真实解码的胶片预览，触控板拖动跟得上手，
-              点击缩略图就落在你点的那一帧上。同一个播放器也做成可嵌入的 Kit，供你自己的 Mac 应用使用。
+              轻量、原生的 macOS 播放器，为必须停在某一帧的人而生：胶片预览、跟手的逐帧步进、⌘J
+              时间码直达；同一个播放器就是可嵌入的 NextFramePlayerKit。
             </p>
             <div class="cta-row">
               <a class="button button-primary" href="#download">下载 Mac 版</a>
-              <a class="button button-ghost" href="#kit">嵌入这个播放器</a>
+              <a class="button button-ghost" href="#kit">嵌进你的 Mac 应用</a>
             </div>
             <ul class="hero-meta">
+              <li>公开测试版 · 0.1.0 (15)</li>
               <li>macOS 13 或更新</li>
-              <li>Apple 芯片与 Intel</li>
-              <li>ad-hoc 签名，未公证</li>
-              <li>MIT 许可</li>
+              <li>免费开源（MIT）</li>
+              <li>约 2 MB</li>
+              <li>无账号、不联网</li>
             </ul>
+            <p class="hero-link">
+              <a href="#compare">和 QuickTime Player、IINA 有什么不同 →</a>
+            </p>
           </div>
-          <figure class="shot-frame" style="margin: 0">
+          <figure class="shot-frame">
             <img
               src="../assets/player-full.webp"
               width="1728"
@@ -97,41 +358,21 @@
               alt="NextFramePlayer 主窗口：暂停的视频画面，下方是十格胶片预览，左侧为播放列表侧边栏与音量控件"
             />
           </figure>
-        </div>
-      </section>
-
-      <section class="on-paper" id="why">
-        <div class="wrap">
-          <ul class="value-row">
-            <li>
-              <h3>寻帧可靠</h3>
-              <p>
-                输入时间码，或一帧一帧地走。播放器停在你确认的那一帧，而不是吸附到最近的整秒。
-              </p>
-            </li>
-            <li>
-              <h3>三档胶片范围</h3>
-              <p>
-                全片、10 秒、30 秒。播放器空闲时整条胶片仍然保持显示——不会出现空格，也不会重新解码闪一下。
-              </p>
-            </li>
-            <li>
-              <h3>原生手感，占用很轻</h3>
-              <p>
-                硬件解码、单一共享播放会话、空闲缓存释放，让一个约 2 MB 的应用在普通机器上也跟手。
-              </p>
-            </li>
+          <ul class="proof-bar">
+            <li>6–16 格解码缩略图，随窗口变宽而增多</li>
+            <li>全片、10 秒、30 秒三档范围</li>
+            <li>按一次方向键，走一帧</li>
           </ul>
         </div>
       </section>
 
-      <section id="features">
+      <section class="on-paper" id="features">
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">功能</p>
-            <h2>专门做那些常被跳过的部分。</h2>
+            <h2>快在要紧处：一步停在那一帧。</h2>
             <p>
-              播放本身是常规的 AVFoundation 工作。真正费时间的是浏览：找到某个瞬间、确认它，然后不丢位置地继续往下走。
+              应用轻量、原生，画面跟着手走：胶片预览、跟手的逐帧步进，定位落在你确认的那一帧，而不是吸附到最近的整秒。给所有需要停在某一帧上的人：核对剪辑点、把一句字幕对到它该出现的那一刻、截一张静帧，或者在你自己做的小工具里审片。
             </p>
           </div>
 
@@ -145,47 +386,200 @@
               alt="胶片预览特写：由当前视频解码出的十张缩略图，播放头位于第一格"
             />
             <figcaption>
-              时间轴下方是一条真实解码的胶片预览：窗口越宽格数越多，大约每 82 点宽度一格，从 6 格到 16 格不等。点一格就跳到那一帧；按住拖动可连续浏览。
+              窗口越宽，格子越多：大约每 82 点宽度一格，窄窗口 6 格、宽窗口最多 16 格，也就是从 6 格到 16 格。范围分全片、10 秒、30 秒三档；点一格就落到那一帧，按住拖动可以连续浏览。
             </figcaption>
           </figure>
+
+          <ul class="evidence">
+            <li>
+              <strong>轻，是结构决定的：</strong>安装后约 2 MB，最多两个缩略图生成器、24 MiB
+              缓存预算、三级空闲释放——不用 FFmpeg、不起辅助进程、不运行时下载。
+            </li>
+            <li>
+              <strong>快，也是结构决定的：</strong>由 AVFoundation 做硬件解码，主窗口与系统画中画共用同一个播放会话，时间轴跟着你的输入走。
+            </li>
+          </ul>
 
           <div class="grid">
             <article class="card">
               <h3>时间码与逐帧</h3>
               <p>
-                ⌘J 打开跳转框，接受 6.5、00:00:06.500，也接受中文输入法的全角数字。J / L 前后五秒，左右方向键逐帧（按住 Shift 一次五帧），上下方向键以 5% 为步长调节音量。
+                ⌘J 打开跳转框，接受 6.5、00:00:06.500，也接受中文输入法打出的全角数字。J / L 前后五秒；左右方向键逐帧，按住 Shift 一次五帧，按住 Option 跳到片头或片尾；上下方向键以 5% 为步长调节音量。
               </p>
             </article>
             <article class="card">
               <h3>字幕与音轨</h3>
               <p>
-                选择内嵌轨道，或载入 SRT、WebVTT、ASS/SSA 外挂字幕并单独调偏移。同目录的同名字幕会自动识别。
+                选择内嵌轨道，或载入 SRT、WebVTT、ASS/SSA 外挂字幕并调节同步偏移。和视频放在一起的同名字幕会被自动识别。
               </p>
             </article>
             <article class="card">
               <h3>画中画与全屏</h3>
               <p>
-                系统画中画窗口与主窗口共享同一个播放会话。播放后控件自动隐藏，任何操作即唤回。
+                系统画中画窗口与主窗口共享同一个播放会话。开始播放后控件自动隐藏，任何操作都能唤回。
               </p>
             </article>
             <article class="card">
               <h3>A–B 区间循环</h3>
               <p>
-                在时间轴上标出 A 与 B，反复看同一个瞬间。离开该区间仍保留标记；清除后恢复正常的播完即停。
+                在时间轴上标出 A 和 B，反复看同一个瞬间。跳到区间外再回来，标记仍在；清除标记后恢复正常的播完即停。
               </p>
             </article>
             <article class="card">
-              <h3>截图与旋转</h3>
+              <h3>存下这一帧，转个方向看</h3>
               <p>
-                把确认的那一帧存成或复制为全分辨率 PNG，已套用画面旋转、不含任何叠加控件。旋转不写回文件。
+                ⇧⌘S 把确认好的那一帧存成全分辨率 PNG，放到你选择的位置：画面旋转已经套用，不带字幕和窗口控件；⌥⌘C 则复制到剪贴板。旋转画面不会写回文件，存下的 PNG 也不会覆盖源视频。
               </p>
             </article>
             <article class="card">
               <h3>默认私密</h3>
               <p>
-                历史记录默认关闭。一关即清空最近视频与续播位置。任何数据都不离开这台 Mac。
+                历史记录默认关闭，开启后才会记录；一关即清空最近视频与续播位置。没有账号，没有遥测，不发起任何网络请求。
               </p>
             </article>
+          </div>
+
+          <div class="shortcuts">
+            <h3>值得记住的键位</h3>
+            <dl>
+              <div><dt><kbd>⌘J</kbd></dt><dd>跳到指定时间码</dd></div>
+              <div><dt><kbd>J / L</kbd></dt><dd>后退 / 前进 5 秒</dd></div>
+              <div><dt><kbd>← / →</kbd></dt><dd>后退 / 前进一帧</dd></div>
+              <div><dt><kbd>⇧← / ⇧→</kbd></dt><dd>后退 / 前进五帧</dd></div>
+              <div><dt><kbd>⌥← / ⌥→</kbd></dt><dd>跳到片头 / 片尾</dd></div>
+              <div><dt><kbd>↑ / ↓</kbd></dt><dd>音量 ±5%</dd></div>
+              <div><dt><kbd>⇧⌘S</kbd></dt><dd>把当前帧存为 PNG</dd></div>
+              <div><dt><kbd>⌥⌘C</kbd></dt><dd>复制当前帧</dd></div>
+              <div><dt><kbd>Space</kbd></dt><dd>播放 / 暂停</dd></div>
+              <div><dt><kbd>⌥⌘F</kbd></dt><dd>显示 / 隐藏胶片预览</dd></div>
+            </dl>
+            <p class="fine">完整键位表见仓库 README。</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="on-paper band-tint" id="compare">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">对照</p>
+            <h2>为什么不直接用 QuickTime Player 或 IINA？</h2>
+            <p>
+              QuickTime Player 的左右方向键本来就能逐帧，IINA 则是功能齐全的开源播放器。NextFramePlayer
+              是轻量、原生的 macOS 播放器，补上的是围绕一帧的几件事：一眼能看懂的胶片预览、⌘J
+              直达时间码、A–B 区间循环、⇧⌘S 把确认好的那一帧存成 PNG——而且同一个播放器能嵌进你自己的应用。
+            </p>
+          </div>
+
+          <div class="compare-wrap">
+            <table class="compare">
+              <caption class="vh">NextFramePlayer 与 QuickTime Player、IINA、ffmpeg 的对照</caption>
+              <thead>
+                <tr>
+                  <th scope="col"><span class="vh">项目</span></th>
+                  <th scope="col" class="is-own">NextFramePlayer 0.1.0</th>
+                  <th scope="col">QuickTime Player</th>
+                  <th scope="col">IINA</th>
+                  <th scope="col">ffmpeg（命令行）</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">它是什么</th>
+                  <td class="is-own" data-col="NextFramePlayer">轻量、原生的 macOS 播放器，基于 AVFoundation</td>
+                  <td data-col="QuickTime">macOS 自带的播放器</td>
+                  <td data-col="IINA">基于 mpv 的开源 macOS 播放器</td>
+                  <td data-col="ffmpeg">没有播放窗口的命令行工具</td>
+                </tr>
+                <tr>
+                  <th scope="row">价格与许可</th>
+                  <td class="is-own" data-col="NextFramePlayer">免费，MIT</td>
+                  <td data-col="QuickTime">随 macOS 提供，闭源</td>
+                  <td data-col="IINA">免费，GPLv3</td>
+                  <td data-col="ffmpeg">免费，LGPL 2.1+ 或 GPL（取决于构建）</td>
+                </tr>
+                <tr>
+                  <th scope="row">最低系统</th>
+                  <td class="is-own" data-col="NextFramePlayer">macOS 13.0</td>
+                  <td data-col="QuickTime">随系统提供</td>
+                  <td data-col="IINA">macOS 12.0（IINA 1.5.2）</td>
+                  <td data-col="ffmpeg">取决于构建</td>
+                </tr>
+                <tr>
+                  <th scope="row">安装后体积</th>
+                  <td class="is-own" data-col="NextFramePlayer">约 2 MB</td>
+                  <td data-col="QuickTime">系统自带</td>
+                  <td data-col="IINA">—</td>
+                  <td data-col="ffmpeg">取决于构建</td>
+                </tr>
+                <tr>
+                  <th scope="row">胶片预览</th>
+                  <td class="is-own" data-col="NextFramePlayer">时间轴下方 6–16 格解码缩略图，可点可拖，全片 / 10 秒 / 30 秒三档</td>
+                  <td data-col="QuickTime">—</td>
+                  <td data-col="IINA">—</td>
+                  <td data-col="ffmpeg">无播放界面；可用滤镜抽帧</td>
+                </tr>
+                <tr>
+                  <th scope="row">逐帧键位</th>
+                  <td class="is-own" data-col="NextFramePlayer">左右方向键逐帧，Shift 一次五帧，Option 跳首尾；J / L 前后五秒</td>
+                  <td data-col="QuickTime">左右方向键逐帧，Option 加方向键跳首尾</td>
+                  <td data-col="IINA">可通过键位绑定逐帧；默认键位见官方文档，我们未在实机复测（见 IINA wiki）</td>
+                  <td data-col="ffmpeg">非交互；用 <code>-ss</code> 配合 <code>-frames:v 1</code> 抽帧</td>
+                </tr>
+                <tr>
+                  <th scope="row">A–B 区间循环</th>
+                  <td class="is-own" data-col="NextFramePlayer">有</td>
+                  <td data-col="QuickTime">支持整片循环（⌥⌘L）；区间循环 —</td>
+                  <td data-col="IINA">—</td>
+                  <td data-col="ffmpeg">无交互循环；用 <code>-ss</code> 与 <code>-to</code> 剪取</td>
+                </tr>
+                <tr>
+                  <th scope="row">保存当前帧</th>
+                  <td class="is-own" data-col="NextFramePlayer">⇧⌘S 把 PNG 存到你选择的位置，不覆盖源视频</td>
+                  <td data-col="QuickTime">—</td>
+                  <td data-col="IINA">—</td>
+                  <td data-col="ffmpeg"><code>-frames:v 1</code> 导出单帧图片</td>
+                </tr>
+                <tr>
+                  <th scope="row">嵌进自己的 Mac 应用</th>
+                  <td class="is-own" data-col="NextFramePlayer">NextFramePlayerKit：Swift 包，锁定 commit，无 FFmpeg、无辅助进程</td>
+                  <td data-col="QuickTime">—</td>
+                  <td data-col="IINA">可通过插件扩展</td>
+                  <td data-col="ffmpeg">可链接 libav* 库，需遵守许可条款</td>
+                </tr>
+                <tr>
+                  <th scope="row">网络</th>
+                  <td class="is-own" data-col="NextFramePlayer">无账号、无遥测、无更新检查</td>
+                  <td data-col="QuickTime">—</td>
+                  <td data-col="IINA">iina.io 自述不含追踪与遥测</td>
+                  <td data-col="ffmpeg">除你主动要求外不发起网络请求</td>
+                </tr>
+                <tr>
+                  <th scope="row">更适合</th>
+                  <td class="is-own" data-col="NextFramePlayer">找到并确认某一帧，或把这个播放器嵌进 Mac 应用</td>
+                  <td data-col="QuickTime">日常播放：免安装，也没有安全确认</td>
+                  <td data-col="IINA">借 mpv 获得广泛格式支持，外加插件</td>
+                  <td data-col="ffmpeg">脚本化抽帧与处理</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine compare-foot">
+            资料来源：Apple 支持文档《Mac 上 QuickTime Player 中的键盘快捷键和手势》、iina.io 与
+            IINA Wiki、ffmpeg 文档；核对日期 2026-12-26。表中「—」表示我们尚未核实该行为，因此不做声称；
+            标注为官方文档记载的格子，只代表该文档如此描述，我们未在此复测。
+          </p>
+
+          <div class="compare-note">
+            <h3>什么情况下，选更简单的那个就好</h3>
+            <p>
+              只是想看完一段视频，或者希望应用打开时不弹安全确认，继续用 QuickTime Player
+              就好。需要 mpv 的格式覆盖和插件，用 IINA。当你缺的是胶片预览、时间码跳转、A–B
+              循环，或者一个能嵌进自己应用的播放器，再来试 NextFramePlayer。
+            </p>
+            <div class="cta-row">
+              <a class="button button-primary" href="#download">下载 Mac 版</a>
+              <a class="button button-ghost" href="#faq">先看常见问题</a>
+            </div>
           </div>
         </div>
       </section>
@@ -194,44 +588,19 @@
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">NextFramePlayerKit</p>
-            <h2>不用自己写播放器，直接嵌一个做完的。</h2>
+            <h2>刚才看到的播放器，本身就是一个 Swift 包。把同一个轻量、原生的播放器嵌进你的应用。</h2>
             <p>
-              这个应用里的播放器就是一个 Swift 包。加一条依赖，你的 Mac 应用立刻拥有视频画面、胶片预览、手势、
-              字幕、音轨和画中画——而菜单、队列和数据模型仍然是你自己的。
+              这个应用里的播放器就是 NextFramePlayerKit，不是另起炉灶做的 SDK：一个基于
+              AVFoundation 的 Swift 包，不用 FFmpeg、不起辅助进程、不运行时下载。加一条锁定到具体提交的依赖，你的
+              Mac 应用就有了视频画面、胶片预览、手势、字幕、音轨和画中画；菜单、队列和数据模型仍然归你。
             </p>
           </div>
 
-          <div class="kit-grid">
-            <div>
-              <ul class="ticks">
-                <li><strong>一个产品，不引入外部依赖。</strong>不用 FFmpeg，不起辅助进程，不运行时下载。只有随包附带的 MediaPlayback 快照与 Tabler 图标，均为 MIT。</li>
-                <li><strong>占用很小。</strong>最多两个缩略图生成器、24 MiB 缓存预算、三级空闲回收；播放器隐藏时把空闲内存页交还系统。</li>
-                <li><strong>控制权留在宿主。</strong>窗口、菜单、快捷键、语言、存储都由宿主决定；Kit 只通过稳定 API 暴露会话、标记、截图与 A–B 区间。</li>
-                <li><strong>版本固定。</strong>接入方锁定一个确切提交，更新 Kit 不会悄悄改变已经接入的应用。</li>
-              </ul>
-              <p style="margin: 0 0 12px">
-                <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
-                  接入教程
-                </a>
-              </p>
-            </div>
-            <div>
-              <pre><code>// Package.swift
-.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
-
-// 宿主 target 依赖
-.product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
-              <pre style="margin-top: 14px"><code>// SwiftUI 宿主
-PlayerView(session: session, markers: markers, language: .simplifiedChinese)
-    .task(id: video) { session.open(video, at: startTime) }
-    .onDisappear { session.close() }</code></pre>
-            </div>
-          </div>
-
-          <h3 style="margin: 40px 0 6px">已在集成分支接入并通过验收，尚未随公开版本发行</h3>
-          <p style="max-width: 42rem; color: var(--paper-dim)">
-            ShotMap、VideoLocator、MP4Flow 都在集成分支（<code>codex/nextframeplayer-integration</code>）接入了同一个播放器，并在各自的实际业务流程里通过验收。它们当前公开发行的版本还没有包含 NextFramePlayerKit，将在之后的版本里随宿主发布。下面的截图来自接入后的集成分支，不是现在的公开发行版。
+          <h3 class="sub-head">已在集成分支接入，尚未随公开版本发行。</h3>
+          <p class="kit-lede">
+            ShotMap、VideoLocator、MP4Flow 都在各自的集成分支（<code>codex/nextframeplayer-integration</code>）接入了
+            NextFramePlayerKit，并在各自的实际业务流程里通过验收。它们当前公开发行的版本——ShotMap
+            v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0——还没有包含它，尚未随公开版本发行。下面的截图来自接入后的集成分支，不是这些公开版本。
           </p>
           <ul class="hosts">
             <li class="host">
@@ -280,6 +649,35 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
               </div>
             </li>
           </ul>
+
+          <h3 class="sub-head">宿主应用得到什么</h3>
+          <div class="kit-grid">
+            <div>
+              <ul class="ticks">
+                <li><strong>一个产品，不引入外部依赖。</strong>不用 FFmpeg，不起辅助进程，不运行时下载。随包附带的只有 MediaPlayback 快照和 Tabler 图标子集，均为 MIT。</li>
+                <li><strong>占用很小。</strong>最多两个缩略图生成器、24 MiB 缓存预算、三级空闲回收；隐藏播放器时取消进行中的解码、清空缓存，并把空闲内存页交还系统。</li>
+                <li><strong>控制权留在宿主。</strong>窗口、菜单、快捷键、语言、存储都由宿主决定；NextFramePlayerKit 通过公开 API 提供会话、标记、截图与 A–B 区间。</li>
+                <li><strong>版本固定。</strong>接入方锁定一个确切的提交，更新 Kit 不会悄悄改变已经接入的应用。</li>
+              </ul>
+              <p class="kit-cta">
+                <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
+                  接入指南
+                </a>
+              </p>
+            </div>
+            <div class="code-stack">
+              <pre><code>// Package.swift
+.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
+         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
+
+// 宿主 target 依赖
+.product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
+              <pre><code>// SwiftUI 宿主
+PlayerView(session: session, markers: markers, language: .simplifiedChinese)
+    .task(id: video) { session.open(video, at: startTime) }
+    .onDisappear { session.close() }</code></pre>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -287,9 +685,11 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">下载</p>
-            <h2>版本 0.1.0 (15)</h2>
+            <h2>下载 NextFramePlayer 0.1.0 (15)</h2>
             <p>
-              需要 macOS 13.0 或更新。按你的 Mac 选对应的磁盘映像：打开，把应用拖进「应用程序」，然后启动。
+              公开测试版，免费，MIT 开源，安装后约 2 MB——一个原生 macOS 应用，需要 macOS 13.0 或更新。按你的
+              Mac 选对应的磁盘映像。这一版是 ad-hoc 签名、未经公证，macOS 可能在首次启动时请你确认一次——第 3
+              步写了具体点哪里。
             </p>
           </div>
 
@@ -298,7 +698,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
               <span class="badge badge-verified">已在 Apple 芯片实机验证</span>
               <h3>Apple 芯片 Mac</h3>
               <p class="detail">
-                适用于 M1、M2、M3 及更新。<code>arm64</code> 构建，磁盘映像 1.1 MB。
+                适用于 M1、M2、M3 及更新机型。<code>arm64</code> 构建，磁盘映像 1.1 MB。
               </p>
               <a
                 class="button button-primary"
@@ -307,8 +707,11 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
                 下载 DMG
               </a>
               <p class="detail">
-                <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256">SHA-256</a>
-                · ad-hoc 签名
+                <a
+                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256"
+                  aria-label="Apple 芯片磁盘映像的 SHA-256 校验值"
+                >SHA-256</a>
+                校验值 · ad-hoc 签名，未公证
               </p>
             </article>
 
@@ -325,21 +728,61 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
                 下载 DMG
               </a>
               <p class="detail">
-                <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256">SHA-256</a>
-                · ad-hoc 签名
+                <a
+                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256"
+                  aria-label="Intel 版磁盘映像的 SHA-256 校验值"
+                >SHA-256</a>
+                校验值 · ad-hoc 签名，未公证
               </p>
             </article>
           </div>
 
+          <p class="chip-hint">
+            不确定自己的 Mac 是哪款芯片？点左上角苹果菜单 →「关于本机」：写着「芯片」的是 Apple M
+            系列，写着「处理器」的是 Intel。
+          </p>
+
+          <h3 class="sub-head">四步装好</h3>
           <ol class="steps">
             <li>打开下载好的 DMG，把 <strong>NextFramePlayer</strong> 拖到「应用程序」文件夹快捷方式上。</li>
             <li>从「应用程序」启动。这一版是 ad-hoc 签名、未经公证，macOS 可能拦下首次启动。</li>
-            <li>若被拦下，打开「系统设置 → 隐私与安全性」，点「仍要打开」，再确认一次。</li>
-            <li>按 ⌘O 打开视频，或直接把文件拖到窗口上。胶片预览会出现在时间轴下方。</li>
+            <li>若被拦下，打开「系统设置 → 隐私与安全性」，点「仍要打开」并确认。只需操作一次：公证是 Apple 的自动安全检查，这一测试版尚未经过。</li>
+            <li>按 ⌘O 打开视频，或把文件拖到窗口上。胶片预览会出现在时间轴下方。</li>
           </ol>
+          <p class="fine">
+            应用不安装后台助手，也不安装系统扩展。它会往磁盘写什么，见下面的规格表。
+          </p>
+
+          <div class="specs split" id="requirements">
+            <div>
+              <p class="kicker">规格与限制</p>
+              <h2>规格一览</h2>
+              <dl class="spec-list">
+                <div><dt>系统</dt><dd>macOS 13.0 或更新，Apple 芯片或 Intel</dd></div>
+                <div><dt>格式</dt><dd>AVFoundation 能解码的格式都支持。已用 H.264、HEVC、可变帧率、长 GOP、4K H.264 素材验证</dd></div>
+                <div><dt>技术栈</dt><dd>Swift、SwiftUI 与 AppKit，播放基于 AVFoundation；系统画中画由 AVKit 提供</dd></div>
+                <div><dt>签名</dt><dd>ad-hoc 签名（<code>codesign --sign -</code>），未经 Apple 公证</dd></div>
+                <div><dt>界面语言</dt><dd>英语与简体中文，可在运行时切换</dd></div>
+                <div><dt>体积</dt><dd>安装后约 2 MB；磁盘映像 1.1 MB（arm64）/ 1.2 MB（Intel）</dd></div>
+                <div><dt>网络</dt><dd>不使用。无账号、无遥测、无更新检查</dd></div>
+                <div><dt>写入范围</dt><dd>只写自己的偏好设置；开启历史记录后，才额外记录最近视频与续播位置。⇧⌘S 会把 PNG 写到你选择的位置，并拒绝覆盖源视频</dd></div>
+              </dl>
+            </div>
+            <div>
+              <h2>已知限制</h2>
+              <p class="note">
+                Intel 版经过交叉编译、签名与结构校验，但从未在 Intel 机器上运行过。Intel
+                上的解码、窗口适配与触控板手感尚无结论。
+              </p>
+              <p class="note">
+                HDR、10-bit 与杜比视界素材未测试。复杂的 ASS/SSA 排版按样式文本播放，不做逐字定位。
+              </p>
+            </div>
+          </div>
 
           <p class="download-alt">
-            也可以下载：<a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-AppleSilicon-Preview.zip">Apple 芯片 ZIP</a>、
+            发布页上还有：
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-AppleSilicon-Preview.zip">Apple 芯片 ZIP</a>、
             <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-Intel-Preview.zip">Intel ZIP</a>、
             <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/SHA256SUMS.txt">SHA256SUMS.txt</a>，
             以及<a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">发布说明</a>。
@@ -347,33 +790,72 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
         </div>
       </section>
 
-      <section id="requirements">
-        <div class="wrap split">
-          <div>
-            <p class="kicker">系统要求与限制</p>
-            <h2>这一版覆盖到什么，不覆盖什么。</h2>
-            <dl class="spec-list">
-              <div><dt>系统</dt><dd>macOS 13.0 或更新，Apple 芯片或 Intel</dd></div>
-              <div><dt>格式</dt><dd>AVFoundation 能解的都行。已用 H.264、HEVC、可变帧率、长 GOP、4K H.264 素材验证</dd></div>
-              <div><dt>签名</dt><dd>ad-hoc 签名（<code>codesign --sign -</code>），未经 Apple 公证</dd></div>
-              <div><dt>界面语言</dt><dd>英语与简体中文，可在运行时切换</dd></div>
-              <div><dt>体积</dt><dd>安装后约 2 MB；磁盘映像 1.1 MB（arm64）/ 1.2 MB（Intel）</dd></div>
-              <div><dt>网络</dt><dd>不使用。无账号、无埋点、无更新检查</dd></div>
-            </dl>
+      <section class="on-paper band-tint" id="faq">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">常见问题</p>
+            <h2>关于这个轻量播放器，常见问题直接答。</h2>
+            <p>
+              到底有多轻、原生体现在哪、逐帧能精确到什么程度——安装前最常被问到的几件事。
+            </p>
           </div>
-          <div>
-            <h2>已知限制</h2>
-            <p class="note">
-              Intel 版经过交叉编译、签名与结构校验，但从未在 Intel 机器上运行过。Intel 上的解码、
-              窗口适配与触控板手感尚无结论。
-            </p>
-            <p class="note">
-              HDR、10-bit 与杜比视界素材未测试。复杂的 ASS/SSA 排版按样式文本播放，不做逐字定位。
-            </p>
-            <p class="note">
-              因为未公证，首次启动需要一次 Gatekeeper 确认。除应用包内的内容外，只有你自己的偏好设置，
-              以及在你开启后才会记录的最近视频与续播位置；当你主动保存当前帧（⇧⌘S）时，PNG 会写入你选择的位置，应用不会覆盖源视频。
-            </p>
+          <div class="faq-grid">
+            <article class="faq-item" id="faq-free">
+              <h3>NextFramePlayer 是免费的吗？</h3>
+              <p>免费。NextFramePlayer 以 MIT 许可开源，可嵌入的 NextFramePlayerKit 也一样。不需要注册账号，也没有许可证密钥，源码全部在 GitHub 上。</p>
+            </article>
+            <article class="faq-item" id="faq-quicktime">
+              <h3>它和 QuickTime Player 有什么区别？</h3>
+              <p>QuickTime Player 用来「看」视频，NextFramePlayer 用来「停在某一帧上」。QuickTime Player 的左右方向键本来就能逐帧；NextFramePlayer 多出来的是时间轴下方的胶片预览（6 到 16 格）、⌘J 时间码跳转、A–B 区间循环，以及把确认好的那一帧存成 PNG。只是想把片子看完，用 Mac 自带的 QuickTime Player 更省事。</p>
+            </article>
+            <article class="faq-item" id="faq-iina">
+              <h3>和 IINA 比呢？</h3>
+              <p>IINA 是基于 mpv 的免费开源播放器，强在格式覆盖和插件；NextFramePlayer 是基于 AVFoundation 的免费播放器，MIT 开源，专注逐帧审片。同一个播放器还是 NextFramePlayerKit 这个 Swift 包，可以嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入的播放器选 NextFramePlayer。</p>
+            </article>
+            <article class="faq-item" id="faq-privacy">
+              <h3>它会把我的视频上传到什么地方吗？</h3>
+              <p>不会。NextFramePlayer 不发起任何网络请求：没有账号、没有遥测、没有更新检查，视频只在你自己的 Mac 上播放。历史记录默认关闭；开启后再关掉，最近视频和续播位置会立刻清空。</p>
+            </article>
+            <article class="faq-item" id="faq-intel">
+              <h3>Intel 的 Mac 能用吗？</h3>
+              <p>有适用于 macOS 13 或更新的 Intel（x86_64）版，但它是交叉编译的，从未在 Intel 机器上运行过。签名和结构校验已经通过，Intel 上的解码、窗口适配和触控板手感都还没有验证。Intel 用户请把它当作早期预览。</p>
+            </article>
+            <article class="faq-item" id="faq-gatekeeper">
+              <h3>macOS 提示无法打开、无法验证开发者，怎么办？</h3>
+              <p>这是 Gatekeeper 在请你确认，因为这一版是 ad-hoc 签名、没有经过 Apple 公证。打开「系统设置 → 隐私与安全性」，点「仍要打开」再确认一次即可，只需操作一次。应用不安装后台助手，也不安装系统扩展。</p>
+            </article>
+            <article class="faq-item" id="faq-formats">
+              <h3>支持哪些视频格式？</h3>
+              <p>AVFoundation 在你这台 Mac 上能解码的格式都能打开。已用 H.264、HEVC、可变帧率、长 GOP 和 4K H.264 素材验证过。HDR、10-bit 和杜比视界素材尚未测试。</p>
+            </article>
+            <article class="faq-item" id="faq-embed">
+              <h3>能把这个播放器嵌进我自己的 Mac 应用吗？</h3>
+              <p>能。应用里的播放器本身就是 NextFramePlayerKit 这个 Swift 包；接入方锁定一个确切的提交（commit），更新 Kit 不会悄悄改变已经接入的应用。它不用 FFmpeg、不起辅助进程、不在运行时下载。ShotMap、VideoLocator、MP4Flow 已在集成分支接入，尚未随公开版本发行。</p>
+            </article>
+            <article class="faq-item" id="faq-hosts">
+              <h3>ShotMap、VideoLocator、MP4Flow 现在能用上这个播放器了吗？</h3>
+              <p>公开版本里还用不上。三款应用都在各自的集成分支（codex/nextframeplayer-integration）接入了 NextFramePlayerKit，并通过了各自业务流程的验收；当前公开发行版——ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0——还没有包含它。本页截图来自接入后的集成分支。</p>
+            </article>
+            <article class="faq-item" id="faq-save-frame">
+              <h3>怎么把某一帧存成图片？</h3>
+              <p>按 ⇧⌘S，把当前确认的那一帧保存为全分辨率 PNG，存到你选择的位置；画面旋转会一并套用，不含字幕和窗口控件。按 ⌥⌘C 则复制到剪贴板。源视频不会被改写。</p>
+            </article>
+            <article class="faq-item" id="faq-lightweight">
+              <h3>它到底有多轻？</h3>
+              <p>安装后约 2 MB：Apple 芯片的磁盘映像 1.1 MB，Intel 版 1.2 MB。播放和解码交给 macOS 自带的 AVFoundation，所以应用不内置 FFmpeg、不起辅助进程，运行时也不下载任何东西。应用内的胶片预览最多只用两个缩略图生成器，缓存预算 24 MiB，并分三级做空闲回收。</p>
+            </article>
+            <article class="faq-item" id="faq-native">
+              <h3>它是原生 Mac 应用，还是网页套壳？</h3>
+              <p>是原生的。NextFramePlayer 用 Swift、SwiftUI 和 AppKit 写在 AVFoundation 之上，播放层就是系统的 AVPlayerLayer。画中画是系统能力，由 AVKit 的 AVPictureInPictureController 提供，主窗口里的播放器和悬浮小窗共用同一个 AVPlayer。没有 Electron，没有 WebView，也没有携带浏览器内核。</p>
+            </article>
+            <article class="faq-item" id="faq-frame-exact">
+              <h3>逐帧能精确到什么程度？</h3>
+              <p>每按一次键，播放头只走一帧就停住：左右方向键走一帧，按住 ⇧ 走五帧，⌥ 直接跳到首帧或尾帧。定位落在你确认的那一帧，而不是吸附到最近的整秒；⌘J 可以直接跳到指定时间码。确认后按 ⇧⌘S，把这一帧存成全分辨率 PNG，写到你选择的位置，源视频不会被改动。</p>
+            </article>
+            <article class="faq-item" id="faq-requirements">
+              <h3>运行 NextFramePlayer 需要什么？</h3>
+              <p>macOS 13.0 或更新，Apple 芯片或 Intel 均可，约 2 MB 磁盘空间，不需要账号，也不需要联网。界面提供英语和简体中文，可在运行时切换。除此之外不需要安装别的东西。</p>
+            </article>
           </div>
         </div>
       </section>
@@ -384,10 +866,10 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
             <p class="kicker">反馈</p>
             <h2>遇到某一帧不太对？</h2>
             <p>
-              请附上 macOS 版本、Mac 机型和文件类型一起反馈。测试记录与兼容性清单都在仓库里。
+              如果落下的那一帧不是你点的那一帧，请附上 macOS 版本、Mac 机型和文件类型一起反馈。测试记录与兼容性清单都在仓库里。
             </p>
           </div>
-          <div class="cta-row" style="margin: 0">
+          <div class="cta-row cta-row--flush">
             <a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">
               提交问题
             </a>
@@ -404,10 +886,39 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
 
     <footer class="site-foot">
       <div class="wrap">
-        <a href="https://github.com/ixiehao/NextFramePlayer">源码</a>
-        <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">问题反馈</a>
-        <a href="https://github.com/ixiehao">ixiehao</a>
-        <span class="legal">MIT 许可 · MediaPlayback 与 Tabler Icons 亦为 MIT · © 2026 ixiehao</span>
+        <div class="foot-grid">
+          <nav aria-label="产品">
+            <p class="foot-title">产品</p>
+            <a href="#features">功能</a>
+            <a href="#compare">对照</a>
+            <a href="#download">下载</a>
+            <a href="#faq">常见问题</a>
+          </nav>
+          <nav aria-label="开发者">
+            <p class="foot-title">开发者</p>
+            <a href="#kit">NextFramePlayerKit</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">接入指南</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer">源码</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">问题反馈</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/TESTING.md">测试记录</a>
+          </nav>
+          <nav aria-label="许可与数据">
+            <p class="foot-title">许可与数据</p>
+            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE">MIT 许可</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE">第三方声明</a>
+            <a href="#requirements">写入范围</a>
+          </nav>
+          <nav aria-label="语言">
+            <p class="foot-title">语言</p>
+            <a href="../">EN</a>
+            <a href="./">中文</a>
+            <a href="../ja/">日本語</a>
+          </nav>
+        </div>
+        <p class="legal">
+          NextFramePlayer 0.1.0 (15)，公开测试版 · MIT 许可 · MediaPlayback 与 Tabler Icons 亦为 MIT · © 2026
+          <a href="https://github.com/ixiehao">ixiehao</a>
+        </p>
       </div>
     </footer>
   </body>

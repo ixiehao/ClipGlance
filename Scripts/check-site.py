@@ -1,17 +1,24 @@
 #!/usr/bin/env python3
-"""Check the published website: markup, language pages, local assets, social cards.
+"""Check the published website: markup, language pages, local assets, social cards,
+structured data, FAQ parity, llms.txt, robots and the sitemap.
 
 Runs in CI (`.github/workflows/deploy-pages.yml`) and locally:
     python3 Scripts/check-site.py
 
-Every failure is collected and printed; the process exits 1 if anything failed.
-Deliberately dependency-free so the workflow needs no pip step.
+Every failure is collected and printed; warnings are printed but do not fail the
+run, and the process exits 1 if anything failed. Deliberately dependency-free so
+the workflow needs no pip step.
 """
 
 from __future__ import annotations
 
+import datetime as dt
+import json
+import re
 import struct
 import sys
+import unicodedata
+from html import unescape
 from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -28,12 +35,64 @@ VOID = {
     "link", "meta", "source", "track", "wbr",
 }
 
+HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
+
 # lang tag -> (page path, canonical URL, expected og:image file, download button text)
 PAGES = {
     "en": (SITE / "index.html", f"{ORIGIN}/", "og-en.png", "Download DMG"),
     "zh-Hans": (SITE / "zh" / "index.html", f"{ORIGIN}/zh/", "og-zh.png", "下载 DMG"),
     "ja": (SITE / "ja" / "index.html", f"{ORIGIN}/ja/", "og-ja.png", "DMG をダウンロード"),
 }
+
+# The primary keyword each language must carry in <title> and meta description.
+KEYWORDS = {
+    "en": ("frame by frame", "frame-by-frame"),
+    "zh-Hans": ("逐帧",),
+    "ja": ("コマ送り",),
+}
+
+OG_LOCALES = {"en": "en_US", "zh-Hans": "zh_CN", "ja": "ja_JP"}
+
+# section ids that existed before the 2026-12-26 redesign: removing one is a failure.
+SECTION_IDS = ["features", "compare", "kit", "download", "faq", "feedback"]
+ANCHORS = {"main", "requirements", *SECTION_IDS}
+
+# 14 FAQ entries, in page order (01b-keyword revision). faq-size was retired.
+FAQ_IDS = [
+    "faq-free", "faq-quicktime", "faq-iina", "faq-privacy", "faq-intel",
+    "faq-gatekeeper", "faq-formats", "faq-embed", "faq-hosts", "faq-save-frame",
+    "faq-lightweight", "faq-native", "faq-frame-exact", "faq-requirements",
+]
+
+FAQ_ITEM = re.compile(
+    r'<article class="faq-item" id="(faq-[a-z0-9-]+)">\s*<h3>(.*?)</h3>\s*<p>(.*?)</p>\s*</article>',
+    re.S,
+)
+
+# JSON-LD nodes that must exist, and the fields each of them must carry (non-empty).
+LD_TYPES = [
+    "Organization", "WebSite", "WebPage", "ImageObject",
+    "SoftwareApplication", "SoftwareSourceCode", "FAQPage",
+]
+LD_FIELDS = {
+    "Organization": ["name", "url"],
+    "WebSite": ["url", "name"],
+    "WebPage": ["url", "name", "inLanguage"],
+    "SoftwareApplication": [
+        "name", "applicationCategory", "operatingSystem", "softwareVersion", "fileSize",
+        "offers.price", "offers.priceCurrency", "license", "downloadUrl", "screenshot",
+        "inLanguage", "author", "publisher",
+    ],
+    "SoftwareSourceCode": ["codeRepository", "programmingLanguage", "license"],
+    "FAQPage": ["mainEntity"],
+}
+# A rating or review that the page does not show would be invented; never allow it.
+LD_BANNED = ("aggregateRating", '"review"', '"ratingValue"')
+
+AI_CRAWLERS = [
+    "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot",
+    "PerplexityBot", "Google-Extended", "Applebot-Extended", "CCBot",
+]
 
 REQUIRED_LOCAL_ASSETS = [
     "styles.css",
@@ -124,22 +183,40 @@ REQUIRED_BY_LANG = {
     ],
 }
 
+# Size guardrails (warnings only). 03 set the CSS budget at 16 KB when the sheet
+# was 11.9 KB; the 2026-12-26 redesign added design tokens, dark-mode overrides,
+# the stacked compare table and the two-column FAQ, landing at ~22.9 KB, so the
+# budget is set just above that. Raise it only with a measured reason.
+MAX_HTML_BYTES = 90 * 1024
+MAX_CSS_BYTES = 28 * 1024
+MAX_LOCAL_BYTES = 300 * 1024
+
 
 class Page(HTMLParser):
-    """Collects tag balance, metadata, anchors, local references and image sizes."""
+    """Collects tag balance, metadata, anchors, local references, images and JSON-LD."""
 
     def __init__(self) -> None:
         super().__init__(convert_charrefs=True)
         self.stack: list[str] = []
         self.errors: list[str] = []
         self.meta: dict[str, str] = {}
+        self.meta_list: list[tuple[str, str]] = []
         self.links: list[dict[str, str]] = []   # <link>
         self.anchors: list[str] = []            # <a href>
         self.refs: list[tuple[str, str]] = []   # every src/href, for file checks
         self.images: list[tuple[str, int | None, int | None]] = []
+        self.img_meta: list[dict[str, str]] = []
+        self.scripts: list[dict[str, str]] = []
+        self.ids: list[str] = []
+        self.headings: list[tuple[int, str]] = []
+        self.ld_blocks: list[str] = []
         self.text: list[str] = []
         self.lang = ""
         self._raw = False
+        self._ld_parts: list[str] = []
+        self._in_ld = False
+        self._heading = 0
+        self._hbuf: list[str] = []
 
     def handle_starttag(self, tag, attrs):
         a = {k: (v or "") for k, v in attrs}
@@ -149,6 +226,7 @@ class Page(HTMLParser):
             key = a.get("property") or a.get("name")
             if key:
                 self.meta[key] = a.get("content", "")
+                self.meta_list.append((key, a.get("content", "")))
         elif tag == "link":
             self.links.append(a)
         elif tag == "a" and "href" in a:
@@ -160,8 +238,19 @@ class Page(HTMLParser):
             except ValueError:
                 w = h = None
             self.images.append((a.get("src", ""), w, h))
+            self.img_meta.append(a)
+        elif tag == "script":
+            self.scripts.append(a)
+        if "id" in a:
+            self.ids.append(a["id"])
+        if tag in HEADINGS:
+            self._heading = int(tag[1])
+            self._hbuf = []
         if tag in ("script", "style"):
             self._raw = True
+            if tag == "script" and a.get("type") == "application/ld+json":
+                self._ld_parts = []
+                self._in_ld = True
         for attr in ("src", "href", "content"):
             url = a.get(attr, "")
             if url and (attr != "content" or "://" in url):
@@ -175,7 +264,16 @@ class Page(HTMLParser):
             self.stack.pop()
 
     def handle_endtag(self, tag):
-        if tag in ("script", "style"):
+        if tag in HEADINGS and self._heading:
+            self.headings.append((self._heading, " ".join("".join(self._hbuf).split())))
+            self._heading = 0
+            self._hbuf = []
+        if tag == "script":
+            self._raw = False
+            if self._in_ld:
+                self.ld_blocks.append("".join(self._ld_parts))
+                self._in_ld = False
+        elif tag == "style":
             self._raw = False
         if tag in VOID:
             return
@@ -186,8 +284,47 @@ class Page(HTMLParser):
         self.stack.pop()
 
     def handle_data(self, data):
+        if self._in_ld:
+            self._ld_parts.append(data)
+            return
+        if self._heading:
+            self._hbuf.append(data)
         if not self._raw:
             self.text.append(data)
+
+
+def width(text: str) -> int:
+    """Display width in half-width units: CJK, kana and full-width forms count as 2."""
+    return sum(2 if unicodedata.east_asian_width(ch) in "WF" else 1 for ch in text)
+
+
+PUNCT = re.compile(r"[\s\u3000.,;:!?\"'“”‘’()\[\]{}—–\-·、。，：；！？「」『』（）…]+")
+
+
+def norm(text: str) -> str:
+    """Normalise text for FAQ comparisons: no tags, lower case, no whitespace or punctuation."""
+    text = unescape(re.sub(r"<[^>]+>", "", text)).lower()
+    return PUNCT.sub("", text)
+
+
+def filled(value) -> bool:
+    """True when a JSON-LD field carries a value: a non-empty string, list, number or @id ref."""
+    if isinstance(value, dict):
+        return bool(value.get("@id") or any(filled(v) for v in value.values()))
+    if isinstance(value, list):
+        return bool(value) and all(filled(v) for v in value)
+    if isinstance(value, (int, float)):
+        return True
+    return bool(str(value or "").strip())
+
+
+def dig(node: dict, dotted: str):
+    cur = node
+    for part in dotted.split("."):
+        if not isinstance(cur, dict):
+            return None
+        cur = cur.get(part)
+    return cur
 
 
 def png_size(path: Path) -> tuple[int, int] | None:
@@ -231,10 +368,14 @@ def is_local(url: str) -> bool:
 
 def main() -> int:
     failures: list[str] = []
+    warnings: list[str] = []
     notes: list[str] = []
 
     def fail(msg: str) -> None:
         failures.append(msg)
+
+    def warn(msg: str) -> None:
+        warnings.append(msg)
 
     for rel in REQUIRED_LOCAL_ASSETS:
         if not (SITE / rel).is_file():
@@ -243,6 +384,9 @@ def main() -> int:
     parsed: dict[str, Page] = {}
     expected_alts = {lang: url for lang, (_, url, _, _) in PAGES.items()}
     expected_alts["x-default"] = f"{ORIGIN}/"
+    titles: dict[str, str] = {}
+    sections: dict[str, list[str]] = {}
+    faq_order: dict[str, list[str]] = {}
 
     for lang, (path, canonical, og_file, cta) in PAGES.items():
         if not path.is_file():
@@ -280,6 +424,12 @@ def main() -> int:
             if alts.get(hl) != href:
                 fail(f"{label}: hreflang {hl} is {alts.get(hl)!r}, expected {href!r}")
 
+        # agent-facing index is advertised from every language
+        described = [l for l in page.links if l.get("rel") == "describedby"]
+        if not any(l.get("type") == "text/markdown" and l.get("href") == f"{ORIGIN}/llms.txt"
+                   for l in described):
+            fail(f"{label}: missing <link rel=\"describedby\" type=\"text/markdown\" href=\"{ORIGIN}/llms.txt\">")
+
         # social metadata
         og_image = f"{ORIGIN}/assets/social/{og_file}"
         if page.meta.get("og:image") != og_image:
@@ -297,6 +447,14 @@ def main() -> int:
         for key in ("og:title", "og:description", "og:image:alt", "twitter:title", "twitter:description"):
             if not page.meta.get(key):
                 fail(f"{label}: missing {key}")
+
+        # og:locale names this language, and the two alternates are exactly the other two
+        if page.meta.get("og:locale") != OG_LOCALES[lang]:
+            fail(f"{label}: og:locale is {page.meta.get('og:locale')!r}, expected {OG_LOCALES[lang]!r}")
+        alt_locales = sorted(v for k, v in page.meta_list if k == "og:locale:alternate")
+        expected_locales = sorted(v for l, v in OG_LOCALES.items() if l != lang)
+        if alt_locales != expected_locales:
+            fail(f"{label}: og:locale:alternate is {alt_locales}, expected {expected_locales}")
 
         # every local reference resolves on disk (directories and fragments count as valid)
         for tag, url in page.refs:
@@ -331,6 +489,176 @@ def main() -> int:
             if phrase in source:
                 fail(f"{label}: contains retired claim {phrase!r}")
 
+        # ---- title and description (search snippets) ----
+        m = re.search(r"<title>(.*?)</title>", source, re.S)
+        title = unescape(m.group(1).strip()) if m else ""
+        titles[lang] = title
+        if not title:
+            fail(f"{label}: missing <title>")
+        else:
+            if width(title) > 60:
+                fail(f"{label}: <title> is {width(title)} half-width units wide (max 60): {title!r}")
+            if "NextFramePlayer" not in title:
+                fail(f"{label}: <title> does not name NextFramePlayer")
+            if not any(k in title for k in KEYWORDS[lang]):
+                fail(f"{label}: <title> lacks the {lang} keyword {KEYWORDS[lang]}")
+        desc = page.meta.get("description", "")
+        if not desc:
+            fail(f"{label}: missing meta description")
+        else:
+            if not 120 <= width(desc) <= 158:
+                fail(f"{label}: meta description is {width(desc)} half-width units wide (120-158): {desc!r}")
+            if not any(k in desc for k in KEYWORDS[lang]):
+                fail(f"{label}: meta description lacks the {lang} keyword {KEYWORDS[lang]}")
+            for phrase in BANNED_PHRASES:
+                if phrase in desc:
+                    fail(f"{label}: meta description contains retired claim {phrase!r}")
+            if desc == page.meta.get("og:description"):
+                warn(f"{label}: meta description is identical to og:description (not rewritten for search)")
+
+        # ---- heading outline ----
+        h1s = [text for level, text in page.headings if level == 1]
+        if len(h1s) != 1:
+            fail(f"{label}: expected exactly one <h1>, found {len(h1s)}")
+        if not page.headings or page.headings[0][0] != 1:
+            fail(f"{label}: the first heading is not the <h1>")
+        prev = 0
+        for level, text in page.headings:
+            if not text:
+                fail(f"{label}: empty h{level} heading")
+            if prev and level > prev + 1:
+                fail(f"{label}: heading level jumps from h{prev} to h{level} at {text!r}")
+            prev = level
+
+        # ---- anchors and ids ----
+        dups = sorted({i for i in page.ids if page.ids.count(i) > 1})
+        if dups:
+            fail(f"{label}: duplicate id attributes {dups}")
+        missing_ids = sorted(ANCHORS - set(page.ids))
+        if missing_ids:
+            fail(f"{label}: anchor ids removed or missing {missing_ids}")
+        for href in page.anchors:
+            if href.startswith("#") and len(href) > 1 and href[1:] not in page.ids:
+                fail(f"{label}: in-page link {href!r} has no matching id")
+
+        # ---- images ----
+        for im in page.img_meta:
+            src = im.get("src", "?")
+            if "alt" not in im:
+                fail(f"{label}: <img src={src!r}> has no alt attribute")
+            if not (im.get("width") and im.get("height")):
+                fail(f"{label}: <img src={src!r}> has no width/height")
+        meaningful = [im for im in page.img_meta if im.get("alt", "").strip()]
+        if not meaningful:
+            fail(f"{label}: no content image with a non-empty alt")
+        else:
+            hero = meaningful[0]
+            if hero.get("fetchpriority") != "high":
+                fail(f"{label}: the first content image ({hero.get('src')}) lacks fetchpriority=\"high\"")
+            if hero.get("loading") == "lazy":
+                fail(f"{label}: the first content image ({hero.get('src')}) is lazy-loaded")
+            for im in meaningful[1:]:
+                if im.get("loading") != "lazy":
+                    fail(f"{label}: <img src={im.get('src')!r}> should be loading=\"lazy\"")
+
+        # ---- zero JavaScript and zero third-party requests ----
+        if len(page.scripts) != 1 or page.scripts[0].get("type") != "application/ld+json":
+            fail(f"{label}: expected exactly one <script>, of type application/ld+json; "
+                 f"found {[s.get('type', s.get('src', 'classic')) for s in page.scripts]}")
+        for l in page.links:
+            rel = l.get("rel", "")
+            href = l.get("href", "")
+            if rel in ("canonical", "alternate", "describedby"):
+                continue
+            if href.startswith(("http://", "https://", "//")):
+                fail(f"{label}: third-party <link rel={rel!r}> {href}")
+        for im in page.img_meta:
+            if im.get("src", "").startswith(("http://", "https://", "//")):
+                fail(f"{label}: third-party image {im['src']}")
+        for s in page.scripts:
+            if s.get("src"):
+                fail(f"{label}: external script {s['src']}")
+
+        # ---- JSON-LD (A-D) ----
+        ld_text = ""
+        ld = None
+        if len(page.ld_blocks) != 1:
+            fail(f"{label}: expected exactly one JSON-LD block, found {len(page.ld_blocks)}")
+        else:
+            ld_text = page.ld_blocks[0]
+            try:
+                ld = json.loads(ld_text)
+            except json.JSONDecodeError as exc:
+                fail(f"{label}: JSON-LD does not parse: {exc}")
+        if isinstance(ld, dict):
+            if "@context" not in ld or not isinstance(ld.get("@graph"), list):
+                fail(f"{label}: JSON-LD needs a top-level @context and a @graph array")
+                ld = None
+        elif ld is not None:
+            fail(f"{label}: JSON-LD top level is not an object")
+            ld = None
+        for banned in LD_BANNED:
+            if banned in ld_text:
+                fail(f"{label}: structured data contains {banned} - the page shows no verified rating")
+
+        graph_nodes = ld["@graph"] if isinstance(ld, dict) else []
+        by_type: dict[str, dict] = {}
+        for node in graph_nodes:
+            if not isinstance(node, dict):
+                continue
+            kinds = node.get("@type", [])
+            for kind in ([kinds] if isinstance(kinds, str) else kinds):
+                by_type.setdefault(kind, node)
+        for kind in LD_TYPES:
+            node = by_type.get(kind)
+            if node is None:
+                fail(f"{label}: JSON-LD @graph has no {kind} node")
+                continue
+            for field in LD_FIELDS.get(kind, []):
+                if not filled(dig(node, field)):
+                    fail(f"{label}: JSON-LD {kind} lacks a value for {field}")
+
+        # ---- FAQ: visible articles, anchors and FAQPage must agree (E, F) ----
+        items = FAQ_ITEM.findall(source)
+        ids = [item[0] for item in items]
+        faq_order[lang] = ids
+        if ids != FAQ_IDS:
+            fail(f"{label}: FAQ articles are {ids}, expected {FAQ_IDS}")
+        faq_node = by_type.get("FAQPage", {})
+        questions = faq_node.get("mainEntity", []) if isinstance(faq_node, dict) else []
+        if not isinstance(questions, list):
+            fail(f"{label}: FAQPage.mainEntity is not an array")
+            questions = []
+        if len(questions) != len(items):
+            fail(f"{label}: FAQPage has {len(questions)} questions, page has {len(items)} faq-items")
+        for i, ((fid, q_html, a_html), q) in enumerate(zip(items, questions), 1):
+            name = q.get("name", "") if isinstance(q, dict) else ""
+            text = (q.get("acceptedAnswer") or {}).get("text", "") if isinstance(q, dict) else ""
+            if norm(name) != norm(q_html):
+                fail(f"{label}: FAQ {i} ({fid}) question differs between page and JSON-LD")
+            if not norm(text).startswith(norm(a_html)[:40]):
+                fail(f"{label}: FAQ {i} ({fid}) answer in JSON-LD does not match the visible answer")
+
+        # ---- section id sequence ----
+        sections[lang] = re.findall(r'<section[^>]*\bid="([^"]+)"', source)
+        if sections[lang] != SECTION_IDS:
+            fail(f"{label}: <section> ids are {sections[lang]}, expected {SECTION_IDS}")
+
+        # ---- size guardrails (warn only) ----
+        if path.stat().st_size > MAX_HTML_BYTES:
+            warn(f"{label}: {path.stat().st_size} bytes (> {MAX_HTML_BYTES // 1024} KB)")
+
+    # titles must differ between languages
+    if len(titles) == len(PAGES) and len(set(titles.values())) != len(PAGES):
+        fail(f"<title> values are not unique across languages: {titles}")
+    if len(sections) == len(PAGES) and len({tuple(v) for v in sections.values()}) != 1:
+        fail(f"<section> id sequence differs between languages: {sections}")
+    if len(faq_order) == len(PAGES) and len({tuple(v) for v in faq_order.values()}) != 1:
+        fail(f"FAQ id sequence differs between languages: {faq_order}")
+    if sections:
+        notes.append("section ids (all languages): " + " > ".join(sections[next(iter(sections))]))
+        notes.append(f"FAQ items (all languages): {len(FAQ_IDS)}")
+
     # declared image boxes must keep the file's aspect ratio (CSS may scale them)
     for lang, page in parsed.items():
         path = PAGES[lang][0]
@@ -362,7 +690,42 @@ def main() -> int:
         else:
             notes.append(f"website/{name}: {size[0]}x{size[1]}")
 
-    # sitemap and robots
+    # ---- llms.txt (M) ----
+    llms_path = SITE / "llms.txt"
+    if not llms_path.is_file():
+        fail("missing website/llms.txt")
+    else:
+        llms = llms_path.read_text(encoding="utf-8")
+        lines = llms.splitlines()
+        if not lines or not lines[0].startswith("# "):
+            fail("website/llms.txt: first line must be a '# ' heading")
+        if not any(l.startswith("> ") for l in lines):
+            fail("website/llms.txt: no '> ' summary line")
+        for _, canonical, _, _ in PAGES.values():
+            if canonical not in llms:
+                fail(f"website/llms.txt: does not mention {canonical}")
+        if REPO not in llms:
+            fail(f"website/llms.txt: does not mention {REPO}")
+        for phrase in BANNED_PHRASES:
+            if phrase in llms:
+                fail(f"website/llms.txt: contains retired claim {phrase!r}")
+        if len(llms.encode("utf-8")) > 12 * 1024:
+            fail(f"website/llms.txt: {len(llms.encode('utf-8'))} bytes (> 12 KB)")
+        for m in re.finditer(r"\]\((https?://[^)\s]+)\)", llms):
+            url = m.group(1)
+            if url.startswith(ORIGIN):
+                p = urlsplit(url).path
+                if p.startswith("/NextFramePlayer"):
+                    p = p[len("/NextFramePlayer"):] or "/"
+                known = p in ("/", "/zh/", "/ja/", "/sitemap.xml", "/llms.txt", "/404.html") \
+                    or p.startswith("/assets/")
+                if not known:
+                    fail(f"website/llms.txt: link {url} is outside the known site paths")
+            elif not url.startswith(("https://github.com/ixiehao/NextFramePlayer",
+                                     "https://github.com/ixiehao")):
+                fail(f"website/llms.txt: link {url} is neither this site nor the GitHub repository")
+
+    # ---- sitemap (P, Q) ----
     sitemap = (SITE / "sitemap.xml").read_text(encoding="utf-8")
     for _, canonical, _, _ in PAGES.values():
         if f"<loc>{canonical}</loc>" not in sitemap:
@@ -371,13 +734,72 @@ def main() -> int:
         fail("website/sitemap.xml: ja alternates are missing from some entries")
     if sitemap.count('hreflang="x-default"') != len(PAGES):
         fail("website/sitemap.xml: x-default alternates are missing from some entries")
+    url_blocks = re.findall(r"<url>(.*?)</url>", sitemap, re.S)
+    locs = [m.group(1).strip() for b in url_blocks if (m := re.search(r"<loc>(.*?)</loc>", b))]
+    if len(url_blocks) != len(PAGES) or sorted(locs) != sorted(c for _, c, _, _ in PAGES.values()):
+        fail(f"website/sitemap.xml: <loc> entries are {locs}, expected the {len(PAGES)} canonicals")
+    today = dt.date.today()
+    for block in url_blocks:
+        m = re.search(r"<lastmod>(.*?)</lastmod>", block)
+        if not m:
+            fail("website/sitemap.xml: a <url> entry has no <lastmod>")
+            continue
+        try:
+            lastmod = dt.date.fromisoformat(m.group(1).strip())
+        except ValueError:
+            fail(f"website/sitemap.xml: <lastmod>{m.group(1)}</lastmod> is not an ISO date")
+            continue
+        if lastmod > today + dt.timedelta(days=1):
+            fail(f"website/sitemap.xml: <lastmod>{lastmod}</lastmod> is in the future")
+        if lastmod < dt.date(2026, 12, 1):
+            fail(f"website/sitemap.xml: <lastmod>{lastmod}</lastmod> predates the 0.1.0 release month")
 
+    # ---- robots.txt (O) ----
     robots = (SITE / "robots.txt").read_text(encoding="utf-8")
     if f"Sitemap: {ORIGIN}/sitemap.xml" not in robots:
         fail("website/robots.txt: sitemap line is missing")
+    if "Disallow" in robots:
+        fail("website/robots.txt: contains a Disallow rule")
+    for bot in AI_CRAWLERS:
+        if f"User-agent: {bot}\nAllow: /" not in robots:
+            fail(f"website/robots.txt: {bot} is not listed with 'Allow: /'")
+
+    # ---- 404 page (S) ----
+    nf_path = SITE / "404.html"
+    if not nf_path.is_file():
+        fail("missing website/404.html")
+    else:
+        nf = nf_path.read_text(encoding="utf-8")
+        if 'name="robots" content="noindex"' not in nf:
+            fail("website/404.html: missing robots noindex")
+        for href in ("/NextFramePlayer/", "/NextFramePlayer/zh/", "/NextFramePlayer/ja/"):
+            if f'href="{href}"' not in nf:
+                fail(f"website/404.html: missing absolute link {href}")
+        if "application/ld+json" in nf:
+            fail("website/404.html: must not carry JSON-LD")
+        if 'href="./' in nf or 'src="./' in nf:
+            fail("website/404.html: uses a relative ./ reference, which breaks below the site root")
+
+    # ---- size guardrails (T, warn only) ----
+    css = SITE / "styles.css"
+    if css.is_file() and css.stat().st_size > MAX_CSS_BYTES:
+        warn(f"website/styles.css: {css.stat().st_size} bytes (> {MAX_CSS_BYTES // 1024} KB)")
+    total = 0
+    counted: set[Path] = set()   # the same file is referenced by several language pages
+    for lang, page in parsed.items():
+        for tag, url in page.refs:
+            if tag == "img" and is_local(url):
+                target = resolve(PAGES[lang][0], url)
+                if target.is_file() and target not in counted:
+                    counted.add(target)
+                    total += target.stat().st_size
+    if total > MAX_LOCAL_BYTES:
+        warn(f"local images referenced by the pages total {total} bytes (> {MAX_LOCAL_BYTES // 1024} KB)")
 
     for line in notes:
         print(f"  {line}")
+    for line in warnings:
+        print(f"  ! warn: {line}")
     if failures:
         print(f"\n{len(failures)} problem(s):")
         for line in failures:

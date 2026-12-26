@@ -3,29 +3,33 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NextFramePlayer — frame-accurate video browsing on macOS</title>
+    <title>NextFramePlayer — lightweight frame-by-frame Mac player</title>
     <meta
       name="description"
-      content="A native macOS player for filmstrip previews, precise seeking and fast review. Ships with NextFramePlayerKit, the same player as an embeddable Swift package."
+      content="Free, lightweight, native macOS player for frame-by-frame review: decoded filmstrip, ⌘J timecode jump, PNG frame export, no network. Embeddable Swift kit."
     />
     <link rel="canonical" href="https://ixiehao.github.io/NextFramePlayer/" />
     <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/" />
     <link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/NextFramePlayer/zh/" />
     <link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/NextFramePlayer/ja/" />
     <link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/NextFramePlayer/" />
+    <link rel="describedby" type="text/markdown" href="https://ixiehao.github.io/NextFramePlayer/llms.txt" />
     <link rel="icon" href="assets/icon-512.png" />
     <link rel="apple-touch-icon" href="assets/icon-512.png" />
     <link rel="stylesheet" href="styles.css" />
-    <meta name="theme-color" content="#12161c" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f3f4f6" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f131a" />
 
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="NextFramePlayer" />
-    <meta property="og:locale" content="en" />
+    <meta property="og:locale" content="en_US" />
+    <meta property="og:locale:alternate" content="zh_CN" />
+    <meta property="og:locale:alternate" content="ja_JP" />
     <meta property="og:url" content="https://ixiehao.github.io/NextFramePlayer/" />
     <meta property="og:title" content="NextFramePlayer — find the exact frame" />
     <meta
       property="og:description"
-      content="Native macOS playback with filmstrip previews and precise seeking, plus an embeddable player kit — integrated into ShotMap, VideoLocator and MP4Flow on their integration branches, not yet in their public releases."
+      content="Free macOS player for frame-by-frame review: filmstrip previews, ⌘J timecode jump and PNG frame export. NextFramePlayerKit is integrated into ShotMap, VideoLocator and MP4Flow on their integration branch — not yet in their public releases."
     />
     <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-en.png" />
     <meta property="og:image:type" content="image/png" />
@@ -36,10 +40,263 @@
     <meta name="twitter:title" content="NextFramePlayer — find the exact frame" />
     <meta
       name="twitter:description"
-      content="Native macOS playback with filmstrip previews and precise seeking, plus an embeddable player kit."
+      content="Free macOS player for frame-by-frame review: filmstrip previews, ⌘J timecode jump and PNG frame export, plus an embeddable Swift player kit."
     />
     <meta name="twitter:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-en.png" />
     <meta name="twitter:image:alt" content="NextFramePlayer wordmark above a decoded filmstrip" />
+    <script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "Organization",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/#organization",
+      "name": "ixiehao",
+      "url": "https://github.com/ixiehao",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://ixiehao.github.io/NextFramePlayer/assets/icon-512.png",
+        "width": 512,
+        "height": 512
+      },
+      "sameAs": [
+        "https://github.com/ixiehao"
+      ]
+    },
+    {
+      "@type": "WebSite",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/#website",
+      "url": "https://ixiehao.github.io/NextFramePlayer/",
+      "name": "NextFramePlayer",
+      "inLanguage": [
+        "en",
+        "zh-Hans",
+        "ja"
+      ],
+      "publisher": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+      }
+    },
+    {
+      "@type": "WebPage",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/#webpage",
+      "url": "https://ixiehao.github.io/NextFramePlayer/",
+      "name": "NextFramePlayer — frame-by-frame video player for macOS",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#website"
+      },
+      "about": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#software"
+      },
+      "primaryImageOfPage": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#screenshot"
+      }
+    },
+    {
+      "@type": "ImageObject",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/#screenshot",
+      "contentUrl": "https://ixiehao.github.io/NextFramePlayer/assets/player-full.webp",
+      "width": 1728,
+      "height": 972,
+      "caption": "NextFramePlayer showing a paused video above the decoded filmstrip, with the playlist sidebar and volume controls"
+    },
+    {
+      "@type": "SoftwareApplication",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/#software",
+      "name": "NextFramePlayer",
+      "description": "A free, MIT-licensed macOS video player for frame-by-frame review. A decoded filmstrip (6 to 16 cells) under the timeline, a timecode jump, A–B range loops and PNG export of the confirmed frame. The same player ships as NextFramePlayerKit, a Swift package that other Mac apps can embed.",
+      "applicationCategory": "MultimediaApplication",
+      "applicationSubCategory": "Video player",
+      "operatingSystem": "macOS 13.0 or later",
+      "processorRequirements": "Apple silicon or Intel",
+      "softwareVersion": "0.1.0 (15)",
+      "fileSize": "2 MB",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock"
+      },
+      "license": "https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE",
+      "downloadUrl": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1",
+      "installUrl": "https://ixiehao.github.io/NextFramePlayer/#download",
+      "releaseNotes": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1",
+      "softwareHelp": "https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md",
+      "screenshot": "https://ixiehao.github.io/NextFramePlayer/assets/player-full.webp",
+      "inLanguage": [
+        "en",
+        "zh-Hans"
+      ],
+      "featureList": [
+        "Decoded filmstrip of 6 to 16 cells under the timeline, whole clip or 10 s or 30 s range",
+        "Left and Right arrow keys step one frame, Shift steps five",
+        "Timecode jump field (⌘J) that accepts 6.5, 00:00:06.500 or full-width digits",
+        "A–B range loop",
+        "Save the confirmed frame as a full-resolution PNG to the location you choose (⇧⌘S), without overwriting the source video",
+        "Embedded subtitle and audio tracks, plus SRT, WebVTT and ASS/SSA files with sync offset",
+        "Picture in picture sharing one playback session with the main window",
+        "No network requests: no account, no telemetry, no update check",
+        "About 2 MB installed; no FFmpeg and no helper process"
+      ],
+      "author": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+      },
+      "publisher": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+      },
+      "mainEntityOfPage": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#webpage"
+      },
+      "sameAs": [
+        "https://github.com/ixiehao/NextFramePlayer"
+      ]
+    },
+    {
+      "@type": "SoftwareSourceCode",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/#source",
+      "name": "NextFramePlayer source code",
+      "description": "Swift source for the NextFramePlayer app and for NextFramePlayerKit, the embeddable player package. A host pins an exact commit; the kit adds no FFmpeg, no helper process and no runtime download.",
+      "codeRepository": "https://github.com/ixiehao/NextFramePlayer",
+      "programmingLanguage": {
+        "@type": "ComputerLanguage",
+        "name": "Swift"
+      },
+      "runtimePlatform": "macOS 13.0 or later",
+      "license": "https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE",
+      "targetProduct": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#software"
+      },
+      "author": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+      }
+    },
+    {
+      "@type": "FAQPage",
+      "@id": "https://ixiehao.github.io/NextFramePlayer/#faq",
+      "inLanguage": "en",
+      "isPartOf": {
+        "@id": "https://ixiehao.github.io/NextFramePlayer/#webpage"
+      },
+      "mainEntity": [
+        {
+          "@type": "Question",
+          "name": "Is NextFramePlayer free?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. NextFramePlayer is free and open source under the MIT License, and so is NextFramePlayerKit, the embeddable player. There is no account and no licence key; the full source is on GitHub."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How is NextFramePlayer different from QuickTime Player?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "QuickTime Player is built for watching; NextFramePlayer is built for landing on one exact frame. QuickTime Player already steps one frame with the Left and Right arrow keys — NextFramePlayer adds a decoded filmstrip (6 to 16 cells), a ⌘J timecode jump, A–B loops and PNG export of the confirmed frame. If you only want to watch a clip, QuickTime Player is already on your Mac and is the simpler choice."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How does NextFramePlayer compare with IINA?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "IINA is a free, open-source player built on mpv, with plugins and broad format coverage; NextFramePlayer is a free, MIT-licensed player built on AVFoundation and focused on frame-by-frame review. The same player is also NextFramePlayerKit, a Swift package you can embed in your own Mac app. Pick IINA for mpv's format support and plugins, and NextFramePlayer for the filmstrip, the frame-step keys and an embeddable player."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Does NextFramePlayer upload my videos anywhere?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "No. NextFramePlayer makes no network requests: there is no account, no telemetry and no update check, and videos are played from your Mac. History is off by default; if you turn it on and then off again, recent videos and saved positions are cleared immediately."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is there an Intel version?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes, an Intel (x86_64) build for macOS 13 or later, but it is cross-compiled and has never been run on Intel hardware. It is signed and structurally verified; decoding, window fitting and trackpad feel on Intel are untested. On an Intel Mac, treat it as an early preview."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "macOS won't open the app. What should I do?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "That is Gatekeeper asking for confirmation, because the app is ad-hoc signed and not notarized. Open System Settings → Privacy & Security, choose Open Anyway and confirm — you only need to do this once. The app installs no background helper and no system extension."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Which video formats can it open?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "NextFramePlayer opens whatever AVFoundation decodes on your Mac. It has been verified with H.264, HEVC, variable frame rate, long-GOP and 4K H.264 files. HDR, 10-bit and Dolby Vision sources are untested."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Can I embed the player in my own Mac app?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Yes. The player in the app is NextFramePlayerKit, a Swift package, and a host pins an exact commit, so updating the kit never silently changes an app that already embeds it. There is no FFmpeg, no helper process and no runtime download. ShotMap, VideoLocator and MP4Flow embed it on their integration branch; it is not yet in their public releases."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is NextFramePlayerKit in ShotMap, VideoLocator or MP4Flow yet?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Not in their public releases yet. All three apps embed NextFramePlayerKit on their integration branch (codex/nextframeplayer-integration) and passed their own workflow acceptance there; the current public releases — ShotMap v0.2.27, MP4Flow v1.6.1 and VideoLocator v0.4.0 — do not include it. The screenshots on this page come from the integrated builds."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How do I save one frame as an image?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Press ⇧⌘S to save the confirmed frame as a full-resolution PNG to the location you choose, with any display rotation applied and no subtitles or window controls; ⌥⌘C copies it instead. The source video is never modified."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How light is NextFramePlayer, really?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "About 2 MB installed: the Apple silicon disk image is 1.1 MB and the Intel one is 1.2 MB. Playback and decoding are handled by AVFoundation, which ships with macOS, so the app bundles no FFmpeg, starts no helper process and downloads nothing at runtime. Inside the app, the filmstrip runs at most two thumbnail generators under a 24 MiB cache budget, with three idle-release levels."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "Is it a native Mac app, or a web wrapper?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Native. NextFramePlayer is written in Swift, SwiftUI and AppKit on top of AVFoundation, and its playback layer is a plain AVPlayerLayer. Picture-in-picture is the system feature, provided by AVKit's AVPictureInPictureController, and the inline player and the floating window share the same AVPlayer. There is no Electron, no WebView and no bundled browser engine."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "How exact is frame stepping?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "Each key press moves the playhead by one frame and stops there: the Left and Right arrow keys move it by one frame, ⇧ by five frames, and ⌥ jumps to the first or last frame. A seek lands on the frame you confirmed instead of snapping to the nearest whole second, and ⌘J jumps straight to a timecode. ⇧⌘S then saves that confirmed frame as a full-resolution PNG to the location you choose, and the source video is left untouched."
+          }
+        },
+        {
+          "@type": "Question",
+          "name": "What are the system requirements?",
+          "acceptedAnswer": {
+            "@type": "Answer",
+            "text": "macOS 13.0 or later on Apple silicon or Intel, about 2 MB of disk space, and no account or network connection. The interface is available in English and Simplified Chinese, switchable at runtime. Nothing else needs to be installed."
+          }
+        }
+      ]
+    }
+  ]
+}
+    </script>
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
@@ -52,9 +309,10 @@
         </a>
         <nav class="site-nav" aria-label="Primary">
           <a href="#features">Features</a>
+          <a href="#compare">Compare</a>
           <a href="#kit">Player kit</a>
+          <a href="#faq">FAQ</a>
           <a href="#download">Download</a>
-          <a href="#requirements">Requirements</a>
         </nav>
         <div class="langs" role="group" aria-label="Language">
           <span aria-current="page">EN</span>
@@ -68,26 +326,30 @@
       <section class="hero">
         <div class="wrap">
           <div class="hero-top">
-            <p class="eyebrow">Public beta · 0.1.0 (15)</p>
-            <h1>Find the exact frame.</h1>
+            <p class="eyebrow eyebrow-tags">Lightweight · Native macOS · Fast · Embeddable</p>
+            <h1>The frame-exact video player for macOS.</h1>
             <p class="lede">
-              A native macOS player built for review work: a decoded filmstrip under the
-              timeline, trackpad scrubbing that keeps up, and seeking that lands on the
-              frame you clicked. The same player is available as an embeddable kit for your
-              own Mac app.
+              A free, lightweight, native macOS player for anyone who has to stop on one
+              exact frame: a decoded filmstrip, frame stepping that keeps up, and a ⌘J
+              timecode jump. The same player is NextFramePlayerKit, ready to embed in your
+              Mac app.
             </p>
             <div class="cta-row">
               <a class="button button-primary" href="#download">Download for Mac</a>
-              <a class="button button-ghost" href="#kit">Embed the player</a>
+              <a class="button button-ghost" href="#kit">Embed it in your Mac app</a>
             </div>
             <ul class="hero-meta">
+              <li>Public beta · 0.1.0 (15)</li>
               <li>macOS 13 or later</li>
-              <li>Apple silicon &amp; Intel</li>
-              <li>Ad-hoc signed, not notarized</li>
-              <li>MIT licensed</li>
+              <li>Free and open source (MIT)</li>
+              <li>About 2 MB</li>
+              <li>No account, no network</li>
             </ul>
+            <p class="hero-link">
+              <a href="#compare">How it compares to QuickTime Player and IINA →</a>
+            </p>
           </div>
-          <figure class="shot-frame" style="margin: 0">
+          <figure class="shot-frame">
             <img
               src="assets/player-full.webp"
               width="1728"
@@ -97,45 +359,26 @@
               alt="NextFramePlayer showing a paused video above a filmstrip of ten thumbnails, with the playlist sidebar and volume controls"
             />
           </figure>
-        </div>
-      </section>
-
-      <section class="on-paper" id="why">
-        <div class="wrap">
-          <ul class="value-row">
-            <li>
-              <h3>Seeking you can trust</h3>
-              <p>
-                Type a timecode or step one frame. The player seeks to the confirmed frame
-                instead of snapping to the nearest second.
-              </p>
-            </li>
-            <li>
-              <h3>Filmstrip in three ranges</h3>
-              <p>
-                Whole clip, ten seconds or thirty seconds. The whole strip stays visible
-                while the player is idle — no blank cells, no re-decoding flash.
-              </p>
-            </li>
-            <li>
-              <h3>Feels native, stays light</h3>
-              <p>
-                Hardware decoding, one shared playback session and idle cache release keep
-                a 2 MB app responsive on ordinary hardware.
-              </p>
-            </li>
+          <ul class="proof-bar">
+            <li>6–16 decoded thumbnails, scaling with the window</li>
+            <li>Whole clip, 10 s or 30 s ranges</li>
+            <li>One arrow-key press, one frame</li>
           </ul>
         </div>
       </section>
 
-      <section id="features">
+      <section class="on-paper" id="features">
         <div class="wrap">
           <div class="section-head">
-            <p class="kicker">Features</p>
-            <h2>Built for the parts of playback that usually get skipped.</h2>
+            <p class="kicker">What it does</p>
+            <h2>Fast where it counts: stopping on the exact frame.</h2>
             <p>
-              Playback is ordinary AVFoundation work. What takes time is browsing: finding a
-              moment, confirming it, and moving on without losing your place.
+              It is lightweight and native to macOS, so the picture keeps up with your hands:
+              a decoded filmstrip, responsive frame stepping, and seeking that lands on the
+              confirmed frame rather than snapping to the nearest second. For anyone who has
+              to stop on one particular frame: checking a cut, matching a subtitle to the
+              moment it belongs to, pulling a still, or reviewing footage inside a tool you
+              built yourself.
             </p>
           </div>
 
@@ -149,58 +392,225 @@
               alt="Close-up of the filmstrip: ten thumbnails decoded from the current video with the playhead on the first cell"
             />
             <figcaption>
-              A decoded thumbnail for roughly every 82 points of window width: six cells in a
-              narrow window, up to sixteen in a wide one. Click a cell to land on that exact
-              frame; drag to browse continuously.
+              One decoded thumbnail for roughly every 82 points of window width — six cells
+              in a narrow window, up to sixteen in a wide one. Switch between the whole clip,
+              10 seconds and 30 seconds; click a cell to land on that exact frame, or drag
+              across the strip to browse.
             </figcaption>
           </figure>
+
+          <ul class="evidence">
+            <li>
+              <strong>Light by construction:</strong> about 2 MB installed, at most two
+              thumbnail generators, a 24 MiB cache budget and three idle-release levels — no
+              FFmpeg, no helper process, no runtime download.
+            </li>
+            <li>
+              <strong>Fast by construction:</strong> hardware decoding through AVFoundation,
+              one shared playback session for the main window and the system
+              picture-in-picture window, and a timeline that follows your input.
+            </li>
+          </ul>
 
           <div class="grid">
             <article class="card">
               <h3>Timecode and frame stepping</h3>
               <p>
                 ⌘J opens a jump field that accepts 6.5, 00:00:06.500 or full-width digits
-                from a Chinese IME. J / L move five seconds, the Left and Right arrow keys
-                step one frame (hold Shift for five), and the Up and Down arrow keys change
-                the volume in 5% steps.
+                typed with a Chinese IME. J / L move five seconds; the Left and Right arrow
+                keys step one frame (hold Shift for five, Option to jump to start or end);
+                the Up and Down arrow keys change volume in 5% steps.
               </p>
             </article>
             <article class="card">
               <h3>Subtitles and audio tracks</h3>
               <p>
-                Choose embedded tracks, or load SRT, WebVTT and ASS/SSA files with sync
-                offset. A matching local subtitle file is picked up automatically.
+                Choose embedded tracks, or load SRT, WebVTT and ASS/SSA files with a sync
+                offset. A matching subtitle file sitting next to the video is picked up
+                automatically.
               </p>
             </article>
             <article class="card">
               <h3>Picture in picture and full screen</h3>
               <p>
-                The system PiP window shares one playback session with the main window.
-                Controls auto-hide after playback and return on any activity.
+                The system picture-in-picture window shares one playback session with the
+                main window. Controls hide once playback starts and come back on any
+                activity.
               </p>
             </article>
             <article class="card">
               <h3>A–B range loop</h3>
               <p>
-                Set A and B on the timeline to re-watch one moment. Leaving the range keeps
-                the marks; clearing it restores the normal end-of-clip behaviour.
+                Mark A and B on the timeline to watch one moment again. Seeking outside the
+                range keeps the marks; clearing them restores the normal end-of-clip
+                behaviour.
               </p>
             </article>
             <article class="card">
-              <h3>Screenshots and rotation</h3>
+              <h3>Save a frame, rotate the picture</h3>
               <p>
-                Save or copy the confirmed frame as a full-resolution PNG, with display
-                rotation applied and overlays excluded. Rotate the picture without touching
-                the file.
+                ⇧⌘S saves the confirmed frame as a full-resolution PNG to the location you
+                choose, with display rotation applied and no subtitles or window controls;
+                ⌥⌘C copies it instead. Rotating the picture never writes back to the file,
+                and a saved PNG never overwrites the source video.
               </p>
             </article>
             <article class="card">
               <h3>Private by default</h3>
               <p>
-                History is off until you enable it. Turning it off clears recent videos and
-                saved positions immediately. Nothing leaves the Mac.
+                History is off until you enable it, and turning it off clears recent videos
+                and saved positions immediately. No account, no telemetry, no network
+                requests.
               </p>
             </article>
+          </div>
+
+          <div class="shortcuts">
+            <h3>Keys worth learning</h3>
+            <dl>
+              <div><dt><kbd>⌘J</kbd></dt><dd>Jump to a timecode</dd></div>
+              <div><dt><kbd>J / L</kbd></dt><dd>Back / forward 5 seconds</dd></div>
+              <div><dt><kbd>← / →</kbd></dt><dd>Step one frame</dd></div>
+              <div><dt><kbd>⇧← / ⇧→</kbd></dt><dd>Step five frames</dd></div>
+              <div><dt><kbd>⌥← / ⌥→</kbd></dt><dd>Jump to start / end</dd></div>
+              <div><dt><kbd>↑ / ↓</kbd></dt><dd>Volume ±5%</dd></div>
+              <div><dt><kbd>⇧⌘S</kbd></dt><dd>Save the frame as PNG</dd></div>
+              <div><dt><kbd>⌥⌘C</kbd></dt><dd>Copy the frame</dd></div>
+              <div><dt><kbd>Space</kbd></dt><dd>Play / pause</dd></div>
+              <div><dt><kbd>⌥⌘F</kbd></dt><dd>Show / hide the filmstrip</dd></div>
+            </dl>
+            <p class="fine">The complete list is in the README's shortcut table.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="on-paper band-tint" id="compare">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">Compare</p>
+            <h2>Why not just QuickTime Player or IINA?</h2>
+            <p>
+              QuickTime Player already steps one frame at a time with the arrow keys, and
+              IINA is a capable open-source player. NextFramePlayer is the lightweight,
+              native macOS player that adds a filmstrip you can read at a glance, a ⌘J
+              timecode jump, A–B loops and ⇧⌘S PNG export of the confirmed frame — and the
+              same player can live inside your own app.
+            </p>
+          </div>
+
+          <div class="compare-wrap">
+            <table class="compare">
+              <caption class="vh">NextFramePlayer compared with QuickTime Player, IINA and ffmpeg</caption>
+              <thead>
+                <tr>
+                  <th scope="col"><span class="vh">Feature</span></th>
+                  <th scope="col" class="is-own">NextFramePlayer 0.1.0</th>
+                  <th scope="col">QuickTime Player</th>
+                  <th scope="col">IINA</th>
+                  <th scope="col">ffmpeg (command line)</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <th scope="row">What it is</th>
+                  <td class="is-own" data-col="NextFramePlayer">Lightweight, native macOS player built on AVFoundation</td>
+                  <td data-col="QuickTime">The player built into macOS</td>
+                  <td data-col="IINA">Open-source macOS player built on mpv</td>
+                  <td data-col="ffmpeg">Command-line toolkit with no player window</td>
+                </tr>
+                <tr>
+                  <th scope="row">Price and licence</th>
+                  <td class="is-own" data-col="NextFramePlayer">Free, MIT</td>
+                  <td data-col="QuickTime">Free with macOS, closed source</td>
+                  <td data-col="IINA">Free, GPLv3</td>
+                  <td data-col="ffmpeg">Free, LGPL 2.1+ or GPL depending on the build</td>
+                </tr>
+                <tr>
+                  <th scope="row">Minimum macOS</th>
+                  <td class="is-own" data-col="NextFramePlayer">13.0</td>
+                  <td data-col="QuickTime">Comes with macOS</td>
+                  <td data-col="IINA">12.0 (IINA 1.5.2)</td>
+                  <td data-col="ffmpeg">Depends on the build</td>
+                </tr>
+                <tr>
+                  <th scope="row">Installed size</th>
+                  <td class="is-own" data-col="NextFramePlayer">About 2 MB</td>
+                  <td data-col="QuickTime">Part of macOS</td>
+                  <td data-col="IINA">—</td>
+                  <td data-col="ffmpeg">Depends on the build</td>
+                </tr>
+                <tr>
+                  <th scope="row">Filmstrip preview</th>
+                  <td class="is-own" data-col="NextFramePlayer">6 to 16 decoded thumbnails under the timeline; click a cell or drag; whole clip, 10 s or 30 s ranges</td>
+                  <td data-col="QuickTime">—</td>
+                  <td data-col="IINA">—</td>
+                  <td data-col="ffmpeg">No playback window; frames can be extracted with filters</td>
+                </tr>
+                <tr>
+                  <th scope="row">Frame stepping</th>
+                  <td class="is-own" data-col="NextFramePlayer">Left and Right arrow keys step one frame; Shift for five; Option jumps to start or end; J / L move 5 seconds</td>
+                  <td data-col="QuickTime">Left and Right arrow keys step one frame; Option with an arrow jumps to start or end</td>
+                  <td data-col="IINA">Frame stepping is available through key bindings; the default binding is documented but was not re-tested here (see the IINA wiki)</td>
+                  <td data-col="ffmpeg">Not interactive; combine <code>-ss</code> with <code>-frames:v 1</code> to extract a frame</td>
+                </tr>
+                <tr>
+                  <th scope="row">A–B range loop</th>
+                  <td class="is-own" data-col="NextFramePlayer">Yes</td>
+                  <td data-col="QuickTime">Whole-movie loop (⌥⌘L); range loop —</td>
+                  <td data-col="IINA">—</td>
+                  <td data-col="ffmpeg">No interactive loop; trim with <code>-ss</code> and <code>-to</code></td>
+                </tr>
+                <tr>
+                  <th scope="row">Save the current frame</th>
+                  <td class="is-own" data-col="NextFramePlayer">⇧⌘S saves a PNG to the location you choose; never overwrites the source</td>
+                  <td data-col="QuickTime">—</td>
+                  <td data-col="IINA">—</td>
+                  <td data-col="ffmpeg"><code>-frames:v 1</code> writes one frame as an image</td>
+                </tr>
+                <tr>
+                  <th scope="row">Embed in your own Mac app</th>
+                  <td class="is-own" data-col="NextFramePlayer">NextFramePlayerKit, a Swift package pinned to a commit; no FFmpeg, no helper process</td>
+                  <td data-col="QuickTime">—</td>
+                  <td data-col="IINA">Extensible through plugins</td>
+                  <td data-col="ffmpeg">Link the libav* libraries; licence terms apply</td>
+                </tr>
+                <tr>
+                  <th scope="row">Network</th>
+                  <td class="is-own" data-col="NextFramePlayer">No account, no telemetry, no update check</td>
+                  <td data-col="QuickTime">—</td>
+                  <td data-col="IINA">iina.io states no tracking or telemetry</td>
+                  <td data-col="ffmpeg">Nothing is sent unless you ask it to</td>
+                </tr>
+                <tr>
+                  <th scope="row">Best for</th>
+                  <td class="is-own" data-col="NextFramePlayer">Finding and confirming one frame, or embedding that player in a Mac app</td>
+                  <td data-col="QuickTime">Everyday playback with no install and no security prompt</td>
+                  <td data-col="IINA">Wide format coverage through mpv, plus plugins</td>
+                  <td data-col="ffmpeg">Scripted frame extraction and processing</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <p class="fine compare-foot">
+            Sources: Apple Support, “Keyboard shortcuts and gestures in QuickTime Player on
+            Mac”; iina.io and the IINA wiki; the ffmpeg documentation. Checked 2026-12-26. A
+            dash (—) means we have not verified that behaviour, so we do not claim it; where a
+            cell cites vendor documentation instead, that behaviour is documented there but was
+            not re-tested on a running copy here.
+          </p>
+
+          <div class="compare-note">
+            <h3>When something simpler is the better choice</h3>
+            <p>
+              Stay with QuickTime Player if you only need to watch a clip, or if you want an
+              app that opens without a security prompt. Use IINA if you need mpv's format
+              coverage and plugins. Try NextFramePlayer when the filmstrip, timecode jump,
+              A–B loops or an embeddable player are what you have been missing.
+            </p>
+            <div class="cta-row">
+              <a class="button button-primary" href="#download">Download for Mac</a>
+              <a class="button button-ghost" href="#faq">Read the FAQ</a>
+            </div>
           </div>
         </div>
       </section>
@@ -209,49 +619,23 @@
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">NextFramePlayerKit</p>
-            <h2>Embed a finished player instead of building one.</h2>
+            <h2>The player you just read about is a Swift package. Embed the same lightweight, native player in your app.</h2>
             <p>
-              The player in this app is a Swift package. Add one dependency and your Mac app
-              gets the video surface, filmstrip, gestures, subtitles, audio tracks and
-              picture-in-picture — while your own menus, queue and data model stay yours.
+              NextFramePlayerKit is the player in this app, not a separate SDK built alongside
+              it: one Swift package on AVFoundation, with no FFmpeg, no helper process and no
+              runtime download. Add one dependency pinned to a commit and your Mac app gets
+              the video surface, filmstrip, gestures, subtitles, audio tracks and
+              picture-in-picture — while your menus, queue and data model stay yours.
             </p>
           </div>
 
-          <div class="kit-grid">
-            <div>
-              <ul class="ticks">
-                <li><strong>One product, no outside dependencies.</strong> No FFmpeg, no helper process, no runtime download. Only the bundled MediaPlayback snapshot and Tabler icons, both MIT.</li>
-                <li><strong>Small footprint.</strong> Two thumbnail generators at most, a 24 MiB cache budget, three idle-release levels, and free pages returned to the system when the player is hidden.</li>
-                <li><strong>Your app keeps control.</strong> Hosts keep their own window, menus, shortcuts, language and storage; the kit exposes sessions, markers, capture and A–B ranges through stable APIs.</li>
-                <li><strong>Pinned versions.</strong> A host locks an exact commit, so updating the kit never silently changes an app that already embeds it.</li>
-              </ul>
-              <p style="margin: 0 0 12px">
-                <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
-                  Integration guide
-                </a>
-              </p>
-            </div>
-            <div>
-              <pre><code>// Package.swift
-.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
-
-// Host target dependencies
-.product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
-              <pre style="margin-top: 14px"><code>// SwiftUI host
-PlayerView(session: session, markers: markers, language: .english)
-    .task(id: video) { session.open(video, at: startTime) }
-    .onDisappear { session.close() }</code></pre>
-            </div>
-          </div>
-
-          <h3 style="margin: 40px 0 6px">Integrated and accepted, not yet in a public release</h3>
-          <p style="max-width: 42rem; color: var(--paper-dim)">
-            ShotMap, VideoLocator and MP4Flow each embed the same player on their integration
-            branch (<code>codex/nextframeplayer-integration</code>) and have passed their own
-            workflow acceptance there. Their current public releases do not contain
-            NextFramePlayerKit yet; it will ship with a future release of each host. The
-            screenshots below come from the integrated builds, not from the public releases.
+          <h3 class="sub-head">In integration branches today; not yet in a public release.</h3>
+          <p class="kit-lede">
+            ShotMap, VideoLocator and MP4Flow each embed NextFramePlayerKit on their
+            integration branch (<code>codex/nextframeplayer-integration</code>), where it
+            passed each app's own workflow acceptance. Their current public releases —
+            ShotMap v0.2.27, MP4Flow v1.6.1 and VideoLocator v0.4.0 — do not include it yet.
+            The screenshots below come from the integrated builds, not from those releases.
           </p>
           <ul class="hosts">
             <li class="host">
@@ -300,6 +684,35 @@ PlayerView(session: session, markers: markers, language: .english)
               </div>
             </li>
           </ul>
+
+          <h3 class="sub-head">What a host app gets</h3>
+          <div class="kit-grid">
+            <div>
+              <ul class="ticks">
+                <li><strong>One product, no outside dependencies.</strong> No FFmpeg, no helper process, no runtime download. The only bundled dependencies are MediaPlayback and a Tabler Icons subset, both MIT.</li>
+                <li><strong>Small footprint.</strong> At most two thumbnail generators, a 24 MiB cache budget and three idle-release levels; hiding the player cancels decoding in flight, clears the cache and returns free pages to the system.</li>
+                <li><strong>Your app keeps control.</strong> Window, menus, shortcuts, language and storage stay with the host. NextFramePlayerKit exposes sessions, markers, capture and A–B ranges through public APIs.</li>
+                <li><strong>Pinned versions.</strong> A host pins an exact commit, so updating the kit never silently changes an app that already embeds it.</li>
+              </ul>
+              <p class="kit-cta">
+                <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
+                  Integration guide
+                </a>
+              </p>
+            </div>
+            <div class="code-stack">
+              <pre><code>// Package.swift
+.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
+         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
+
+// Host target dependencies
+.product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
+              <pre><code>// SwiftUI host
+PlayerView(session: session, markers: markers, language: .english)
+    .task(id: video) { session.open(video, at: startTime) }
+    .onDisappear { session.close() }</code></pre>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -307,10 +720,12 @@ PlayerView(session: session, markers: markers, language: .english)
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">Download</p>
-            <h2>Version 0.1.0 (15)</h2>
+            <h2>Download NextFramePlayer 0.1.0 (15)</h2>
             <p>
-              macOS 13.0 or later. Pick the disk image that matches your Mac: open it, drag
-              the app to Applications, then launch it.
+              Public beta, free, MIT licensed, about 2 MB installed — a native macOS app that
+              needs macOS 13.0 or later. Pick the disk image that matches your Mac; the build
+              is ad-hoc signed and not notarized, so macOS may ask you to confirm the first
+              launch — step 3 below shows where to click.
             </p>
           </div>
 
@@ -328,13 +743,16 @@ PlayerView(session: session, markers: markers, language: .english)
                 Download DMG
               </a>
               <p class="detail">
-                <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256">SHA-256</a>
-                · ad-hoc signed
+                <a
+                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256"
+                  aria-label="SHA-256 checksum for the Apple silicon disk image"
+                >SHA-256</a>
+                checksum · ad-hoc signed, not notarized
               </p>
             </article>
 
             <article class="download">
-              <span class="badge">Cross-compiled, not run on Intel</span>
+              <span class="badge">Cross-compiled, never run on Intel</span>
               <h3>Intel Mac</h3>
               <p class="detail">
                 For Intel-based Macs on macOS 13 or later. <code>x86_64</code> build,
@@ -347,60 +765,139 @@ PlayerView(session: session, markers: markers, language: .english)
                 Download DMG
               </a>
               <p class="detail">
-                <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256">SHA-256</a>
-                · ad-hoc signed
+                <a
+                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256"
+                  aria-label="SHA-256 checksum for the Intel disk image"
+                >SHA-256</a>
+                checksum · ad-hoc signed, not notarized
               </p>
             </article>
           </div>
 
+          <p class="chip-hint">
+            Not sure which chip your Mac has? Open the Apple menu → About This Mac: it lists
+            Chip (Apple M…) or Processor (Intel).
+          </p>
+
+          <h3 class="sub-head">Install in four steps</h3>
           <ol class="steps">
             <li>Open the downloaded DMG and drag <strong>NextFramePlayer</strong> onto the Applications folder shortcut.</li>
-            <li>Launch it from Applications. The build is ad-hoc signed and not notarized, so macOS may block the first launch.</li>
-            <li>If it does, open System Settings → Privacy &amp; Security and choose <em>Open Anyway</em>, then confirm.</li>
+            <li>Launch it from Applications. Because the build is ad-hoc signed and not notarized, macOS may block the first launch.</li>
+            <li>If it does, open System Settings → Privacy &amp; Security, choose <em>Open Anyway</em> and confirm. You only need to do this once: notarization is Apple's automated security check, and this beta has not been through it.</li>
             <li>Open a video with ⌘O, or drop one onto the window. The filmstrip appears under the timeline.</li>
           </ol>
+          <p class="fine">
+            The app installs no background helper and no system extension. For what it writes
+            to disk, see the spec list below.
+          </p>
+
+          <div class="specs split" id="requirements">
+            <div>
+              <p class="kicker">Specs and limits</p>
+              <h2>Specs at a glance</h2>
+              <dl class="spec-list">
+                <div><dt>System</dt><dd>macOS 13.0 or later, Apple silicon or Intel</dd></div>
+                <div><dt>Formats</dt><dd>Whatever AVFoundation decodes. Verified with H.264, HEVC, VFR, long-GOP and 4K H.264 fixtures</dd></div>
+                <div><dt>Built with</dt><dd>Swift, SwiftUI and AppKit on AVFoundation; system picture-in-picture through AVKit</dd></div>
+                <div><dt>Signing</dt><dd>Ad-hoc signed (<code>codesign --sign -</code>), not notarized by Apple</dd></div>
+                <div><dt>App languages</dt><dd>English and Simplified Chinese, switchable at runtime</dd></div>
+                <div><dt>Size</dt><dd>About 2 MB installed; 1.1 MB (arm64) or 1.2 MB (Intel) disk image</dd></div>
+                <div><dt>Network</dt><dd>None. No account, no telemetry, no update check</dd></div>
+                <div><dt>What it writes</dt><dd>Its own preferences, plus recent videos and resume positions only if you enable history. ⇧⌘S writes a PNG to the location you choose and refuses to overwrite the source video.</dd></div>
+              </dl>
+            </div>
+            <div>
+              <h2>Known limits</h2>
+              <p class="note">
+                The Intel build is cross-compiled, signed and structurally verified, but it
+                has never been run on Intel hardware. Decoding, window fitting and trackpad
+                feel on Intel are unknown.
+              </p>
+              <p class="note">
+                HDR, 10-bit and Dolby Vision sources are untested. Complex ASS/SSA typesetting
+                plays as styled text without per-glyph positioning.
+              </p>
+            </div>
+          </div>
 
           <p class="download-alt">
-            Also available: <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-AppleSilicon-Preview.zip">ZIP for Apple silicon</a>,
+            Also on the release page:
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-AppleSilicon-Preview.zip">ZIP for Apple silicon</a>,
             <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-Intel-Preview.zip">ZIP for Intel</a>,
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/SHA256SUMS.txt">SHA256SUMS.txt</a>,
-            and the <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">release notes</a>.
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/SHA256SUMS.txt">SHA256SUMS.txt</a>
+            and the
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">release notes</a>.
           </p>
         </div>
       </section>
 
-      <section id="requirements">
-        <div class="wrap split">
-          <div>
-            <p class="kicker">Requirements and limits</p>
-            <h2>What this build does and does not cover.</h2>
-            <dl class="spec-list">
-              <div><dt>System</dt><dd>macOS 13.0 or later, Apple silicon or Intel</dd></div>
-              <div><dt>Formats</dt><dd>Whatever AVFoundation decodes. Verified with H.264, HEVC, VFR, long-GOP and 4K H.264 fixtures</dd></div>
-              <div><dt>Signing</dt><dd>Ad-hoc signed (<code>codesign --sign -</code>), not Apple-notarized</dd></div>
-              <div><dt>App languages</dt><dd>English and Simplified Chinese, switchable at runtime</dd></div>
-              <div><dt>Size</dt><dd>About 2 MB installed; 1.1 MB (arm64) or 1.2 MB (Intel) disk image</dd></div>
-              <div><dt>Network</dt><dd>None. No account, no telemetry, no update ping</dd></div>
-            </dl>
+      <section class="on-paper band-tint" id="faq">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">FAQ</p>
+            <h2>The lightweight Mac player, answered plainly.</h2>
+            <p>
+              How light it is, what native means in practice, and how exact the frame stepping
+              is — the questions people ask before installing.
+            </p>
           </div>
-          <div>
-            <h2>Known limits</h2>
-            <p class="note">
-              The Intel build is cross-compiled, signed and structurally verified, but it has
-              never been run on Intel hardware. Decoding, window fitting and trackpad feel on
-              Intel are unknown.
-            </p>
-            <p class="note">
-              HDR, 10-bit and Dolby Vision sources are untested. Complex ASS/SSA typesetting
-              plays as styled text without per-glyph positioning.
-            </p>
-            <p class="note">
-              The first launch needs a Gatekeeper confirmation because the app is not
-              notarized. Nothing is installed outside the app bundle except your own
-              preferences and, if you enable them, recent-video and resume-position records.
-              When you explicitly save the current frame (⇧⌘S), the PNG is written to the
-              location you choose; the app refuses to overwrite the source video.
-            </p>
+          <div class="faq-grid">
+            <article class="faq-item" id="faq-free">
+              <h3>Is NextFramePlayer free?</h3>
+              <p>Yes. NextFramePlayer is free and open source under the MIT License, and so is NextFramePlayerKit, the embeddable player. There is no account and no licence key; the full source is on GitHub.</p>
+            </article>
+            <article class="faq-item" id="faq-quicktime">
+              <h3>How is NextFramePlayer different from QuickTime Player?</h3>
+              <p>QuickTime Player is built for watching; NextFramePlayer is built for landing on one exact frame. QuickTime Player already steps one frame with the Left and Right arrow keys — NextFramePlayer adds a decoded filmstrip (6 to 16 cells), a ⌘J timecode jump, A–B loops and PNG export of the confirmed frame. If you only want to watch a clip, QuickTime Player is already on your Mac and is the simpler choice.</p>
+            </article>
+            <article class="faq-item" id="faq-iina">
+              <h3>How does NextFramePlayer compare with IINA?</h3>
+              <p>IINA is a free, open-source player built on mpv, with plugins and broad format coverage; NextFramePlayer is a free, MIT-licensed player built on AVFoundation and focused on frame-by-frame review. The same player is also NextFramePlayerKit, a Swift package you can embed in your own Mac app. Pick IINA for mpv's format support and plugins, and NextFramePlayer for the filmstrip, the frame-step keys and an embeddable player.</p>
+            </article>
+            <article class="faq-item" id="faq-privacy">
+              <h3>Does NextFramePlayer upload my videos anywhere?</h3>
+              <p>No. NextFramePlayer makes no network requests: there is no account, no telemetry and no update check, and videos are played from your Mac. History is off by default; if you turn it on and then off again, recent videos and saved positions are cleared immediately.</p>
+            </article>
+            <article class="faq-item" id="faq-intel">
+              <h3>Is there an Intel version?</h3>
+              <p>Yes, an Intel (x86_64) build for macOS 13 or later, but it is cross-compiled and has never been run on Intel hardware. It is signed and structurally verified; decoding, window fitting and trackpad feel on Intel are untested. On an Intel Mac, treat it as an early preview.</p>
+            </article>
+            <article class="faq-item" id="faq-gatekeeper">
+              <h3>macOS won't open the app. What should I do?</h3>
+              <p>That is Gatekeeper asking for confirmation, because the app is ad-hoc signed and not notarized. Open System Settings → Privacy &amp; Security, choose Open Anyway and confirm — you only need to do this once. The app installs no background helper and no system extension.</p>
+            </article>
+            <article class="faq-item" id="faq-formats">
+              <h3>Which video formats can it open?</h3>
+              <p>NextFramePlayer opens whatever AVFoundation decodes on your Mac. It has been verified with H.264, HEVC, variable frame rate, long-GOP and 4K H.264 files. HDR, 10-bit and Dolby Vision sources are untested.</p>
+            </article>
+            <article class="faq-item" id="faq-embed">
+              <h3>Can I embed the player in my own Mac app?</h3>
+              <p>Yes. The player in the app is NextFramePlayerKit, a Swift package, and a host pins an exact commit, so updating the kit never silently changes an app that already embeds it. There is no FFmpeg, no helper process and no runtime download. ShotMap, VideoLocator and MP4Flow embed it on their integration branch; it is not yet in their public releases.</p>
+            </article>
+            <article class="faq-item" id="faq-hosts">
+              <h3>Is NextFramePlayerKit in ShotMap, VideoLocator or MP4Flow yet?</h3>
+              <p>Not in their public releases yet. All three apps embed NextFramePlayerKit on their integration branch (codex/nextframeplayer-integration) and passed their own workflow acceptance there; the current public releases — ShotMap v0.2.27, MP4Flow v1.6.1 and VideoLocator v0.4.0 — do not include it. The screenshots on this page come from the integrated builds.</p>
+            </article>
+            <article class="faq-item" id="faq-save-frame">
+              <h3>How do I save one frame as an image?</h3>
+              <p>Press ⇧⌘S to save the confirmed frame as a full-resolution PNG to the location you choose, with any display rotation applied and no subtitles or window controls; ⌥⌘C copies it instead. The source video is never modified.</p>
+            </article>
+            <article class="faq-item" id="faq-lightweight">
+              <h3>How light is NextFramePlayer, really?</h3>
+              <p>About 2 MB installed: the Apple silicon disk image is 1.1 MB and the Intel one is 1.2 MB. Playback and decoding are handled by AVFoundation, which ships with macOS, so the app bundles no FFmpeg, starts no helper process and downloads nothing at runtime. Inside the app, the filmstrip runs at most two thumbnail generators under a 24 MiB cache budget, with three idle-release levels.</p>
+            </article>
+            <article class="faq-item" id="faq-native">
+              <h3>Is it a native Mac app, or a web wrapper?</h3>
+              <p>Native. NextFramePlayer is written in Swift, SwiftUI and AppKit on top of AVFoundation, and its playback layer is a plain AVPlayerLayer. Picture-in-picture is the system feature, provided by AVKit's AVPictureInPictureController, and the inline player and the floating window share the same AVPlayer. There is no Electron, no WebView and no bundled browser engine.</p>
+            </article>
+            <article class="faq-item" id="faq-frame-exact">
+              <h3>How exact is frame stepping?</h3>
+              <p>Each key press moves the playhead by one frame and stops there: the Left and Right arrow keys move it by one frame, ⇧ by five frames, and ⌥ jumps to the first or last frame. A seek lands on the frame you confirmed instead of snapping to the nearest whole second, and ⌘J jumps straight to a timecode. ⇧⌘S then saves that confirmed frame as a full-resolution PNG to the location you choose, and the source video is left untouched.</p>
+            </article>
+            <article class="faq-item" id="faq-requirements">
+              <h3>What are the system requirements?</h3>
+              <p>macOS 13.0 or later on Apple silicon or Intel, about 2 MB of disk space, and no account or network connection. The interface is available in English and Simplified Chinese, switchable at runtime. Nothing else needs to be installed.</p>
+            </article>
           </div>
         </div>
       </section>
@@ -411,11 +908,12 @@ PlayerView(session: session, markers: markers, language: .english)
             <p class="kicker">Feedback</p>
             <h2>Found a frame that behaves oddly?</h2>
             <p>
-              Report it with the macOS version, the Mac model and the file type. Test notes
-              and the compatibility matrix live in the repository.
+              If the frame that lands isn't the one you asked for, report it with the macOS
+              version, the Mac model and the file type. Test notes and the compatibility
+              matrix live in the repository.
             </p>
           </div>
-          <div class="cta-row" style="margin: 0">
+          <div class="cta-row cta-row--flush">
             <a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">
               Report an issue
             </a>
@@ -432,10 +930,39 @@ PlayerView(session: session, markers: markers, language: .english)
 
     <footer class="site-foot">
       <div class="wrap">
-        <a href="https://github.com/ixiehao/NextFramePlayer">Source</a>
-        <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">Issues</a>
-        <a href="https://github.com/ixiehao">ixiehao</a>
-        <span class="legal">MIT licensed · MediaPlayback and Tabler Icons under MIT · © 2026 ixiehao</span>
+        <div class="foot-grid">
+          <nav aria-label="Product">
+            <p class="foot-title">Product</p>
+            <a href="#features">Features</a>
+            <a href="#compare">Compare</a>
+            <a href="#download">Download</a>
+            <a href="#faq">FAQ</a>
+          </nav>
+          <nav aria-label="Developers">
+            <p class="foot-title">Developers</p>
+            <a href="#kit">NextFramePlayerKit</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">Integration guide</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer">Source</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">Issues</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/TESTING.md">Test notes</a>
+          </nav>
+          <nav aria-label="Licence and data">
+            <p class="foot-title">Licence and data</p>
+            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE">MIT License</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE">Third-party notices</a>
+            <a href="#requirements">What it writes</a>
+          </nav>
+          <nav aria-label="Language">
+            <p class="foot-title">Language</p>
+            <a href="./">English</a>
+            <a href="zh/">简体中文</a>
+            <a href="ja/">日本語</a>
+          </nav>
+        </div>
+        <p class="legal">
+          NextFramePlayer 0.1.0 (15), public beta · MIT licensed · MediaPlayback and Tabler
+          Icons under MIT · © 2026 <a href="https://github.com/ixiehao">ixiehao</a>
+        </p>
       </div>
     </footer>
   </body>
