@@ -1,12 +1,17 @@
 {
   "kit": "NextFramePlayerKit",
-  "version": "0.1.0",
-  "tag": "Kit-v0.1.0",
-  "baselineCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55",
-  "baselineDate": "2026-12-25",
-  "description": "NextFramePlayerKit 首个正式模块基线。宿主软件通过环境变量开关的 SwiftPM 本地路径依赖接入，仅引入 NextFramePlayerKit 这一个 library product。",
-  "products": ["NextFramePlayerKit"],
-  "platform": { "name": "macOS", "minimum": "13.0" },
+  "version": "0.2.0",
+  "tag": "Kit-v0.2.0",
+  "baselineCommit": "1b2c24621bf77a61be57810ad45767d9965b1af0",
+  "baselineDate": "2026-12-26",
+  "description": "NextFramePlayerKit 第二个模块基线：新增关于窗口官方入口（官网/源代码/反馈）、空闲内存回收（胶片缓存按可见窗口裁剪并归还空闲页）与触控板手感参数集中化（TimelineWheelTuning：16ms 交付、80ms 抬手提交、3 点主轴阈值、有界惯性）。0.x 契约只增不改不删，宿主适配层无需改动。",
+  "products": [
+    "NextFramePlayerKit"
+  ],
+  "platform": {
+    "name": "macOS",
+    "minimum": "13.0"
+  },
   "externalPackageDependencies": [],
   "runtimeExternalPrograms": [],
   "vendoredSources": [
@@ -18,14 +23,43 @@
     }
   ],
   "systemFrameworks": [
-    "AVFoundation", "AVKit", "AppKit", "SwiftUI", "Combine",
-    "CoreFoundation", "CoreGraphics", "CoreMedia", "Foundation",
-    "ImageIO", "UniformTypeIdentifiers"
+    "AVFoundation",
+    "AVKit",
+    "AppKit",
+    "SwiftUI",
+    "Combine",
+    "CoreFoundation",
+    "CoreGraphics",
+    "CoreMedia",
+    "Foundation",
+    "ImageIO",
+    "UniformTypeIdentifiers"
   ],
   "integratedHosts": [
-    { "host": "ShotMap", "branch": "codex/nextframeplayer-integration", "commit": "6457cb61e27647ef7e183c7f660e46cc912bf16c", "lockCommit": "25e792c9c36a9ff7f732d38d01d8017d8d74bdb1", "env": "SHOTMAP_NEXTFRAMEPLAYER_PATH", "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55" },
-    { "host": "MP4Flow", "branch": "codex/nextframeplayer-integration", "commit": "8b55214a83be6596f9ca65c266b320e03847b0d5", "lockCommit": "307e6612a1c5847df6ead512c73728691d00065f", "env": "MP4FLOW_NEXTFRAMEPLAYER_PATH", "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55" },
-    { "host": "VideoLocator", "branch": "codex/nextframeplayer-integration", "commit": "15d283ca8a27c9e3cea4462a0b281af659492594", "lockCommit": "ac33934cca4629f3800783efe8fe21586f856671", "env": "VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH", "kitCommit": "fd2898a744a1090a559af2fae0c5785f1f135c55" }
+    {
+      "host": "ShotMap",
+      "branch": "codex/nextframeplayer-integration",
+      "commit": "6457cb61e27647ef7e183c7f660e46cc912bf16c",
+      "lockCommit": "d16582620537ffb8c551bd88a02b50f7fc9dbc84",
+      "env": "SHOTMAP_NEXTFRAMEPLAYER_PATH",
+      "kitCommit": "1b2c24621bf77a61be57810ad45767d9965b1af0"
+    },
+    {
+      "host": "MP4Flow",
+      "branch": "codex/nextframeplayer-integration",
+      "commit": "8b55214a83be6596f9ca65c266b320e03847b0d5",
+      "lockCommit": "37680d858994e74dbc505633ac11701b266cc1ac",
+      "env": "MP4FLOW_NEXTFRAMEPLAYER_PATH",
+      "kitCommit": "1b2c24621bf77a61be57810ad45767d9965b1af0"
+    },
+    {
+      "host": "VideoLocator",
+      "branch": "codex/nextframeplayer-integration",
+      "commit": "15d283ca8a27c9e3cea4462a0b281af659492594",
+      "lockCommit": "8c316b7e2614d62a21a5b6bd63a4c1897a10631a",
+      "env": "VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH",
+      "kitCommit": "1b2c24621bf77a61be57810ad45767d9965b1af0"
+    }
   ],
   "compatibilityContract": "Kit 0.x 阶段仅做向后兼容的增量修改；破坏性变更必须升主版本号并同步通知全部宿主。规范详见 docs/Kit接入与更新规范.md。",
   "spec": "docs/Kit接入与更新规范.md"
