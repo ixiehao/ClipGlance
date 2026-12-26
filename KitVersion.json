@@ -1,10 +1,10 @@
 {
   "kit": "NextFramePlayerKit",
-  "version": "0.2.0",
-  "tag": "Kit-v0.2.0",
-  "baselineCommit": "1b2c24621bf77a61be57810ad45767d9965b1af0",
+  "version": "0.2.1",
+  "tag": "Kit-v0.2.1",
+  "baselineCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654",
   "baselineDate": "2026-12-26",
-  "description": "NextFramePlayerKit 第二个模块基线：新增关于窗口官方入口（官网/源代码/反馈）、空闲内存回收（胶片缓存按可见窗口裁剪并归还空闲页）与触控板手感参数集中化（TimelineWheelTuning：16ms 交付、80ms 抬手提交、3 点主轴阈值、有界惯性）。0.x 契约只增不改不删，宿主适配层无需改动。",
+  "description": "NextFramePlayerKit 0.2.1 兼容修订：修复胶片预览条空闲回收后大面积空白。空闲回收改为按最后一次呈现的轴与格数保留屏幕上每一格的缩略图，只清理不可见缓存；应用隐藏/视图拆除时 suspend() 取消在途解码并清空缓存，重新显示时 resume() 触发一次自动重载，旧任务回写由请求代次、媒体身份与挂起标志拦截；空闲判定收敛为 PlayerIdleSnapshot（播放、定位、拖动、跳时弹窗、音量弹层、菜单跟踪与媒体、范围、锚点、胶片可见性）；缓存改为单一 cachedBytes 发布信号。0.x 契约只增不改不删，宿主适配层无需改动。",
   "products": [
     "NextFramePlayerKit"
   ],
@@ -40,25 +40,25 @@
       "host": "ShotMap",
       "branch": "codex/nextframeplayer-integration",
       "commit": "6457cb61e27647ef7e183c7f660e46cc912bf16c",
-      "lockCommit": "d16582620537ffb8c551bd88a02b50f7fc9dbc84",
+      "lockCommit": "5e4f6ecfd8ebcd6ce8a0706e1f9bf6571ce48fae",
       "env": "SHOTMAP_NEXTFRAMEPLAYER_PATH",
-      "kitCommit": "1b2c24621bf77a61be57810ad45767d9965b1af0"
+      "kitCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654"
     },
     {
       "host": "MP4Flow",
       "branch": "codex/nextframeplayer-integration",
       "commit": "8b55214a83be6596f9ca65c266b320e03847b0d5",
-      "lockCommit": "37680d858994e74dbc505633ac11701b266cc1ac",
+      "lockCommit": "b47faba3e026e1fe09317e3100c1d72f6d58d36d",
       "env": "MP4FLOW_NEXTFRAMEPLAYER_PATH",
-      "kitCommit": "1b2c24621bf77a61be57810ad45767d9965b1af0"
+      "kitCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654"
     },
     {
       "host": "VideoLocator",
       "branch": "codex/nextframeplayer-integration",
       "commit": "15d283ca8a27c9e3cea4462a0b281af659492594",
-      "lockCommit": "8c316b7e2614d62a21a5b6bd63a4c1897a10631a",
+      "lockCommit": "baf760801ef548dbe5132773f7c866ec36304f45",
       "env": "VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH",
-      "kitCommit": "1b2c24621bf77a61be57810ad45767d9965b1af0"
+      "kitCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654"
     }
   ],
   "compatibilityContract": "Kit 0.x 阶段仅做向后兼容的增量修改；破坏性变更必须升主版本号并同步通知全部宿主。规范详见 docs/Kit接入与更新规范.md。",
