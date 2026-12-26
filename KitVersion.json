@@ -39,12 +39,12 @@
     {
       "host": "ShotMap",
       "branch": "main",
-      "commit": "149170041453b0d7e0f2aae8ec03be7cfbebe324",
-      "lockCommit": "b5fb59c49dc68f4d52e78eaae60ae172bae77665",
+      "commit": "3ef3fbb2bc8cd540c7215a7b09fcdce24a389bcd",
+      "lockCommit": "ea2498f59c23e42e951a39b802f384fef34312d6",
       "env": "SHOTMAP_NEXTFRAMEPLAYER_PATH",
       "kitCommit": "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed",
-      "publicReleaseContainsKit": false,
-      "publicRelease": "v0.2.27"
+      "publicReleaseContainsKit": true,
+      "publicRelease": "v0.2.28"
     },
     {
       "host": "MP4Flow",
@@ -67,7 +67,7 @@
       "publicRelease": "v0.4.0"
     }
   ],
-  "hostReleaseStatus": "integratedHosts 记录各宿主登记分支上的验收提交与版本锁（ShotMap 为 main）。三个宿主当前公开发行的版本（ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0）尚未包含 NextFramePlayerKit（publicReleaseContainsKit 为 false）。",
+  "hostReleaseStatus": "integratedHosts 记录各宿主登记分支上的验收提交与版本锁（ShotMap 为 main）。ShotMap 公开发行版 v0.2.28 已包含 NextFramePlayerKit 0.2.2；MP4Flow v1.6.1、VideoLocator v0.4.0 公开发行版尚未包含 Kit。各宿主状态见 publicReleaseContainsKit 与 publicRelease。",
   "compatibilityContract": "Kit 0.x 阶段仅做向后兼容的增量修改；破坏性变更必须升主版本号并同步通知全部宿主。规范详见 docs/Kit接入与更新规范.md。",
   "spec": "docs/Kit接入与更新规范.md"
 }
