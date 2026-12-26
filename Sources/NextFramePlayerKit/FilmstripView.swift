@@ -23,6 +23,9 @@ struct FilmstripView: View {
         let axis: TimeAxis
         let count: Int
         let ready: Bool
+        /// Changes only when the cache was suspended and shown again, never
+        /// per decoded frame, so the load task restarts exactly once on restore.
+        let reload: Int
     }
 
     var body: some View {
@@ -31,7 +34,8 @@ struct FilmstripView: View {
             let height = geometry.size.height
             let count = min(16, max(6, Int(width / 82)))
             let cellWidth = max(1, (width - CGFloat(count - 1)) / CGFloat(count))
-            let request = Request(media: session.mediaID, axis: axis, count: count, ready: session.isReady && isEnabled)
+            let request = Request(media: session.mediaID, axis: axis, count: count,
+                                  ready: session.isReady && isEnabled, reload: sampler.reloadToken)
             let displayed = sampler.displayedSamples(mediaID: session.mediaID, axis: axis, count: count)
             ZStack(alignment: .leading) {
                 HStack(spacing: 1) {

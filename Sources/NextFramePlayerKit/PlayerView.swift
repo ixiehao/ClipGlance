@@ -116,29 +116,32 @@ public struct PlayerView: View {
         !overlaysControls || controlsVisible || !session.isPlaying || session.isSeeking || session.activeScrub != nil || holdChromeVisible || voiceOverEnabled
     }
 
-    /// Idle means nothing is playing and nothing is being dragged. Every edge of
-    /// those inputs changes this key, which restarts the countdown below.
-    private var idleKey: String {
-        "\(session.isPlaying)|\(session.isSeeking)|\(session.activeScrub != nil)|\(showTimeEntry)|\(showVolume)|\(filmstripVisibility.wrappedValue)"
+    /// Idle means nothing is playing, seeking, scrubbing, editing a time or
+    /// volume popover, and no menu is open. Every edge of those inputs changes
+    /// the key, which restarts the countdown below.
+    private var idleSnapshot: PlayerIdleSnapshot {
+        PlayerIdleSnapshot(mediaID: session.mediaID, isPlaying: session.isPlaying, isSeeking: session.isSeeking,
+                           isScrubbing: session.activeScrub != nil, showsTimeEntry: showTimeEntry,
+                           showsVolume: showVolume, tracksMenu: menuTracking,
+                           showsFilmstrip: filmstripVisibility.wrappedValue,
+                           range: filmstripRange.wrappedValue, anchor: timelineAnchor)
     }
 
-    /// Frames the filmstrip is still showing. Everything else in the cache is
-    /// dead weight once the player has been left alone.
-    private var idleWindow: ClosedRange<Double>? {
-        guard filmstripVisibility.wrappedValue else { return nil }
-        let axis = timelineAxis
-        guard axis.span > 0 else { return nil }
-        let radius = max(axis.span / 10, 0.5)
-        let lower = max(axis.start, session.position - radius)
-        let upper = min(axis.end, session.position + radius)
-        return lower...max(lower, upper)
-    }
+    private var idleKey: String { idleSnapshot.key }
 
     private func releaseIdleMemory() async {
-        guard !session.isPlaying, session.activeScrub == nil, !session.isSeeking else { return }
+        guard idleSnapshot.isIdle else { return }
         do { try await Task.sleep(for: .seconds(Self.idleReleaseDelay)) } catch { return }
-        guard !Task.isCancelled, !session.isPlaying, session.activeScrub == nil, !session.isSeeking else { return }
-        guard filmstripSampler.releaseSamples(outside: idleWindow) > 0 else { return }
+        guard !Task.isCancelled else { return }
+        let snapshot = idleSnapshot
+        guard snapshot.isIdle else { return }
+        // Keep every thumbnail currently on screen; only stale frames outside
+        // the presented layout are reclaimed. A hidden strip shows nothing, so
+        // it releases the whole cache.
+        let released = snapshot.showsFilmstrip
+            ? filmstripSampler.releaseIdleSamples()
+            : filmstripSampler.releaseSamples(outside: nil)
+        guard released > 0 else { return }
         _ = await Task.detached(priority: .utility) { PlayerMemory.releaseFreePages() }.value
     }
 
@@ -206,6 +209,7 @@ public struct PlayerView: View {
         .onAppear {
             timelineAnchor = session.position
             firstPlaybackHide = session.isPlaying
+            filmstripSampler.resume()
             onChromeVisibilityChange?(showControls)
             revealControls()
         }
@@ -216,14 +220,22 @@ public struct PlayerView: View {
         .onChange(of: timeEntryRequest) { _ in presentTimeEntry() }
         .onChange(of: showVolume) { _ in revealControls() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didHideNotification)) { _ in
-            // A hidden app holds nothing the user can see: drop the whole strip.
-            filmstripSampler.releaseSamples(outside: nil)
+            // A hidden app shows nothing: cancel every decode in flight and
+            // empty the cache. Unhiding bumps the strip's reload token so the
+            // same request refills it automatically.
+            filmstripSampler.suspend()
             Task.detached(priority: .utility) { PlayerMemory.releaseFreePages() }
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didUnhideNotification)) { _ in
+            filmstripSampler.resume()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
+            filmstripSampler.resume()
         }
         .task(id: idleKey) { await releaseIdleMemory() }
         .onDisappear {
             hideTask?.cancel()
-            filmstripSampler.releaseSamples(outside: nil)
+            filmstripSampler.suspend()
             Task.detached(priority: .utility) { PlayerMemory.releaseFreePages() }
         }
     }

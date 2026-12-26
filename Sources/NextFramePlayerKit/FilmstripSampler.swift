@@ -46,11 +46,21 @@ final class FilmstripSampler: ObservableObject {
     // Reuse one layout until its source, range, cell count or cache changes.
     private var layout: (axis: TimeAxis, count: Int, samples: [FilmstripSample?])?
     private var order: [SampleKey] = []
+    /// Bytes of cached thumbnails. Assigned on every store and release, and
+    /// `@Published` notifies on each assignment even when the value is equal,
+    /// so this single signal tells SwiftUI when the images behind the cells
+    /// changed (including a replacement of exactly the same size).
     @Published private(set) var cachedBytes = 0
-    /// Monotonic change counter. `cachedBytes` alone cannot signal a change when
-    /// a sample is replaced by one of the same size, so observers also watch this
-    /// value to know that the images on screen moved.
-    @Published private(set) var cacheRevision = 0
+    /// Bumped when a suspended strip becomes visible again. The filmstrip view
+    /// folds this into its load request, so the task runs again after a restore
+    /// without changing the axis or the cell count.
+    @Published private(set) var reloadToken = 0
+    /// The layout the strip last asked for. Every cell on screen comes from
+    /// this axis and count, so idle reclamation keeps exactly its samples.
+    private var presented: (mediaID: UUID, axis: TimeAxis, count: Int)?
+    /// True between `suspend()` and `resume()`. While hidden, neither a late
+    /// task nor a cancelled decoder may refill the cache.
+    private var suspended = false
     private let budget: Int
     private let maximumConcurrentDecoders: Int
     private var mediaID: UUID?
@@ -68,14 +78,13 @@ final class FilmstripSampler: ObservableObject {
 
     func reset(for nextMedia: UUID) {
         guard mediaID != nextMedia else { return }
-        requestID = UUID()
-        cancelDecoders()
+        invalidateRequests()
         mediaID = nextMedia
+        presented = nil
         layout = nil
         cache = [:]
         order = []
         if cachedBytes != 0 { cachedBytes = 0 }
-        cacheRevision &+= 1
     }
 
     func sample(at target: Double, mediaID: UUID, axis: TimeAxis, count: Int) -> FilmstripSample? {
@@ -84,7 +93,7 @@ final class FilmstripSampler: ObservableObject {
         let halfCell = axis.span / Double(count) / 2
         var best: FilmstripSample?
         var distance = Double.infinity
-        for candidate in cache.values where axis.contains(candidate.actualTime) {
+        for candidate in cache.values where candidate.mediaID == mediaID && axis.contains(candidate.actualTime) {
             let delta = abs(candidate.actualTime - target)
             guard delta < distance, delta <= max(halfCell, candidate.coverage) + candidate.tolerance else { continue }
             best = candidate
@@ -108,8 +117,12 @@ final class FilmstripSampler: ObservableObject {
     }
 
     func load(asset: AVURLAsset?, mediaID: UUID, axis: TimeAxis, count: Int, priority: Double) async {
-        guard !Task.isCancelled else { return }
+        // A hidden window must not be refilled by a request that starts late,
+        // and a torn-down task must not start decoding at all.
+        guard !Task.isCancelled, !suspended else { return }
         reset(for: mediaID)
+        guard !suspended else { return }
+        presented = (mediaID, axis, count)
         let request = UUID()
         requestID = request
         cancelDecoders()
@@ -155,7 +168,8 @@ final class FilmstripSampler: ObservableObject {
         }
         guard let first = lane.first else { return }
         func publish(_ requested: CMTime, _ image: CGImage, _ actual: CMTime) {
-            guard !Task.isCancelled, requestID == request, requested.isNumeric, actual.isNumeric else { return }
+            guard !Task.isCancelled, requestID == request, mediaID == self.mediaID,
+                  !suspended, requested.isNumeric, actual.isNumeric else { return }
             let key = SampleKey(mediaID: mediaID, time: requested.seconds)
             store(FilmstripSample(mediaID: mediaID, image: image, requestedTime: requested.seconds,
                                   actualTime: actual.seconds, tolerance: tolerance, coverage: coverage), for: key)
@@ -175,6 +189,13 @@ final class FilmstripSampler: ObservableObject {
     private func cancelDecoders() {
         for decoder in generators { decoder.cancel() }
         generators = []
+    }
+
+    /// Retire the current generation so results that are still in flight can
+    /// no longer be published, then stop its decoders.
+    private func invalidateRequests() {
+        requestID = UUID()
+        cancelDecoders()
     }
 
     private func touch(_ key: SampleKey) {
@@ -199,24 +220,73 @@ final class FilmstripSampler: ObservableObject {
                 bytes -= removed.image.bytesPerRow * removed.image.height
             }
         }
-        // One update per decoded frame. The revision bump keeps SwiftUI
-        // refreshing even when the replacement has exactly the same size.
+        // One update per decoded frame. `cachedBytes` is published on every
+        // assignment, including an equal one, so a same-size replacement still
+        // refreshes SwiftUI without a second revision property.
         cachedBytes = bytes
-        cacheRevision &+= 1
     }
 
-    /// Drop everything the filmstrip is not showing, which is what an idle
-    /// player is holding on to for no reason. Pass `nil` to empty the cache.
-    /// Returns the bytes released so callers can log or assert the effect.
+    /// Keys of the samples that currently back the visible cells for `axis`
+    /// and `count`. `sample(at:)` is what the view calls for each cell, so
+    /// every key returned here is on screen and must survive reclamation.
+    private func displayedKeys(mediaID: UUID, axis: TimeAxis, count: Int) -> Set<SampleKey> {
+        var keys: Set<SampleKey> = []
+        guard self.mediaID == mediaID, count > 0 else { return keys }
+        for sample in axis.sampleTimes(count: count).compactMap({ sample(at: $0, mediaID: mediaID, axis: axis, count: count) }) {
+            keys.insert(SampleKey(mediaID: mediaID, time: sample.requestedTime))
+        }
+        return keys
+    }
+
+    /// Drop cached frames outside `window`. `nil` empties the cache. The range
+    /// is honoured exactly as passed: a narrow window really removes the cells
+    /// outside it. Callers that want to keep the strip intact use
+    /// `releaseIdleSamples()`, which derives the keep set from what is shown.
     @discardableResult
     func releaseSamples(outside window: ClosedRange<Double>?) -> Int {
+        release { _, sample in
+            guard let window else { return false }
+            return window.contains(sample.actualTime)
+        }
+    }
+
+    /// Reclaim every cached frame that is not backing a visible cell of the
+    /// last requested layout. Visible thumbnails stay byte for byte, while
+    /// frames from a wider range, a panned window or an older layout go.
+    @discardableResult
+    func releaseIdleSamples() -> Int {
+        guard !cache.isEmpty else { return 0 }
+        guard let presented, presented.mediaID == mediaID else { return releaseSamples(outside: nil) }
+        let keys = displayedKeys(mediaID: presented.mediaID, axis: presented.axis, count: presented.count)
+        return release { key, _ in keys.contains(key) }
+    }
+
+    /// The window is hidden or torn down: stop every generation in flight and
+    /// empty the cache, because nothing on screen needs it. `resume()` makes
+    /// the strip load its layout again.
+    @discardableResult
+    func suspend() -> Int {
+        suspended = true
+        invalidateRequests()
+        return releaseSamples(outside: nil)
+    }
+
+    /// The window is visible again. Bumping the token restarts the strip's
+    /// load request for the same axis and cell count.
+    func resume() {
+        guard suspended else { return }
+        suspended = false
+        reloadToken &+= 1
+    }
+
+    private func release(keeping keep: (SampleKey, FilmstripSample) -> Bool) -> Int {
         guard !cache.isEmpty else { return 0 }
         let before = cachedBytes
         var kept: [SampleKey: FilmstripSample] = [:]
         kept.reserveCapacity(cache.count)
         var bytes = before
         for (key, sample) in cache {
-            if let window, window.contains(sample.actualTime) {
+            if keep(key, sample) {
                 kept[key] = sample
             } else {
                 bytes -= sample.image.bytesPerRow * sample.image.height
@@ -227,7 +297,6 @@ final class FilmstripSampler: ObservableObject {
         order = order.filter { kept[$0] != nil }
         layout = nil
         cachedBytes = bytes
-        cacheRevision &+= 1
         return before - bytes
     }
 }

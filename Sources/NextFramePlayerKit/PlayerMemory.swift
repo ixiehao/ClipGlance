@@ -22,6 +22,34 @@ enum PlayerMemory {
     }
 }
 
+/// Inputs that decide whether the player is idle. Idle means nothing is
+/// playing, seeking, scrubbing, editing the time or volume popover, and no menu
+/// is tracking. The media, range and anchored axis are part of the key so a new
+/// layout always gets its own full interval before reclamation runs.
+struct PlayerIdleSnapshot: Equatable {
+    let mediaID: UUID
+    let isPlaying: Bool
+    let isSeeking: Bool
+    let isScrubbing: Bool
+    let showsTimeEntry: Bool
+    let showsVolume: Bool
+    let tracksMenu: Bool
+    let showsFilmstrip: Bool
+    let range: FilmstripRange
+    let anchor: Double
+
+    var isIdle: Bool {
+        !isPlaying && !isSeeking && !isScrubbing && !showsTimeEntry && !showsVolume && !tracksMenu
+    }
+
+    /// Restarts the countdown on every edge of an idle input. While the player
+    /// is busy the anchor is left out, so playback ticks do not churn the key.
+    var key: String {
+        let anchorKey = isIdle ? String(anchor.bitPattern) : "-"
+        return "\(mediaID.uuidString)|\(isIdle)|\(showsFilmstrip)|\(range.rawValue)|\(anchorKey)"
+    }
+}
+
 /// Resident set size in bytes, used by the idle releases and by tests that need
 /// to prove the process really gave memory back.
 enum PlayerFootprint {

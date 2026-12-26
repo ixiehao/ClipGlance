@@ -85,7 +85,7 @@ bash Scripts/make-fixtures.sh --list         # 看名称与用途
 | `testNativeWindowMatchesPresentationWithPanelsAndVideoSwitches` | **是**（`primary`，建议同时生成 `portrait` 和 `rotated`） | 真实 AppKit 窗口与 AVPlayerLayer 显示矩形比较，验证贴合影片、面板开关、局部范围、调整窗口、播放沉浸隐藏上下栏时尺寸稳定、暂停恢复和换片 |
 | `FilmstripTests` 七项 | 六项需要合成夹具，时间轴映射测试无需夹具 | 缓存重排与换片隔离、旧范围解码取消、实际缩略图点击、播放中悬停独立取帧、真实 VFR PTS、120s 短场景局部寻帧及长 GOP/4K 缓存实测 |
 | `TimelineInteractionTests` 八项 | 一项需要合成夹具 | 双向自然滚动、按范围调整灵敏度、Option 微调、主轴锁定、限制惯性、触边共享时间轴与真实 seek；主轴锁定阈值、惯性上限与交付节拍由 `TimelineWheelTuning` 断言 |
-| `MemoryReleaseTests` 三项 | 一项需要 `primary` | 空缓存无可释放、空闲裁剪只保留可见窗口且字节账目与 `cache` 一致、隐藏时清空全部缩略图；`PlayerFootprint` 与 `malloc_zone_pressure_relief` 可观测 |
+| `MemoryReleaseTests` 七项 | 四项需要 `flash` 夹具 | 空缓存无可释放与 `resume` 幂等；空闲回收在全片/10 秒/30 秒三档都完整保留屏幕上每一格且点击目标与帧时间不变；显式 `releaseSamples(outside:)` 仍按传入区间裁剪；挂起取消在途解码、恢复只重载一次且帧序列不变；换片丢弃旧片样品且旧媒体查询为空；空闲判定覆盖播放/定位/拖动/跳时弹窗/音量弹层/菜单跟踪；`PlayerFootprint` 与 `malloc_zone_pressure_relief` 可观测 |
 | `SubtitleTests` 三项 | 一项需要 `subtitles` 与 `primary` 夹具 | SRT/VTT/ASS 文本、UTF-16、重叠 cue、内嵌轨选择和关闭、外置载入与同名自动匹配、字幕同步和播放中旋转不重建媒体 |
 | `FrameCaptureTests` 五项 | 三项需要真实视频夹具 | 原分辨率 PNG、精确黄色帧、播放连续性、旋转像素顺序、取消及空状态 |
 | `PlaybackPositionTests` 两项 | 一项需要 `primary` | 跨实例恢复、换片、未确认拖动不覆盖、从头播放、关闭记忆及文件变更隔离 |

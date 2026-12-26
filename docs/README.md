@@ -115,7 +115,7 @@ bash Scripts/probe-range-loop.sh
 
 滚动与触控板参数集中在 `TimelineWheelTuning`：交付节拍 16ms、抬手提交延迟 80ms、主轴锁定阈值 3 点、惯性系数 0.45 且每段手势上限 `min(1.5, span × 0.08)`。`TimelineInteractionTests` 对这些数值和上限行为逐一断言，改参数必须同步改测试。`PlaybackSession.schedulePreview()` 在首帧立即 seek，之后按固定 33ms 截止时间推进，不再每次 seek 后额外等待一个周期。
 
-空闲回收分三级：暂停且无操作 20 秒后，`FilmstripSampler.releaseSamples(outside:)` 只保留播放头两侧各 1/10 可见范围的缩略图；应用隐藏或播放器视图拆除时清空全部缩略图；两种情况都调用 `PlayerMemory.releaseFreePages()` 把 `malloc` 空闲页归还系统。`PlayerFootprint.residentBytes` 提供 RSS 读数，用于实测对照。缓存同时发布 `cachedBytes` 与 `cacheRevision`，等尺寸替换也不会被 SwiftUI 的差值比较略过。
+空闲回收分三级：暂停且无操作 20 秒后，`FilmstripSampler.releaseIdleSamples()` 以胶片条最后一次呈现的轴与格数为准，保留屏幕上每一格的样品，只回收不在可见集合里的过期缓存；应用隐藏或播放器视图拆除时调用 `suspend()`，撤销在途请求（`requestID` 换代并取消解码器）并清空全部缩略图；重新显示、切回前台或视图重建时 `resume()` 递增 `reloadToken`，胶片条的加载任务随之重启一次并自动补齐。三种回收后都调用 `PlayerMemory.releaseFreePages()` 把 `malloc` 空闲页归还系统，`PlayerFootprint.residentBytes` 提供 RSS 读数用于对照。空闲判定收敛在 `PlayerIdleSnapshot`：播放、定位、拖动、跳时弹窗、音量弹层、菜单跟踪任一进行中都不算空闲，媒体、范围、锚点与胶片可见性变化会重启倒计时。`releaseSamples(outside:)` 仍保留显式区间的裁剪语义，供调用方按需使用。缓存发布单一 `cachedBytes`，每次赋值都会通知，等尺寸替换也不会被 SwiftUI 的差值比较略过。
 
 ## 已知边界
 
