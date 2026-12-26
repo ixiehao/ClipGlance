@@ -37,9 +37,7 @@
 
 已经拥有播放区域和控制栏的宿主可单独嵌入 `EmbeddedFilmstrip(session:markers:range:)`，使用同一会话的时间范围、增量取帧缓存、实际帧点击、标记带和无 seek 悬停预览。宿主可以传入本地化标签、活动通知和标记点击回调。`seekAndWait(to:resumePlayback:tolerance:)` 直接等待本次原生定位结果，默认零容差。成功时返回对应的 `PlaybackMoment`。调用方取消等待、切换媒体或后续请求取代本次定位时返回 `nil`。取消仅中止仍属于该请求的传输，避免误恢复播放或取消更新的定位。`pauseAndCancelPendingTransport()` 供宿主取消选择或关闭预览时退役未完成手势。
 
-宿主首次接入后保留其业务适配层，日常更新通过切换 Kit 依赖到明确的源码提交或版本后重新构建、回归验证。公开源码仓为 [ixiehao/NextFramePlayer](https://github.com/ixiehao/NextFramePlayer)，当前模块冻结在 `Kit-v0.2.1`（`9ab121ebb17436205b4ce6faa9e184a7dc0e9654`）。三款现有宿主继续使用已经验收的本地路径与版本锁。新宿主可按下文固定该公开提交。
-
-兼容修订 `Kit-v0.2.2` 的冻结提交是 `07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed`；现有宿主的版本锁仍指向 `Kit-v0.2.1`。远程依赖前请确认对应提交与标签已公开。
+宿主首次接入后保留其业务适配层，日常更新通过切换 Kit 依赖到明确的源码提交或版本后重新构建、回归验证。公开源码仓为 [ixiehao/NextFramePlayer](https://github.com/ixiehao/NextFramePlayer)，当前模块冻结在 `Kit-v0.2.2`（`07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed`）。三款现有宿主继续使用已经验收的本地路径与 `Kit-v0.2.1` 版本锁。新宿主可按下文固定该公开提交。
 
 Kit 的版本管理、宿主锁文件、统一升级脚本与回归验收要求见公用规范 [Kit接入与更新规范](Kit接入与更新规范.md)；版本清单在仓库根目录 `KitVersion.json`，状态自查用 `Scripts/kit-status.sh`，宿主升级用 `Scripts/kit-host-upgrade.sh`。
 
@@ -59,7 +57,7 @@ Kit 的版本管理、宿主锁文件、统一升级脚本与回归验收要求�
 
 ```swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
+         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
 // 宿主 target dependencies
 .product(name: "NextFramePlayerKit", package: "NextFramePlayer")
 ```

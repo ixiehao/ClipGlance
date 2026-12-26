@@ -69,7 +69,7 @@ shasum -a 256 NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg   # 与 .dmg.sha256 内
 ```swift
 // Package.swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
+         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
 
 // 宿主 target 依赖
 .product(name: "NextFramePlayerKit", package: "NextFramePlayer")
@@ -82,7 +82,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
     .onDisappear { session.close() }
 ```
 
-固定的 `9ab121e` 是标签 **Kit-v0.2.1** 的提交。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](docs/README.md) 与 [Kit 接入与更新规范](docs/Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
+固定的 `07faf3a` 是标签 **Kit-v0.2.2** 的提交。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](docs/README.md) 与 [Kit 接入与更新规范](docs/Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
 
 ### 已接入的应用（集成分支，已验证；尚未随公开版本发行）
 
