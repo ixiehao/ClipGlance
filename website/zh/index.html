@@ -27,7 +27,7 @@
     <meta property="og:title" content="NextFramePlayer — 精确到帧" />
     <meta
       property="og:description"
-      content="原生 macOS 播放，胶片预览与精准寻帧，另附可嵌入其他 Mac 应用的播放器 Kit —— ShotMap、Video Locator、MP4Flow 已在用。"
+      content="原生 macOS 播放，胶片预览与精准寻帧，另附可嵌入其他 Mac 应用的播放器 Kit —— 已在集成分支接入 ShotMap、Video Locator、MP4Flow，尚未随公开版本发行。"
     />
     <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-zh.png" />
     <meta property="og:image:type" content="image/png" />
@@ -145,7 +145,7 @@
               alt="胶片预览特写：由当前视频解码出的十张缩略图，播放头位于第一格"
             />
             <figcaption>
-              时间轴下方十格真实解码的缩略图。点一格就跳到那一帧；按住拖动可连续浏览。
+              时间轴下方是一条真实解码的胶片预览：窗口越宽格数越多，大约每 82 点宽度一格，从 6 格到 16 格不等。点一格就跳到那一帧；按住拖动可连续浏览。
             </figcaption>
           </figure>
 
@@ -153,7 +153,7 @@
             <article class="card">
               <h3>时间码与逐帧</h3>
               <p>
-                ⌘J 打开跳转框，接受 6.5、00:00:06.500，也接受中文输入法的全角数字。J / L 前后五秒，方向键一帧。
+                ⌘J 打开跳转框，接受 6.5、00:00:06.500，也接受中文输入法的全角数字。J / L 前后五秒，左右方向键逐帧（按住 Shift 一次五帧），上下方向键以 5% 为步长调节音量。
               </p>
             </article>
             <article class="card">
@@ -207,7 +207,7 @@
                 <li><strong>一个产品，不引入外部依赖。</strong>不用 FFmpeg，不起辅助进程，不运行时下载。只有随包附带的 MediaPlayback 快照与 Tabler 图标，均为 MIT。</li>
                 <li><strong>占用很小。</strong>最多两个缩略图生成器、24 MiB 缓存预算、三级空闲回收；播放器隐藏时把空闲内存页交还系统。</li>
                 <li><strong>控制权留在宿主。</strong>窗口、菜单、快捷键、语言、存储都由宿主决定；Kit 只通过稳定 API 暴露会话、标记、截图与 A–B 区间。</li>
-                <li><strong>版本固定。</strong>每个宿主锁一个确切提交，Kit 前进不会悄悄改变已发布的应用。</li>
+                <li><strong>版本固定。</strong>接入方锁定一个确切提交，更新 Kit 不会悄悄改变已经接入的应用。</li>
               </ul>
               <p style="margin: 0 0 12px">
                 <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
@@ -229,9 +229,9 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
             </div>
           </div>
 
-          <h3 style="margin: 40px 0 6px">已经在用这个 Kit 的应用</h3>
+          <h3 style="margin: 40px 0 6px">已在集成分支接入并通过验收，尚未随公开版本发行</h3>
           <p style="max-width: 42rem; color: var(--paper-dim)">
-            三个应用嵌入同一个播放器、锁定同一个标签提交，各自在它之上做自己的流程。
+            ShotMap、VideoLocator、MP4Flow 都在集成分支（<code>codex/nextframeplayer-integration</code>）接入了同一个播放器，并在各自的实际业务流程里通过验收。它们当前公开发行的版本还没有包含 NextFramePlayerKit，将在之后的版本里随宿主发布。下面的截图来自接入后的集成分支，不是现在的公开发行版。
           </p>
           <ul class="hosts">
             <li class="host">
@@ -372,7 +372,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
             </p>
             <p class="note">
               因为未公证，首次启动需要一次 Gatekeeper 确认。除应用包内的内容外，只有你自己的偏好设置，
-              以及在你开启后才会记录的最近视频与续播位置。
+              以及在你开启后才会记录的最近视频与续播位置；当你主动保存当前帧（⇧⌘S）时，PNG 会写入你选择的位置，应用不会覆盖源视频。
             </p>
           </div>
         </div>

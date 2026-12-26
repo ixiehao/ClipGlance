@@ -138,4 +138,4 @@ Intel 实机尚未验证：`x86_64` 包能交叉编译、打包与签名，但�
 
 ## 后续路线
 
-ShotMap、VideoLocator、MP4Flow 都已按 `Kit-v0.2.1` 嵌入同一个播放器并锁定同一基线，后续重点从「逐个接入」转为「保持基线一致」：新增宿主一律走 `docs/Kit接入与更新规范.md` 的版本锁与回归清单，Kit 升级先在一处验证再整体推进。产品侧继续观察独立浏览器的定位效率、实体滚轮与触控板手势、更多格式的可选兼容提供者、跨应用文件时间交接及长期书签。
+ShotMap、VideoLocator、MP4Flow 都已在集成分支 `codex/nextframeplayer-integration` 按 `Kit-v0.2.1` 接入同一个播放器并通过各自业务验收；**当前公开发行版（ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0）尚未包含 NextFramePlayerKit**，在各宿主把集成分支并入公开发行版之前，对外只能说「集成分支已接入并验证」。后续重点从「逐个接入」转为「基线一致与公开发行同步」：新增宿主一律走 `docs/Kit接入与更新规范.md` 的版本锁与回归清单，Kit 升级先在一处验证再整体推进；宿主发布时同步更新 `KitVersion.json` 的 `integratedHosts` 与 `publicReleaseContainsKit`。产品侧继续观察独立浏览器的定位效率、实体滚轮与触控板手势、更多格式的可选兼容提供者、跨应用文件时间交接及长期书签。

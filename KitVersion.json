@@ -39,28 +39,35 @@
     {
       "host": "ShotMap",
       "branch": "codex/nextframeplayer-integration",
-      "commit": "6457cb61e27647ef7e183c7f660e46cc912bf16c",
+      "commit": "5e4f6ecfd8ebcd6ce8a0706e1f9bf6571ce48fae",
       "lockCommit": "5e4f6ecfd8ebcd6ce8a0706e1f9bf6571ce48fae",
       "env": "SHOTMAP_NEXTFRAMEPLAYER_PATH",
-      "kitCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654"
+      "kitCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654",
+      "publicReleaseContainsKit": false,
+      "publicRelease": "v0.2.27"
     },
     {
       "host": "MP4Flow",
       "branch": "codex/nextframeplayer-integration",
-      "commit": "8b55214a83be6596f9ca65c266b320e03847b0d5",
+      "commit": "a7e592d10b99e2cfaa9ae2663b85194bd3fffc99",
       "lockCommit": "b47faba3e026e1fe09317e3100c1d72f6d58d36d",
       "env": "MP4FLOW_NEXTFRAMEPLAYER_PATH",
-      "kitCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654"
+      "kitCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654",
+      "publicReleaseContainsKit": false,
+      "publicRelease": "v1.6.1"
     },
     {
       "host": "VideoLocator",
       "branch": "codex/nextframeplayer-integration",
-      "commit": "15d283ca8a27c9e3cea4462a0b281af659492594",
-      "lockCommit": "baf760801ef548dbe5132773f7c866ec36304f45",
+      "commit": "35c904a2e307913ad74282da92e3bfc89444a5a2",
+      "lockCommit": "35c904a2e307913ad74282da92e3bfc89444a5a2",
       "env": "VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH",
-      "kitCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654"
+      "kitCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654",
+      "publicReleaseContainsKit": false,
+      "publicRelease": "v0.4.0"
     }
   ],
+  "hostReleaseStatus": "integratedHosts 记录的都是集成分支 codex/nextframeplayer-integration 上的提交与版本锁；三个宿主当前公开发行的版本（ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0）尚未包含 NextFramePlayerKit（publicReleaseContainsKit 为 false）。",
   "compatibilityContract": "Kit 0.x 阶段仅做向后兼容的增量修改；破坏性变更必须升主版本号并同步通知全部宿主。规范详见 docs/Kit接入与更新规范.md。",
   "spec": "docs/Kit接入与更新规范.md"
 }

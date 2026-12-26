@@ -39,7 +39,7 @@ FONT_CJK = "/System/Library/Fonts/Hiragino Sans GB.ttc"
 CARDS = {
     "en": {
         "name": "NextFramePlayer",
-        "headline": ["Find the exact frame."],
+        "headline": ["Find the", "exact frame."],
         "sub": "Native macOS playback with filmstrip previews",
         "sub2": "and an embeddable player kit.",
         "meta": "macOS 13+  ·  Apple silicon & Intel  ·  MIT",
@@ -123,36 +123,103 @@ def build_card(lang: str, strip: Image.Image, icon: Image.Image, size: tuple[int
     name_y = 68 + (icon_size - 32) // 2 - 4
     draw.text((margin + icon_size + 22, name_y), spec["name"], font=name_font, fill=PAPER + (255,))
 
-    head_size = 58 if lang != "ja" else 52
+    # Text block is anchored from the bottom up so the compatibility line always
+    # sits a fixed distance above the filmstrip rule. Anchoring it to a constant
+    # y instead let the two-line Chinese and Japanese subtitles run into it.
+    head_size = {"en": 56, "zh": 54, "ja": 50}[lang]
     head_font = font(spec["font"], head_size)
-    y = 210
-    for line in spec["headline"]:
-        draw.text((margin, y), line, font=head_font, fill=PAPER + (255,), stroke_width=1, stroke_fill=PAPER + (255,))
-        y += int(head_size * 1.22)
+    head_leading = round(head_size * 0.22)
+    sub_font = font(spec["font"], 23)
+    sub_leading = 11
+    meta_font = font(FONT_LATIN, 19)
 
-    sub_font = font(spec["font"], 25)
-    y += 18
-    for line in (spec["sub"], spec["sub2"]):
-        draw.text((margin, y), line, font=sub_font, fill=(243, 244, 246, 168))
-        y += 40
+    TEXT_TOP = 176
+    RULE_Y = band_top - 2
+    MIN_HEAD_TO_SUB = 28
+    GAP_SUB_TO_META = 26
+    GAP_META_TO_RULE = 24
 
-    meta_font = font(FONT_LATIN, 20)
-    draw.text((margin, band_top - 66), spec["meta"], font=meta_font, fill=AMBER + (255,))
+    def block_bottom(lines: list[str], f: ImageFont.FreeTypeFont, leading: int,
+                     stroke: int = 0) -> tuple[int, list[int]]:
+        """Ink height of a stacked line block, measured without drawing on the card.
 
-    out.parent.mkdir(parents=True, exist_ok=True)
-    canvas.convert("RGB").save(out, "PNG", optimize=True)
+        The stroke width must match the draw call: a 1 px outline adds 1 px of ink
+        on every side, which is exactly the kind of pixel the gap check looks for.
+        """
+        scratch = ImageDraw.Draw(Image.new("L", (8, 8)))
+        y = 0
+        boxes = []
+        for line in lines:
+            box = scratch.textbbox((0, y), line, font=f, stroke_width=stroke)
+            boxes.append(box)
+            y = box[3] + leading
+        return boxes[-1][3], boxes
 
-    # Readability guard: nothing may touch the right edge or overlap the band.
+    meta_h, _ = block_bottom([spec["meta"]], meta_font, 0)
+    sub_h, _ = block_bottom([spec["sub"], spec["sub2"]], sub_font, sub_leading)
+    head_h, _ = block_bottom(spec["headline"], head_font, head_leading, stroke=1)
+
+    meta_top = RULE_Y - GAP_META_TO_RULE - meta_h
+    sub_bottom = meta_top - GAP_SUB_TO_META
+    sub_top = sub_bottom - sub_h
+    head_bottom = TEXT_TOP + head_h
+
+    meta_bottom = meta_top + meta_h
     checks = {
         "headline_max_px": max(measure(draw, line, head_font)[0] for line in spec["headline"]),
         "sub_max_px": max(measure(draw, line, sub_font)[0] for line in (spec["sub"], spec["sub2"])),
         "available_px": width - margin * 2,
-        "last_text_y": y,
-        "band_top": band_top,
+        "text_top": TEXT_TOP,
+        "headline_bottom": head_bottom,
+        "sub_top": sub_top,
+        "sub_bottom": sub_bottom,
+        "meta_top": meta_top,
+        "meta_bottom": meta_bottom,
+        "rule_y": RULE_Y,
+        "gap_head_to_sub": sub_top - head_bottom,
+        "gap_sub_to_meta": meta_top - sub_bottom,
+        "gap_meta_to_rule": RULE_Y - meta_bottom,
     }
     assert checks["headline_max_px"] <= checks["available_px"], checks
     assert checks["sub_max_px"] <= checks["available_px"], checks
-    assert checks["last_text_y"] <= checks["band_top"] - 20, checks
+    assert checks["gap_head_to_sub"] >= MIN_HEAD_TO_SUB, checks
+    assert checks["gap_sub_to_meta"] >= GAP_SUB_TO_META, checks
+    assert checks["gap_meta_to_rule"] >= GAP_META_TO_RULE, checks
+    assert checks["text_top"] >= 168, checks
+
+    y = TEXT_TOP
+    for line in spec["headline"]:
+        draw.text((margin, y), line, font=head_font, fill=PAPER + (255,),
+                  stroke_width=1, stroke_fill=PAPER + (255,))
+        y = draw.textbbox((margin, y), line, font=head_font, stroke_width=1)[3] + head_leading
+
+    y = sub_top
+    for line in (spec["sub"], spec["sub2"]):
+        draw.text((margin, y), line, font=sub_font, fill=(243, 244, 246, 168))
+        y = draw.textbbox((margin, y), line, font=sub_font)[3] + sub_leading
+
+    draw.text((margin, meta_top), spec["meta"], font=meta_font, fill=AMBER + (255,))
+
+    out.parent.mkdir(parents=True, exist_ok=True)
+    canvas.convert("RGB").save(out, "PNG", optimize=True)
+
+    # Post-render guard: the three gaps must be genuinely free of ink, which is a
+    # stronger statement than the box math above (strokes and descenders count).
+    flat = Image.open(out).convert("RGB")
+    for name, top, bottom in (
+        ("head_to_sub", head_bottom, sub_top),
+        ("sub_to_meta", sub_bottom, meta_top),
+        ("meta_to_rule", meta_bottom, RULE_Y),
+    ):
+        ink_rows = 0
+        for row in range(max(0, top), min(height, bottom)):
+            for x in range(margin, width - margin, 3):
+                r, g, b = flat.getpixel((x, row))
+                if max(r, g, b) > 110:
+                    ink_rows += 1
+                    break
+        assert ink_rows == 0, f"{lang}: {ink_rows} ink rows inside the {name} gap"
+        checks[f"empty_rows_{name}"] = bottom - top
     return checks
 
 
@@ -263,7 +330,7 @@ def main() -> int:
     lines.append(f"| `social/github-preview.png` | 1280×640 | {cards['github']['bytes']:,} | `{sha(gh_out)[:16]}` |")
     lines += [
         "",
-        "可读性守卫（脚本内断言）：标题行宽度、副标题行宽度均不超出左右各 96 px 的版心；正文末行与底部胶片带保持 20 px 以上间距。",
+        "可读性守卫（脚本内断言）：标题与副标题各自不超出左右各 96 px 的版心；排版自下而上锚定，标题末行到副标题 ≥ 28 px、副标题到兼容性说明 ≥ 26 px、兼容性说明到琥珀分隔线 ≥ 24 px（标题按 1 px 描边计入墨迹高度）；保存后再按像素复查，三个间隙带内不得有任何墨迹行（max(r,g,b) > 110）。`Scripts/check-site.py` 另行校验卡片尺寸。",
     ]
     (ASSETS / "EXPORTS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return 0

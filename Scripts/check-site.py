@@ -73,6 +73,57 @@ BODY_STRINGS = [
     KIT_REVISION,
 ]
 
+# Accuracy guards: claims that were corrected after independent review must not creep back,
+# and the corrected wording must stay on every page (see 2026-12-26 review fixes).
+BANNED_PHRASES = [
+    "Already shipping with the kit",
+    "already shipping",
+    "used by ShotMap",
+    "lock the same tagged commit",
+    "arrow keys move one frame",
+    "Ten decoded thumbnails",
+    "已经在用这个 Kit",
+    "已在用",
+    "锁定同一个标签提交",
+    "方向键一帧",
+    "十格真实解码",
+    "すでに Kit を使っている",
+    "が採用",
+    "同じタグのコミットを固定",
+    "5 秒、矢印キーで 1 コマ",
+    "10 コマは実際にデコード",
+]
+
+REQUIRED_BY_LANG = {
+    "en": [
+        "integration branch",
+        "not yet",
+        "screenshots below come from the integrated builds",
+        "Left and Right arrow keys",
+        "Up and Down arrow keys",
+        "up to sixteen",
+        "location you choose",
+    ],
+    "zh-Hans": [
+        "集成分支",
+        "尚未随公开版本发行",
+        "截图来自接入后的集成分支",
+        "左右方向键",
+        "上下方向键",
+        "6 格到 16 格",
+        "你选择的位置",
+    ],
+    "ja": [
+        "統合ブランチ",
+        "公開版には未収録",
+        "スクリーンショットは統合ブランチのビルドから",
+        "左右の矢印キー",
+        "上下の矢印キー",
+        "6 コマから",
+        "選択した保存先",
+    ],
+}
+
 
 class Page(HTMLParser):
     """Collects tag balance, metadata, anchors, local references and image sizes."""
@@ -273,6 +324,12 @@ def main() -> int:
         for phrase in BODY_STRINGS:
             if phrase not in source:
                 fail(f"{label}: missing {phrase!r}")
+        for phrase in REQUIRED_BY_LANG[lang]:
+            if phrase not in source:
+                fail(f"{label}: missing corrected wording {phrase!r}")
+        for phrase in BANNED_PHRASES:
+            if phrase in source:
+                fail(f"{label}: contains retired claim {phrase!r}")
 
     # declared image boxes must keep the file's aspect ratio (CSS may scale them)
     for lang, page in parsed.items():

@@ -25,7 +25,7 @@
     <meta property="og:title" content="NextFramePlayer — find the exact frame" />
     <meta
       property="og:description"
-      content="Native macOS playback with filmstrip previews and precise seeking, plus an embeddable player kit used by ShotMap, VideoLocator and MP4Flow."
+      content="Native macOS playback with filmstrip previews and precise seeking, plus an embeddable player kit — integrated into ShotMap, VideoLocator and MP4Flow on their integration branches, not yet in their public releases."
     />
     <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-en.png" />
     <meta property="og:image:type" content="image/png" />
@@ -149,7 +149,8 @@
               alt="Close-up of the filmstrip: ten thumbnails decoded from the current video with the playhead on the first cell"
             />
             <figcaption>
-              Ten decoded thumbnails under the timeline. Click a cell to land on that exact
+              A decoded thumbnail for roughly every 82 points of window width: six cells in a
+              narrow window, up to sixteen in a wide one. Click a cell to land on that exact
               frame; drag to browse continuously.
             </figcaption>
           </figure>
@@ -159,7 +160,9 @@
               <h3>Timecode and frame stepping</h3>
               <p>
                 ⌘J opens a jump field that accepts 6.5, 00:00:06.500 or full-width digits
-                from a Chinese IME. J / L move five seconds, arrow keys move one frame.
+                from a Chinese IME. J / L move five seconds, the Left and Right arrow keys
+                step one frame (hold Shift for five), and the Up and Down arrow keys change
+                the volume in 5% steps.
               </p>
             </article>
             <article class="card">
@@ -220,7 +223,7 @@
                 <li><strong>One product, no outside dependencies.</strong> No FFmpeg, no helper process, no runtime download. Only the bundled MediaPlayback snapshot and Tabler icons, both MIT.</li>
                 <li><strong>Small footprint.</strong> Two thumbnail generators at most, a 24 MiB cache budget, three idle-release levels, and free pages returned to the system when the player is hidden.</li>
                 <li><strong>Your app keeps control.</strong> Hosts keep their own window, menus, shortcuts, language and storage; the kit exposes sessions, markers, capture and A–B ranges through stable APIs.</li>
-                <li><strong>Pinned versions.</strong> Every host locks an exact commit, so an app release never changes because the kit moved.</li>
+                <li><strong>Pinned versions.</strong> A host locks an exact commit, so updating the kit never silently changes an app that already embeds it.</li>
               </ul>
               <p style="margin: 0 0 12px">
                 <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
@@ -242,10 +245,13 @@ PlayerView(session: session, markers: markers, language: .english)
             </div>
           </div>
 
-          <h3 style="margin: 40px 0 6px">Already shipping with the kit</h3>
+          <h3 style="margin: 40px 0 6px">Integrated and accepted, not yet in a public release</h3>
           <p style="max-width: 42rem; color: var(--paper-dim)">
-            Three apps embed the same player and lock the same tagged commit. Each keeps its
-            own workflow on top.
+            ShotMap, VideoLocator and MP4Flow each embed the same player on their integration
+            branch (<code>codex/nextframeplayer-integration</code>) and have passed their own
+            workflow acceptance there. Their current public releases do not contain
+            NextFramePlayerKit yet; it will ship with a future release of each host. The
+            screenshots below come from the integrated builds, not from the public releases.
           </p>
           <ul class="hosts">
             <li class="host">
@@ -392,6 +398,8 @@ PlayerView(session: session, markers: markers, language: .english)
               The first launch needs a Gatekeeper confirmation because the app is not
               notarized. Nothing is installed outside the app bundle except your own
               preferences and, if you enable them, recent-video and resume-position records.
+              When you explicitly save the current frame (⇧⌘S), the PNG is written to the
+              location you choose; the app refuses to overwrite the source video.
             </p>
           </div>
         </div>

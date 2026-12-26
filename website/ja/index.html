@@ -27,7 +27,7 @@
     <meta property="og:title" content="NextFramePlayer — フレーム単位で正確に" />
     <meta
       property="og:description"
-      content="macOS ネイティブ再生、フィルムストリップ、フレーム単位のシーク。他の Mac アプリに組み込めるプレーヤー Kit 付き — ShotMap、Video Locator、MP4Flow が採用。"
+      content="macOS ネイティブ再生、フィルムストリップ、フレーム単位のシーク。他の Mac アプリに組み込めるプレーヤー Kit 付き — ShotMap、Video Locator、MP4Flow の統合ブランチに組み込み済み、公開版には未収録。"
     />
     <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-ja.png" />
     <meta property="og:image:type" content="image/png" />
@@ -147,7 +147,7 @@
               alt="フィルムストリップの拡大。現在の動画からデコードした 10 枚のサムネイルと、先頭コマの再生ヘッド"
             />
             <figcaption>
-              タイムライン下の 10 コマは実際にデコードしたサムネイル。クリックでそのフレームへ、ドラッグで連続閲覧。
+              タイムライン下のフィルムストリップは実際にデコードしたサムネイルで、ウインドウ幅 82 ポイントごとに 1 コマ、6 コマから最大 16 コマまで幅に応じて変わります。クリックでそのフレームへ、ドラッグで連続閲覧。
             </figcaption>
           </figure>
 
@@ -155,7 +155,7 @@
             <article class="card">
               <h3>タイムコードとコマ送り</h3>
               <p>
-                ⌘J でジャンプ欄を開きます。6.5、00:00:06.500、中国語 IME の全角数字も受け付けます。J / L で 5 秒、矢印キーで 1 コマ。
+                ⌘J でジャンプ欄を開きます。6.5、00:00:06.500、中国語 IME の全角数字も受け付けます。J / L で 5 秒、左右の矢印キーで 1 コマ（Shift で 5 コマ）、上下の矢印キーで音量を 5% 刻みで調整。
               </p>
             </article>
             <article class="card">
@@ -210,7 +210,7 @@
                 <li><strong>1 つの製品、外部依存なし。</strong>FFmpeg も補助プロセスも実行時のダウンロードもありません。同梱の MediaPlayback スナップショットと Tabler アイコンのみ、いずれも MIT。</li>
                 <li><strong>小さいフットプリント。</strong>サムネイル生成器は最大 2 つ、キャッシュ上限 24 MiB、3 段階の待機解放。プレーヤーを隠すと空きページをシステムに返します。</li>
                 <li><strong>制御はホスト側に。</strong>ウインドウ、メニュー、ショートカット、言語、保存はホストのもの。Kit はセッション、マーカー、書き出し、A–B 区間を安定した API で公開します。</li>
-                <li><strong>バージョン固定。</strong>各ホストは特定のコミットを固定するので、Kit が進んでも公開済みアプリは変わりません。</li>
+                <li><strong>バージョン固定。</strong>組み込む側は特定のコミットを固定するので、Kit を更新しても組み込み済みのアプリが黙って変わることはありません。</li>
               </ul>
               <p style="margin: 0 0 12px">
                 <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
@@ -232,9 +232,9 @@ PlayerView(session: session, markers: markers, language: .system)
             </div>
           </div>
 
-          <h3 style="margin: 40px 0 6px">すでに Kit を使っているアプリ</h3>
+          <h3 style="margin: 40px 0 6px">統合ブランチで組み込み・受け入れ済み、公開版には未収録</h3>
           <p style="max-width: 42rem; color: var(--paper-dim)">
-            3 つのアプリが同じプレーヤーを組み込み、同じタグのコミットを固定しています。それぞれの作業フローはその上に載っています。
+            ShotMap、VideoLocator、MP4Flow はそれぞれの統合ブランチ（<code>codex/nextframeplayer-integration</code>）で同じプレーヤーを組み込み、実際の業務フローで受け入れを通過しています。現在の公開リリースにはまだ NextFramePlayerKit が含まれておらず、今後のリリースで各ホストとともに公開されます。下のスクリーンショットは統合ブランチのビルドから取得したもので、現在の公開版ではありません。
           </p>
           <ul class="hosts">
             <li class="host">
@@ -377,7 +377,7 @@ PlayerView(session: session, markers: markers, language: .system)
             </p>
             <p class="note">
               公証がないため、初回起動時に Gatekeeper の確認が 1 回必要です。アプリバンドルの外に書き込むのは、
-              自分の環境設定と、有効にした場合の最近の動画・再生位置の記録だけです。
+              自分の環境設定と、有効にした場合の最近の動画・再生位置の記録だけです。現在のフレームを明示的に保存（⇧⌘S）すると、PNG が選択した保存先に書き込まれます。元の動画は上書きされません。
             </p>
             <p class="note">
               この日本語ページは説明のために用意したもので、アプリ内の UI は英語と簡体字中国語のみです。

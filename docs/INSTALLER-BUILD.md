@@ -1,6 +1,6 @@
 # 安装包构建（DMG）
 
-`Scripts/package-dmg.sh` 生成可直接拖入「应用程序」的磁盘映像。构建可复现：同一提交、同一工具链下产出的文件内容一致，`build-info.json` 记录当次来源。
+`Scripts/package-dmg.sh` 生成可直接拖入「应用程序」的磁盘映像，`build-info.json` 记录当次来源（源码提交、是否脏树、工具链版本）。同一源码与工具链下，**应用包逐字节一致**；**DMG 镜像不保证字节级一致**，每次构建的 SHA-256 都会变。实测范围与依据见下文[可复现性：已验证到什么程度](#可复现性已验证到什么程度)。
 
 ## 前置条件
 
@@ -96,6 +96,19 @@ hdiutil detach "/Volumes/NextFramePlayer 0.1.0 arm64 Installer"
 卷名格式为 `NextFramePlayer <版本> <架构> Installer`。
 
 再把应用拖进「应用程序」实际启动一次，确认能打开视频、胶片条出现。`spctl -a` 在本机可能因安全评估被覆盖而返回 `override=security disabled`，不能当作公证或 Gatekeeper 放行证据；对外只写 ad-hoc 签名、未公证。
+
+## 可复现性：已验证到什么程度
+
+**应用包逐字节一致（已验证）。** 2026-12-26 在 `b782174` 工作树连续两次运行 `bash Scripts/package-dmg.sh --arch arm64`：两份产物里的 `NextFramePlayer.app` 内全部文件哈希相同（应用包与 dSYM 逐文件一致）；把重建的 `NextFramePlayer.app` 与已发布 arm64 DMG（SHA-256 `53ba8db1…5c`）只读挂载出的 `NextFramePlayer.app` 比较，35 个文件也逐一相同。`b782174`、`5597e9d` 与标签 `v0.1.0-beta.1` 指向的 `839b0ff` 都没有改动应用构建输入（`5597e9d` 只新增 `Scripts/` 制包脚本，`7a175b5` 与 `b782174` 只改官网、README 与文档），所以 `.app` 与 `dSYM` 可由公开源码复现。
+
+**DMG 镜像不保证字节级一致（实测）。** 上述两次构建的 DMG SHA-256 分别是 `2c71cf1a…f4` 与 `c80850b5…43`，也都不同于已发布镜像的 `53ba8db1…5c`。只读挂载后逐文件比较，差异只有两处：
+
+- 卷内文件与目录的修改时间随构建时刻变化；
+- `.DS_Store` 的别名书签记录了 `.background.png` 在新建成卷里的节点 ID，每次建卷分配不同（两次构建的 16,388 字节中仅 8 字节不同）。
+
+其余文件（`NextFramePlayer.app`、`.background.png`、`.VolumeIcon.icns`、`Applications` 符号链接）内容完全一致；问题不在 `dmgbuild` 版本，而在 HFS+ 卷本身每次都带新的时间戳与节点号。
+
+**对外口径。** 只声称「应用内容由同一源码与同一工具链复现」；每个 DMG 的完整性以随包发布的 `.dmg.sha256` 为准，追溯以 `build-info.json` 里的 `source_commit`、`source_dirty` 和工具链版本为准，再配合发布标签与制包提交。不要声称 DMG 的 SHA-256 可跨构建复现。
 
 ## 已知限制
 

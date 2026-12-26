@@ -33,12 +33,12 @@ shasum -a 256 NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg   # matches the .dmg.sh
 ## Features
 
 **Filmstrip preview and seeking**
-- Ten decoded thumbnails under the timeline, in whole-clip, 10-second or 30-second ranges; the playhead area decodes first, the rest arrive in batches.
+- A decoded filmstrip under the timeline whose cell count follows the window width, from 6 to 16 cells (roughly one per 82 points). Whole-clip, 10-second and 30-second ranges; the playhead area decodes first, the rest arrive in batches.
 - Hover for an independent frame preview, click to land on that cell's real sample time, drag to browse continuously. Option fine-tunes and suppresses the inertia tail.
 - After 20 seconds idle while paused, only the off-screen thumbnails are released — the strip you can see stays intact, with no blank cells and no re-decoding flash. Hiding the app or closing the player cancels decoding in flight, clears the cache and returns free pages; showing it again rebuilds the same strip.
 
 **Positioning and playback**
-- ⌘J opens a jump field that takes `6.5`, `00:00:06.500`, or full-width digits from a Chinese IME. J / L move five seconds, arrow keys move one frame.
+- ⌘J opens a jump field that takes `6.5`, `00:00:06.500`, or full-width digits from a Chinese IME. J / L move five seconds; the Left and Right arrow keys step one frame (⇧ steps five, ⌥ jumps to the start or end); the Up and Down arrow keys change the volume in 5% steps.
 - Trackpad and wheel feel lives in `TimelineWheelTuning`: the picture follows input at 16 ms, the seek commits within 80 ms of lift-off while keeping the inertia tail, and axis lock needs 3 points of travel so a diagonal gesture is not stolen by the first axis to arrive.
 - Four end-of-clip modes: stop, play through the queue, loop one file, loop the list. Only a real end of playback advances the queue — dragging to the end or stepping to the last frame does not.
 
@@ -63,7 +63,7 @@ The player in this app *is* the `NextFramePlayerKit` Swift package, not a separa
 - **One product, no outside dependencies.** No FFmpeg, no helper process, no runtime download. The only bundled dependency is the MediaPlayback source snapshot in this repository; icons are a Tabler Icons subset. Both MIT.
 - **Small footprint.** Two thumbnail generators at most, a 24 MiB cache budget, three idle-release levels; hiding the player or closing its window cancels in-flight decoding, clears the cache and returns free pages to the system.
 - **Your app keeps control.** Window, menus, shortcuts, language and storage belong to the host; the kit exposes sessions, markers, capture and A–B ranges through stable APIs.
-- **Pinned versions.** Every host locks an exact commit, so an app release never changes because the kit moved.
+- **Pinned versions.** A host locks an exact commit, so updating the kit never silently changes an app that already embeds it.
 
 ```swift
 // Package.swift
@@ -83,9 +83,9 @@ PlayerView(session: session, markers: markers, language: .english)
 
 The pinned `9ab121e` is the commit behind tag **Kit-v0.2.1**. Full integration steps, host lifecycle and the upgrade process are in [Player components and integration](docs/README.md) and the [kit integration and upgrade rules](docs/Kit接入与更新规范.md); `bash Scripts/kit-status.sh` cross-checks the source against every host lock.
 
-### Apps already shipping with the kit
+### Apps integrated so far (integration branch, verified; not yet in a public release)
 
-Three apps embed the same player and lock the same baseline commit, each building its own workflow on top:
+ShotMap, VideoLocator and MP4Flow each embed the same player on their integration branch (`codex/nextframeplayer-integration`) and have passed acceptance in their own workflows. **Their current public releases (ShotMap v0.2.27, MP4Flow v1.6.1, VideoLocator v0.4.0) do not contain NextFramePlayerKit yet**; it will ship with a future release of each host. The screenshots below come from the integrated builds:
 
 | | ShotMap | Video Locator | MP4Flow |
 | --- | --- | --- | --- |
@@ -122,7 +122,7 @@ Three apps embed the same player and lock the same baseline commit, each buildin
 - **Signing**: ad-hoc (`codesign --sign -`), not Apple-notarized, so the first launch needs one Gatekeeper confirmation.
 - **Intel**: the `x86_64` build is cross-compiled, signed and structurally verified, but has never been run on Intel hardware. Decoding, window fitting and trackpad feel are unverified.
 - **Untested**: HDR, 10-bit and Dolby Vision sources; complex ASS/SSA typesetting plays as styled text without per-glyph positioning.
-- **What it writes**: besides the app bundle, only this app's preferences and — if you enable history — recent videos and resume positions.
+- **What it writes**: besides the app bundle, only this app's preferences and — if you enable history — recent videos and resume positions. When you explicitly save the current frame (⇧⌘S), the app writes the PNG to the location you pick in the save panel and refuses to overwrite the source video.
 
 ## Feedback
 
@@ -138,7 +138,7 @@ bash Scripts/package-dmg.sh         # drag-to-install DMG into dist/
 swift test --disable-sandbox        # run Scripts/make-fixtures.sh first for synthetic media
 ```
 
-Packaging details, fixture scripts and the full verification command list are in the [development docs](docs/README.md); the reproducible DMG build is in [installer build](docs/INSTALLER-BUILD.md).
+Packaging details, fixture scripts and the full verification command list are in the [development docs](docs/README.md); DMG packaging and what is (and is not) byte-reproducible are covered in [installer build](docs/INSTALLER-BUILD.md).
 
 ## License
 
