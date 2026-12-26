@@ -33,6 +33,8 @@
 
 宿主调用 `seek(to:resumePlayback: true)` 可从任意小于媒体总时长的有效时间继续播放，包括最后半帧内的时间，并正常接收自然片尾事件。显式定位到总时长仍保留末帧静态预览，宿主可按自身播放策略从头重播。
 
+开始拖动时，即使目标与刚取消的 seek 已公布的位置相同，也会重新提交预览定位，避免显示位置与原生播放时钟不一致。连续手势中的重复目标仍会合并。
+
 已经拥有播放区域和控制栏的宿主可单独嵌入 `EmbeddedFilmstrip(session:markers:range:)`，使用同一会话的时间范围、增量取帧缓存、实际帧点击、标记带和无 seek 悬停预览。宿主可以传入本地化标签、活动通知和标记点击回调。`seekAndWait(to:resumePlayback:tolerance:)` 直接等待本次原生定位结果，默认零容差。成功时返回对应的 `PlaybackMoment`。调用方取消等待、切换媒体或后续请求取代本次定位时返回 `nil`。取消仅中止仍属于该请求的传输，避免误恢复播放或取消更新的定位。`pauseAndCancelPendingTransport()` 供宿主取消选择或关闭预览时退役未完成手势。
 
 宿主首次接入后保留其业务适配层，日常更新通过切换 Kit 依赖到明确的源码提交或版本后重新构建、回归验证。公开源码仓为 [ixiehao/NextFramePlayer](https://github.com/ixiehao/NextFramePlayer)，当前模块冻结在 `Kit-v0.2.1`（`9ab121ebb17436205b4ce6faa9e184a7dc0e9654`）。三款现有宿主继续使用已经验收的本地路径与版本锁。新宿主可按下文固定该公开提交。
@@ -60,7 +62,7 @@ Kit 的版本管理、宿主锁文件、统一升级脚本与回归验收要求�
 .product(name: "NextFramePlayerKit", package: "NextFramePlayer")
 ```
 
-公开 Kit 标签下的本项目源码同样适用仓库根目录的 [MIT 许可](../LICENSE)。
+公开 Kit 标签下的本项目源码同样适用仓库根目录的 [MIT 许可](../LICENSE)。旧 `Kit-v0.2.1` 源码归档缺少该文件，使用时需另附 `839b0ff` 中的项目许可；新冻结提交的归档和宿主发行包许可检查见 [Kit接入与更新规范](Kit接入与更新规范.md#32-基线冻结规则)。
 
 Kit 不依赖独立 App target；宿主保留自身 MediaPlayback target、窗口菜单、数据存储和播放列表策略。实际接入 ShotMap 时按其 release 构建规则验证 Kit 的完整并发诊断和 warnings-as-errors，原生解码取消、PiP delegate 回调及事件 monitor 生命周期明确隔离。Kit 会话默认只按宿主显式调用打开媒体与定位，独立 App 历史偏好留在 App 层。多播放器同一窗口时，宿主用 `keyboardEnabled` 让当前活动播放器接收播放快捷键，语言用 `PlayerView(language:)` 按实例传入，`PlayerText.string(_:language:)` 可用于宿主自定义控件。
 

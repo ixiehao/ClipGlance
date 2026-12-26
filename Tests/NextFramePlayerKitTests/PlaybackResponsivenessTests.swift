@@ -33,6 +33,75 @@ final class PlaybackResponsivenessTests: XCTestCase {
 
     private var now: Double { ProcessInfo.processInfo.systemUptime * 1000 }
 
+    func testSameTargetScrubSupersedesPendingSeek() async throws {
+        let session = PlaybackSession()
+        defer { session.close() }
+        session.open(try fixture())
+        try await waitFor { session.isReady }
+        for resumes in [false, true] {
+            _ = await session.seekAndWait(to: 1)
+            session.seek(to: 7, resumePlayback: resumes)
+            session.scrub(to: 7, surface: .timelineDrag)
+            session.scrub(to: 7, surface: .timelineDrag)
+            try await Task.sleep(for: .milliseconds(400))
+            print("same-target resume=\(resumes) native=\(session.player.currentTime().seconds) confirmed=\(session.confirmedTime) position=\(session.position) rate=\(session.player.rate)")
+            XCTAssertEqual(session.player.currentTime().seconds, 7, accuracy: 0.13)
+            XCTAssertEqual(session.confirmedTime, 7, accuracy: 0.13)
+            XCTAssertEqual(session.position, 7, accuracy: 0.0001)
+            XCTAssertEqual(session.player.rate, 0)
+            XCTAssertEqual(session.activeScrub, .timelineDrag)
+            session.finishScrub(.timelineDrag)
+            try await waitFor { !session.isSeeking }
+            XCTAssertNil(session.activeScrub)
+            XCTAssertEqual(session.confirmedTime, 7, accuracy: 0.1)
+            XCTAssertEqual(session.player.rate > 0, resumes)
+            session.pauseAndCancelPendingTransport()
+        }
+    }
+
+    func testScrubCoalescingCancellationAndMediaReplacement() async throws {
+        let video = try fixture()
+        let session = PlaybackSession(resumesPlaybackAfterScrub: false)
+        defer { session.close() }
+        session.open(video)
+        try await waitFor { session.isReady }
+        _ = await session.seekAndWait(to: 1)
+        session.seek(to: 8, resumePlayback: true)
+        for target in [8.0, 3, 6, 4, 4] {
+            session.scrub(to: target, surface: .timelineDrag)
+        }
+        try await waitFor { abs(session.confirmedTime - 4) < 0.13 }
+        XCTAssertEqual(session.player.currentTime().seconds, 4, accuracy: 0.13)
+        XCTAssertEqual(session.position, 4, accuracy: 0.0001)
+        XCTAssertEqual(session.player.rate, 0)
+        XCTAssertEqual(session.activeScrub, .timelineDrag)
+        session.finishScrub(.timelineDrag)
+        try await waitFor { !session.isSeeking }
+        XCTAssertEqual(session.confirmedTime, 4, accuracy: 0.0001)
+        XCTAssertEqual(session.player.currentTime().seconds, 4, accuracy: 0.0001)
+        XCTAssertEqual(session.player.rate, 0)
+        XCTAssertNil(session.activeScrub)
+
+        session.scrub(to: 9, surface: .timelineDrag)
+        session.pauseAndCancelPendingTransport()
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertNil(session.activeScrub)
+        XCTAssertEqual(session.player.rate, 0)
+        XCTAssertFalse(session.isSeeking)
+
+        session.seek(to: 8, resumePlayback: true)
+        session.scrub(to: 8, surface: .timelineDrag)
+        let oldID = session.mediaID
+        session.open(video)
+        try await waitFor { session.isReady && session.mediaID != oldID }
+        try await Task.sleep(for: .milliseconds(150))
+        XCTAssertNil(session.activeScrub)
+        XCTAssertEqual(session.player.rate, 0)
+        XCTAssertEqual(session.position, 0, accuracy: 0.13)
+        XCTAssertEqual(session.confirmedTime, 0, accuracy: 0.13)
+        XCTAssertEqual(session.player.currentTime().seconds, 0, accuracy: 0.13)
+    }
+
     func testRepeatedOpenSeekStepAndDecodedTimestamps() async throws {
         let video = try fixture()
         let session = PlaybackSession()

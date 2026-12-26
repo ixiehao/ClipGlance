@@ -975,7 +975,8 @@ public final class PlaybackSession: ObservableObject {
 
     public func scrub(to seconds: Double, surface: ScrubSurface) {
         guard isReady, seconds.isFinite else { return }
-        if activeScrub == nil {
+        let beginsScrub = activeScrub == nil
+        if beginsScrub {
             invalidateCompletion()
             let previous = isPlaying || pendingPlaybackResume
             cancelTransport()
@@ -986,7 +987,9 @@ public final class PlaybackSession: ObservableObject {
         }
         if activeScrub != surface { activeScrub = surface }
         let target = bounded(seconds)
-        guard target != position else { return }
+        // A cancelled seek may have published its target to position without
+        // ever moving the player. The first preview must establish its own target.
+        guard beginsScrub || target != position else { return }
         position = target
         requestedScrubTime = target
         schedulePreview()
