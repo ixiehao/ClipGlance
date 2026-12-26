@@ -355,6 +355,12 @@
             <p class="hero-link">
               <a href="#compare">和 QuickTime Player、IINA 有什么不同 →</a>
             </p>
+            <aside class="hero-convert" aria-label="打不开的文件">
+              <p>
+                <span class="hero-convert-tag">打不开？</span>MKV、WebM、AVI、WMV、FLV 在 macOS
+                上放不了。用 <strong>MP4Flow</strong> 转成 MP4——免费、开源、本地运行——再拿到这里打开。<a class="hero-convert-link" href="https://github.com/ixiehao/MP4Flow">获取 MP4Flow →</a>
+              </p>
+            </aside>
           </div>
           <figure class="shot-frame">
             <img
@@ -466,7 +472,7 @@
         </div>
       </section>
 
-      <section id="formats">
+      <section class="on-paper band-tint" id="formats">
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">格式</p>
@@ -492,79 +498,79 @@
               <tr class="group"><th colspan="3">能播放——在本机实测</th></tr>
               <tr>
                 <th scope="row">H.264（avc1），封装为 .mp4、.mov、.m4v、.ts</th>
-                <td data-col="能播吗">能</td>
+                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
                 <td data-col="说明">四种封装都能在 1.0 秒处取出一帧</td>
               </tr>
               <tr>
                 <th scope="row">H.264 High 10（10 位色深）</th>
-                <td data-col="能播吗">能</td>
+                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
                 <td data-col="说明">能解码并生成缩略图</td>
               </tr>
               <tr>
                 <th scope="row">HEVC（hvc1），封装为 .mp4、.mov</th>
-                <td data-col="能播吗">能</td>
+                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
                 <td data-col="说明">关键在 hvc1 这个标签，见下面「打不开」一组里的 hev1 行</td>
               </tr>
               <tr>
                 <th scope="row">HEVC HDR10（10 位，BT.2020 / PQ）</th>
-                <td data-col="能播吗">能</td>
+                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
                 <td data-col="说明">能解码并生成缩略图；在 SDR 显示器上颜色是否正确，尚未验证</td>
               </tr>
               <tr>
                 <th scope="row">ProRes 422 HQ（apch，10 位），封装为 .mov</th>
-                <td data-col="能播吗">能</td>
+                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
                 <td data-col="说明">能解码并生成缩略图</td>
               </tr>
               <tr>
                 <th scope="row">MPEG-2（mp2v），封装为 .mpg</th>
-                <td data-col="能播吗">能</td>
+                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
                 <td data-col="说明">原本没指望它能播，实测能播</td>
               </tr>
               <tr>
                 <th scope="row">AAC 音轨，多条</th>
-                <td data-col="能播吗">能</td>
+                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
                 <td data-col="说明">可在应用内切换音轨</td>
               </tr>
               <tr>
                 <th scope="row">内嵌 mov_text，以及外挂的 SRT、WebVTT、ASS/SSA 字幕</th>
-                <td data-col="能播吗">能</td>
+                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
                 <td data-col="说明">外挂字幕可以带同步偏移</td>
               </tr>
 
               <tr class="group"><th colspan="3">打不开——同样实测过</th></tr>
               <tr>
                 <th scope="row">HEVC，标签为 <code>hev1</code></th>
-                <td data-col="能播吗">不能</td>
+                <td data-col="能播吗"><span class="tag tag-no">不能</span></td>
                 <td data-col="说明">问题出在标签，不在编码：重新封装为 <code>hvc1</code> 即可，或转码</td>
               </tr>
               <tr>
                 <th scope="row">Matroska <code>.mkv</code></th>
-                <td data-col="能播吗">不能</td>
+                <td data-col="能播吗"><span class="tag tag-no">不能</span></td>
                 <td data-col="说明">AVFoundation 没有 Matroska 解封装器</td>
               </tr>
               <tr>
                 <th scope="row">WebM（VP9）</th>
-                <td data-col="能播吗">不能</td>
+                <td data-col="能播吗"><span class="tag tag-no">不能</span></td>
                 <td data-col="说明">没有解封装器</td>
               </tr>
               <tr>
                 <th scope="row">AVI（MPEG-4 Part 2）</th>
-                <td data-col="能播吗">不能</td>
+                <td data-col="能播吗"><span class="tag tag-no">不能</span></td>
                 <td data-col="说明">没有解封装器</td>
               </tr>
               <tr>
                 <th scope="row">WMV（WMV2）</th>
-                <td data-col="能播吗">不能</td>
+                <td data-col="能播吗"><span class="tag tag-no">不能</span></td>
                 <td data-col="说明">没有解封装器</td>
               </tr>
               <tr>
                 <th scope="row">FLV（里面是 H.264）</th>
-                <td data-col="能播吗">不能</td>
+                <td data-col="能播吗"><span class="tag tag-no">不能</span></td>
                 <td data-col="说明">没有解封装器</td>
               </tr>
               <tr>
                 <th scope="row">AV1（av01），封装为 .mp4</th>
-                <td data-col="能播吗">这台不能</td>
+                <td data-col="能播吗"><span class="tag tag-partial">这台不能</span></td>
                 <td data-col="说明">AV1 解码取决于芯片；这台 M1 Pro 解不了</td>
               </tr>
             </tbody>
@@ -574,13 +580,16 @@
             换一个 macOS 版本或芯片，结果可能不同；应用里的 ⌘I 面板会显示它从你的文件读到的信息。
           </p>
 
-          <div class="compare-note">
-            <h3>打不开？用 MP4Flow 转成 MP4</h3>
-            <p>
-              大多数打不开的情况出在封装，而不是文件损坏。MP4Flow 正是为这件事做的：FFmpeg
-              能读的它都能读——MKV、WebM、AVI、WMV、FLV——再写成一个标准 MP4，这个播放器就能打开。
-              免费、开源、本地运行，不上传任何文件。它调用 FFmpeg 和 ffprobe，第一次转换前需要把这两个工具装好。
-            </p>
+          <div class="convert-card">
+            <div>
+              <p class="kicker">打不开？</p>
+              <h3>用 MP4Flow 转成 MP4</h3>
+              <p>
+                大多数打不开的情况出在封装，而不是文件损坏。MP4Flow 正是为这件事做的：FFmpeg
+                能读的它都能读——MKV、WebM、AVI、WMV、FLV——再写成一个标准 MP4，这个播放器就能打开。
+                免费、开源、本地运行，不上传任何文件。它调用 FFmpeg 和 ffprobe，第一次转换前需要把这两个工具装好。
+              </p>
+            </div>
             <div class="cta-row">
               <a class="button button-primary" href="https://github.com/ixiehao/MP4Flow">获取 MP4Flow</a>
               <a class="button button-ghost" href="https://github.com/ixiehao/MP4Flow/releases/latest">下载最新版本</a>
@@ -589,7 +598,7 @@
         </div>
       </section>
 
-      <section class="on-paper band-tint" id="compare">
+      <section class="on-paper" id="compare">
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">对照</p>

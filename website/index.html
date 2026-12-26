@@ -356,6 +356,14 @@
             <p class="hero-link">
               <a href="#compare">How it compares to QuickTime Player and IINA →</a>
             </p>
+            <aside class="hero-convert" aria-label="Files that will not open">
+              <p>
+                <span class="hero-convert-tag">Won't open?</span>MKV, WebM, AVI, WMV and FLV do not
+                play in macOS. Convert them to MP4 with <strong>MP4Flow</strong> — free, open
+                source and local — then open the MP4 here.
+                <a class="hero-convert-link" href="https://github.com/ixiehao/MP4Flow">Get MP4Flow →</a>
+              </p>
+            </aside>
           </div>
           <figure class="shot-frame">
             <img
@@ -492,7 +500,7 @@
         </div>
       </section>
 
-      <section id="formats">
+      <section class="on-paper band-tint" id="formats">
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">Formats</p>
@@ -521,79 +529,79 @@
               <tr class="group"><th colspan="3">Plays — measured on this Mac</th></tr>
               <tr>
                 <th scope="row">H.264 (avc1) in .mp4, .mov, .m4v, .ts</th>
-                <td data-col="Plays">Yes</td>
+                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
                 <td data-col="Notes">A frame was extracted at 1.0 s from all four</td>
               </tr>
               <tr>
                 <th scope="row">H.264 High 10 (10-bit depth)</th>
-                <td data-col="Plays">Yes</td>
+                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
                 <td data-col="Notes">Decodes and gives thumbnails</td>
               </tr>
               <tr>
                 <th scope="row">HEVC (hvc1) in .mp4 and .mov</th>
-                <td data-col="Plays">Yes</td>
+                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
                 <td data-col="Notes">The hvc1 tag matters; see the row below</td>
               </tr>
               <tr>
                 <th scope="row">HEVC HDR10 (10-bit, BT.2020 / PQ)</th>
-                <td data-col="Plays">Yes</td>
+                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
                 <td data-col="Notes">Decodes and gives thumbnails; whether the colours land correctly on an SDR display is not verified</td>
               </tr>
               <tr>
                 <th scope="row">ProRes 422 HQ (apch, 10-bit) in .mov</th>
-                <td data-col="Plays">Yes</td>
+                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
                 <td data-col="Notes">Decodes and gives thumbnails</td>
               </tr>
               <tr>
                 <th scope="row">MPEG-2 (mp2v) in .mpg</th>
-                <td data-col="Plays">Yes</td>
+                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
                 <td data-col="Notes">Not expected, but measured</td>
               </tr>
               <tr>
                 <th scope="row">AAC audio, several tracks</th>
-                <td data-col="Plays">Yes</td>
+                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
                 <td data-col="Notes">Tracks switch inside the app</td>
               </tr>
               <tr>
                 <th scope="row">Embedded mov_text, plus SRT, WebVTT and ASS/SSA sidecar files</th>
-                <td data-col="Plays">Yes</td>
+                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
                 <td data-col="Notes">Sidecar files can carry a sync offset</td>
               </tr>
 
               <tr class="group"><th colspan="3">Does not open — also measured</th></tr>
               <tr>
                 <th scope="row">HEVC tagged <code>hev1</code></th>
-                <td data-col="Plays">No</td>
+                <td data-col="Plays"><span class="tag tag-no">No</span></td>
                 <td data-col="Notes">The tag, not the codec: remux to <code>hvc1</code> or convert</td>
               </tr>
               <tr>
                 <th scope="row">Matroska <code>.mkv</code></th>
-                <td data-col="Plays">No</td>
+                <td data-col="Plays"><span class="tag tag-no">No</span></td>
                 <td data-col="Notes">AVFoundation has no Matroska demuxer</td>
               </tr>
               <tr>
                 <th scope="row">WebM (VP9)</th>
-                <td data-col="Plays">No</td>
+                <td data-col="Plays"><span class="tag tag-no">No</span></td>
                 <td data-col="Notes">No demuxer</td>
               </tr>
               <tr>
                 <th scope="row">AVI (MPEG-4 Part 2)</th>
-                <td data-col="Plays">No</td>
+                <td data-col="Plays"><span class="tag tag-no">No</span></td>
                 <td data-col="Notes">No demuxer</td>
               </tr>
               <tr>
                 <th scope="row">WMV (WMV2)</th>
-                <td data-col="Plays">No</td>
+                <td data-col="Plays"><span class="tag tag-no">No</span></td>
                 <td data-col="Notes">No demuxer</td>
               </tr>
               <tr>
                 <th scope="row">FLV (H.264 inside)</th>
-                <td data-col="Plays">No</td>
+                <td data-col="Plays"><span class="tag tag-no">No</span></td>
                 <td data-col="Notes">No demuxer</td>
               </tr>
               <tr>
                 <th scope="row">AV1 (av01) in .mp4</th>
-                <td data-col="Plays">Not here</td>
+                <td data-col="Plays"><span class="tag tag-partial">Not here</span></td>
                 <td data-col="Notes">AV1 decoding depends on the chip; this M1 Pro cannot</td>
               </tr>
             </tbody>
@@ -604,15 +612,18 @@
             answer, so the app shows what it read from your file in the ⌘I panel.
           </p>
 
-          <div class="compare-note">
-            <h3>If a file will not open, convert it to MP4</h3>
-            <p>
-              Most refusals come from the container, not from a damaged file. MP4Flow is built
-              for that case: it reads what FFmpeg reads — MKV, WebM, AVI, WMV, FLV — and writes
-              a standard MP4 this player opens. It is free, open source and local, so nothing is
-              uploaded. It calls FFmpeg and ffprobe, which have to be installed once before the
-              first conversion.
-            </p>
+          <div class="convert-card">
+            <div>
+              <p class="kicker">File will not open?</p>
+              <h3>Convert it to MP4 with MP4Flow</h3>
+              <p>
+                Most refusals come from the container, not from a damaged file. MP4Flow is built
+                for that case: it reads what FFmpeg reads — MKV, WebM, AVI, WMV, FLV — and writes
+                a standard MP4 this player opens. It is free, open source and local, so nothing is
+                uploaded. It calls FFmpeg and ffprobe, which have to be installed once before the
+                first conversion.
+              </p>
+            </div>
             <div class="cta-row">
               <a class="button button-primary" href="https://github.com/ixiehao/MP4Flow">Get MP4Flow</a>
               <a class="button button-ghost" href="https://github.com/ixiehao/MP4Flow/releases/latest">Download the latest release</a>
@@ -621,7 +632,7 @@
         </div>
       </section>
 
-      <section class="on-paper band-tint" id="compare">
+      <section class="on-paper" id="compare">
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">Compare</p>

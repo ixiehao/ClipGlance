@@ -355,6 +355,12 @@
             <p class="hero-link">
               <a href="#compare">QuickTime Player・IINA との違いを見る →</a>
             </p>
+            <aside class="hero-convert" aria-label="開けないファイル">
+              <p>
+                <span class="hero-convert-tag">開けない？</span>MKV、WebM、AVI、WMV、FLV は macOS
+                で再生できません。<strong>MP4Flow</strong>（無料・ローカル）で変換して開いてください。<a class="hero-convert-link" href="https://github.com/ixiehao/MP4Flow">MP4Flow を入手 →</a>
+              </p>
+            </aside>
           </div>
           <figure class="shot-frame">
             <img
@@ -467,7 +473,7 @@
         </div>
       </section>
 
-      <section id="formats">
+      <section class="on-paper band-tint" id="formats">
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">対応形式</p>
@@ -492,79 +498,79 @@
               <tr class="group"><th colspan="3">再生できる — この Mac で実測</th></tr>
               <tr>
                 <th scope="row">H.264（avc1）、.mp4 / .mov / .m4v / .ts</th>
-                <td data-col="再生">可</td>
+                <td data-col="再生"><span class="tag tag-yes">可</span></td>
                 <td data-col="備考">4 つのコンテナすべてで 1.0 秒地点のフレームを取得</td>
               </tr>
               <tr>
                 <th scope="row">H.264 High 10（10 ビット）</th>
-                <td data-col="再生">可</td>
+                <td data-col="再生"><span class="tag tag-yes">可</span></td>
                 <td data-col="備考">デコードとサムネイル生成が可能</td>
               </tr>
               <tr>
                 <th scope="row">HEVC（hvc1）、.mp4 / .mov</th>
-                <td data-col="再生">可</td>
+                <td data-col="再生"><span class="tag tag-yes">可</span></td>
                 <td data-col="備考">要点は hvc1 タグ。下の「再生できない」グループの hev1 行を参照</td>
               </tr>
               <tr>
                 <th scope="row">HEVC HDR10（10 ビット、BT.2020 / PQ）</th>
-                <td data-col="再生">可</td>
+                <td data-col="再生"><span class="tag tag-yes">可</span></td>
                 <td data-col="備考">デコードとサムネイル生成は可能。SDR ディスプレイで色が正しく出るかは未検証</td>
               </tr>
               <tr>
                 <th scope="row">ProRes 422 HQ（apch、10 ビット）、.mov</th>
-                <td data-col="再生">可</td>
+                <td data-col="再生"><span class="tag tag-yes">可</span></td>
                 <td data-col="備考">デコードとサムネイル生成が可能</td>
               </tr>
               <tr>
                 <th scope="row">MPEG-2（mp2v）、.mpg</th>
-                <td data-col="再生">可</td>
+                <td data-col="再生"><span class="tag tag-yes">可</span></td>
                 <td data-col="備考">想定外だが、実測では再生できた</td>
               </tr>
               <tr>
                 <th scope="row">AAC 音声、複数トラック</th>
-                <td data-col="再生">可</td>
+                <td data-col="再生"><span class="tag tag-yes">可</span></td>
                 <td data-col="備考">アプリ内でトラックを切り替え可能</td>
               </tr>
               <tr>
                 <th scope="row">埋め込み mov_text、および SRT / WebVTT / ASS・SSA の外部字幕</th>
-                <td data-col="再生">可</td>
+                <td data-col="再生"><span class="tag tag-yes">可</span></td>
                 <td data-col="備考">外部字幕には同期オフセットを指定できる</td>
               </tr>
 
               <tr class="group"><th colspan="3">再生できない — こちらも実測</th></tr>
               <tr>
                 <th scope="row">HEVC、タグが <code>hev1</code></th>
-                <td data-col="再生">不可</td>
+                <td data-col="再生"><span class="tag tag-no">不可</span></td>
                 <td data-col="備考">コーデックではなくタグの問題。<code>hvc1</code> に再マックス、または変換</td>
               </tr>
               <tr>
                 <th scope="row">Matroska <code>.mkv</code></th>
-                <td data-col="再生">不可</td>
+                <td data-col="再生"><span class="tag tag-no">不可</span></td>
                 <td data-col="備考">AVFoundation に Matroska のデマルチプレクサがない</td>
               </tr>
               <tr>
                 <th scope="row">WebM（VP9）</th>
-                <td data-col="再生">不可</td>
+                <td data-col="再生"><span class="tag tag-no">不可</span></td>
                 <td data-col="備考">デマルチプレクサなし</td>
               </tr>
               <tr>
                 <th scope="row">AVI（MPEG-4 Part 2）</th>
-                <td data-col="再生">不可</td>
+                <td data-col="再生"><span class="tag tag-no">不可</span></td>
                 <td data-col="備考">デマルチプレクサなし</td>
               </tr>
               <tr>
                 <th scope="row">WMV（WMV2）</th>
-                <td data-col="再生">不可</td>
+                <td data-col="再生"><span class="tag tag-no">不可</span></td>
                 <td data-col="備考">デマルチプレクサなし</td>
               </tr>
               <tr>
                 <th scope="row">FLV（中身は H.264）</th>
-                <td data-col="再生">不可</td>
+                <td data-col="再生"><span class="tag tag-no">不可</span></td>
                 <td data-col="備考">デマルチプレクサなし</td>
               </tr>
               <tr>
                 <th scope="row">AV1（av01）、.mp4</th>
-                <td data-col="再生">この環境では不可</td>
+                <td data-col="再生"><span class="tag tag-partial">この環境では不可</span></td>
                 <td data-col="備考">AV1 のデコードはチップ次第。この M1 Pro ではデコードできない</td>
               </tr>
             </tbody>
@@ -574,14 +580,17 @@
             macOS のバージョンやチップが変われば結果も変わり得ます。アプリの ⌘I パネルに、そのファイルから読み取った内容が表示されます。
           </p>
 
-          <div class="compare-note">
-            <h3>開けないときは、MP4Flow で MP4 に変換</h3>
-            <p>
-              開けない原因は、ファイルの破損ではなくコンテナであることがほとんどです。MP4Flow はそのために作られました。FFmpeg
-              が読めるもの——MKV、WebM、AVI、WMV、FLV——を読み取り、このプレーヤーが開ける標準的な MP4
-              を書き出します。無料・オープンソース・ローカル動作で、ファイルはアップロードされません。FFmpeg と ffprobe
-              を呼び出すため、最初の変換前にこの 2 つをインストールしておく必要があります。
-            </p>
+          <div class="convert-card">
+            <div>
+              <p class="kicker">開けないときは</p>
+              <h3>MP4Flow で MP4 に変換</h3>
+              <p>
+                開けない原因は、ファイルの破損ではなくコンテナであることがほとんどです。MP4Flow はそのために作られました。FFmpeg
+                が読めるもの——MKV、WebM、AVI、WMV、FLV——を読み取り、このプレーヤーが開ける標準的な MP4
+                を書き出します。無料・オープンソース・ローカル動作で、ファイルはアップロードされません。FFmpeg と ffprobe
+                を呼び出すため、最初の変換前にこの 2 つをインストールしておく必要があります。
+              </p>
+            </div>
             <div class="cta-row">
               <a class="button button-primary" href="https://github.com/ixiehao/MP4Flow">MP4Flow を入手</a>
               <a class="button button-ghost" href="https://github.com/ixiehao/MP4Flow/releases/latest">最新版をダウンロード</a>
@@ -590,7 +599,7 @@
         </div>
       </section>
 
-      <section class="on-paper band-tint" id="compare">
+      <section class="on-paper" id="compare">
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">比較</p>

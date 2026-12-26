@@ -645,6 +645,14 @@ def main() -> int:
         if sections[lang] != SECTION_IDS:
             fail(f"{label}: <section> ids are {sections[lang]}, expected {SECTION_IDS}")
 
+        # ---- MP4Flow recommendation: one inside the hero, one card in #formats ----
+        hero = re.search(r'<section[^>]*\bclass="[^"]*\bhero\b[^"]*"[^>]*>(.*?)</section>', source, re.S)
+        if not hero or "https://github.com/ixiehao/MP4Flow" not in hero.group(1):
+            fail(f"{label}: the hero has no MP4Flow recommendation")
+        fmt = re.search(r'<section[^>]*\bid="formats"[^>]*>(.*?)</section>', source, re.S)
+        if not fmt or 'class="convert-card"' not in fmt.group(1):
+            fail(f"{label}: #formats has no MP4Flow convert card")
+
         # ---- size guardrails (warn only) ----
         if path.stat().st_size > MAX_HTML_BYTES:
             warn(f"{label}: {path.stat().st_size} bytes (> {MAX_HTML_BYTES // 1024} KB)")
