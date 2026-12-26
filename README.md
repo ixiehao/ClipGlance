@@ -1,10 +1,14 @@
 # NextFramePlayer
 
-**快速浏览视频，精确找到画面。** 这是基于 MediaPlayback 的 macOS 原生播放器原型。使用 SwiftUI、AppKit 和 AVFoundation，打开本地视频无需另装解码工具。
+**快速浏览视频，精确找到画面。** 这是基于 MediaPlayback 的 macOS 原生播放器。使用 SwiftUI、AppKit 和 AVFoundation，打开本地视频无需另装解码工具。
 
 官网 <https://ixiehao.github.io/NextFramePlayer/>（[中文](https://ixiehao.github.io/NextFramePlayer/zh/)）· 源代码 <https://github.com/ixiehao/NextFramePlayer> · 报告问题 <https://github.com/ixiehao/NextFramePlayer/issues/new/choose>
 
-## 原型功能
+## 公开测试版
+
+[NextFramePlayer 0.1.0 Beta](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1) 提供 Apple 芯片和 Intel 的独立安装包，最低部署目标为 macOS 13。Apple 芯片已在实机验证，Intel 仅通过交叉编译与包结构校验。应用使用 ad-hoc 签名，尚未完成 Apple 公证。源代码（含公开 Kit 标签的本项目源码）采用 [MIT 许可](LICENSE)。
+
+## 功能
 
 - Finder「打开方式」、拖入视频、⌘O，并浏览同目录或手动添加到播放列表的上一个或下一个视频。
 - 视频画布配半透明标题栏、底栏和右侧栏，侧栏上方为播放列表、下方为标记，共用连续滚动区域。
@@ -29,7 +33,7 @@
 - `NextFramePlayerKit` 可由其他 SwiftPM 项目嵌入，`VideoLocatorBridge` 可独立选择使用。Kit 原生独立：无外部包、无运行时外部程序，唯一内嵌依赖为随仓库分发的 MediaPlayback 源码快照。
 - 宿主接入、版本管理与统一升级流程见公用规范 [Kit接入与更新规范](docs/Kit接入与更新规范.md)；当前 Kit 版本清单在 `KitVersion.json`（`Kit-v0.2.1`，冻结提交 `9ab121e`），ShotMap、MP4Flow、VideoLocator 已按该规范升级并锁定同一基线（`NextFramePlayerKit.lock.json`）。执行 `bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
 
-原型部署目标 macOS 13+，支持跟随系统、手动切换简体中文和英文；切换后菜单、面板与主窗口所有控件名称、提示和正文即时更新。当前格式范围由 macOS AVFoundation 的实际解码能力决定。H.264、HEVC、VFR、长 GOP 和 4K 的本地合成素材可用 [兼容矩阵](docs/TESTING.md) 验证，HDR 与实际复杂素材仍需补测。
+部署目标 macOS 13+，支持跟随系统、手动切换简体中文和英文；切换后菜单、面板与主窗口所有控件名称、提示和正文即时更新。当前格式范围由 macOS AVFoundation 的实际解码能力决定。H.264、HEVC、VFR、长 GOP 和 4K 的本地合成素材可用 [兼容矩阵](docs/TESTING.md) 验证，HDR 与实际复杂素材仍需补测。
 
 > **Intel 实机尚未验证。** 仓库提供 `x86_64` 包且交叉编译、打包、签名流程均通过，但本轮及此前所有验证都在 Apple 芯片实机完成，没有在 Intel Mac 上运行过任何构建产物。Intel 版本兼容性、性能与触控板手感均为未验证状态，详见 [已知边界](docs/TESTING.md#七已知边界与待验项)。
 
@@ -63,7 +67,7 @@
 
 单击视频画面可播放或暂停，双击切换全屏，按住视频画面拖动可移动普通窗口。胶片和进度轨上的拖动用于连续定位，播放中滚动或定位拖动结束后恢复之前的播放状态。暂停中定位则保持暂停。标记点击结束后停留在目标时间点。源视频保持只读。
 
-「视图」菜单统一控制侧栏、胶片预览条、播放列表、标记面板和全屏。播放列表与标记在同一个侧栏，可分别显隐，关闭所有区段时收起侧栏。隐藏胶片条仍有可拖动的全片进度轨。普通窗口和全屏共用半透明覆盖式控件，标题栏采用 56% 黑色遮罩，底栏和侧栏采用 64% 黑色遮罩。开始播放、后续活动结束或鼠标移出后约 0.65 秒底栏向下滑出，标题栏和浮动侧栏同步隐藏；暂停时从底部滑入，视频与窗口尺寸保持稳定。移动指针、点击、滑动或按键即可唤醒。全屏时标题栏右端提供带文字和 Tabler 图标的「退出全屏幕」按钮，鼠标移至该按钮时保持显示；点击即可回到普通窗口。定位、悬停控件和弹出菜单期间保留控制栏。倍速按钮一次点击直接列出全部速度。「语言」菜单即时切换界面语言。 应用菜单第一组「关于 NextFramePlayer」使用系统外观，展示正式应用图标、当前包版本与构建号、简短简介、按「官网 · 源代码 · 报告问题」排列的三项官方入口及开发者链接，官网随界面语言切换（英文根路径、中文 `/zh/`）；版本行可复制版本信息，「许可与致谢」可离线阅读 MediaPlayback 和 Tabler Icons 的原始许可证。「帮助」菜单提供系统菜单搜索和离线操作说明、常用快捷键。
+「视图」菜单统一控制侧栏、胶片预览条、播放列表、标记面板和全屏。播放列表与标记在同一个侧栏，可分别显隐，关闭所有区段时收起侧栏。隐藏胶片条仍有可拖动的全片进度轨。普通窗口和全屏共用半透明覆盖式控件，标题栏采用 56% 黑色遮罩，底栏和侧栏采用 64% 黑色遮罩。开始播放、后续活动结束或鼠标移出后约 0.65 秒底栏向下滑出，标题栏和浮动侧栏同步隐藏；暂停时从底部滑入，视频与窗口尺寸保持稳定。移动指针、点击、滑动或按键即可唤醒。全屏时标题栏右端提供带文字和 Tabler 图标的「退出全屏幕」按钮，鼠标移至该按钮时保持显示；点击即可回到普通窗口。定位、悬停控件和弹出菜单期间保留控制栏。倍速按钮一次点击直接列出全部速度。「语言」菜单即时切换界面语言。 应用菜单第一组「关于 NextFramePlayer」使用系统外观，展示正式应用图标、当前包版本与构建号、简短简介、按「官网 · 源代码 · 报告问题」排列的三项官方入口及开发者链接，官网随界面语言切换（英文根路径、中文 `/zh/`）；版本行可复制版本信息，「许可与致谢」可离线阅读本项目、MediaPlayback 和 Tabler Icons 的 MIT 许可证。「帮助」菜单提供系统菜单搜索和离线操作说明、常用快捷键。
 
 先用全片胶片找到大致时刻，需要更细局部浏览时，从「视图 → 胶片预览范围」选择「10 秒」或「30 秒」。胶片、标记和进度轨同步缩放，局部档位的滚动更细，连续手势锁定主轴并限制惯性尾部，触边逐段平移范围。鼠标停在胶片条上出现独立帧预览，播放状态保持；单击缩略图跳到该图的实际采样时刻，拖动则连续浏览。按住 Option 微调，并抑制惯性尾部。
 
@@ -99,4 +103,4 @@ bash Scripts/build-app.sh arm64
 bash Scripts/build-app.sh x86_64
 ```
 
-夹具脚本生成合成视频，音轨夹具包含两路测试音。不设置 `NEXTFRAMEPLAYER_TEST_VIDEO` 时原生媒体集成测试会跳过。`probe-range-loop.sh` 以 `NEXTFRAMEPLAYER_RANGE_PROBE=1` 只运行 A–B 区间循环真实媒体探针，结果同时写入 `.build/range-loop-probe.log`。`make-build14-fixtures.sh` 另外生成歌单、同名文件、损坏文件与 A–B 长 GOP 片段到 `.build/build14-fixtures`，供片尾、队列、置顶、信息面板与语言回归使用。打包脚本在 `dist/<架构>/` 生成本地原型 `.app`，仅对打包副本移除本地符号后使用 ad-hoc 签名，SwiftPM 构建目录保留原始可执行文件。当前为受控本地试用版本，未公证。技术说明和宿主接入示例见 [开发文档](docs/README.md)，可复现验收见 [TESTING](docs/TESTING.md)，共享代码和图标许可见 [NOTICE](NOTICE.md)。定稿图标的设计源、生成参数和配色见 [VI 颜色体系](docs/VI-颜色体系.md)。
+夹具脚本生成合成视频，音轨夹具包含两路测试音。不设置 `NEXTFRAMEPLAYER_TEST_VIDEO` 时原生媒体集成测试会跳过。`probe-range-loop.sh` 以 `NEXTFRAMEPLAYER_RANGE_PROBE=1` 只运行 A–B 区间循环真实媒体探针，结果同时写入 `.build/range-loop-probe.log`。`make-build14-fixtures.sh` 另外生成歌单、同名文件、损坏文件与 A–B 长 GOP 片段到 `.build/build14-fixtures`，供片尾、队列、置顶、信息面板与语言回归使用。打包脚本在 `dist/<架构>/` 生成本地原型 `.app`，仅对打包副本移除本地符号后使用 ad-hoc 签名，SwiftPM 构建目录保留原始可执行文件。公开测试版同样使用 ad-hoc 签名，尚未公证。技术说明和宿主接入示例见 [开发文档](docs/README.md)，可复现验收见 [TESTING](docs/TESTING.md)，共享代码和图标许可见 [NOTICE](NOTICE.md)。定稿图标的设计源、生成参数和配色见 [VI 颜色体系](docs/VI-颜色体系.md)。

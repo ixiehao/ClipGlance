@@ -137,4 +137,4 @@ Kit 侧发布新版本时额外执行本仓库全量测试、兼容矩阵与区�
 
 ## 6. 未来方向
 
-当前为本地路径依赖试点。待 Kit 有可访问的独立发布源仓后，将宿主切换到符合 SwiftPM 语义版本约定的发布版本依赖，并使用 `Package.resolved` 及本规范相同的回归门槛。届时升级脚本的依赖校验部分相应支持版本解析与远端提交固定；宿主可以按产品需要默认启用 Kit。
+Kit 公开源码由 [ixiehao/NextFramePlayer](https://github.com/ixiehao/NextFramePlayer) 提供，已冻结的 Kit 版本标签采用 `Kit-v` 前缀。新宿主可使用明确 commit revision 的 SwiftPM 远程依赖，并保留 `Package.resolved`（[示例](README.md#swiftpm-接入)）。三款现有宿主继续按已经验收的本地路径和锁文件更新。未来支持 SwiftPM 语义版本范围及远端升级脚本时，采用本规范相同的回归门槛。

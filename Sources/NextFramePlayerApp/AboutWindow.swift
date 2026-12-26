@@ -169,6 +169,10 @@ private struct AboutLicensesView: View {
     @ObservedObject var model: PlayerModel
     @Environment(\.dismiss) private var dismiss
 
+    private var projectLicense: URL? {
+        Bundle.main.url(forResource: "NextFramePlayer-MIT", withExtension: "txt")
+    }
+
     private var mediaPlaybackLicense: URL? {
         Bundle.main.url(forResource: "MediaPlayback-MIT", withExtension: "txt")
     }
@@ -187,6 +191,8 @@ private struct AboutLicensesView: View {
                 .accessibilityAddTraits(.isHeader)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    license("NextFramePlayer", url: projectLicense)
+                    Divider()
                     license("MediaPlayback", url: mediaPlaybackLicense)
                     Divider()
                     license("Tabler Icons Outline v3.57.0", url: tablerLicense)

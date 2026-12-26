@@ -28,6 +28,7 @@ xcrun strip -x "$app/Contents/MacOS/$executable"
 for bundle in "$bin_dir"/*.bundle; do
     if [[ -d "$bundle" ]]; then ditto "$bundle" "$app/Contents/Resources/$(basename "$bundle")"; fi
 done
+cp LICENSE "$app/Contents/Resources/NextFramePlayer-MIT.txt"
 cp Vendor/MediaPlayback/LICENSE "$app/Contents/Resources/MediaPlayback-MIT.txt"
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
