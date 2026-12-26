@@ -129,7 +129,7 @@ final class TimeEntryFocusTests: XCTestCase {
             return nil
         }
 
-        for presentation in 0..<2 {
+        for presentation in 0..<8 {
             if presentation > 0 {
                 popover.close()
                 for _ in 0..<40 {
@@ -153,7 +153,34 @@ final class TimeEntryFocusTests: XCTestCase {
             let editor = try XCTUnwrap(field.currentEditor() as? NSTextView)
             XCTAssertEqual(editor.string, "00:00:03.500")
             XCTAssertEqual(editor.selectedRange(), NSRange(location: 0, length: 12))
-            if presentation == 1 {
+            if presentation == 0 {
+                // A hosting update can reset a previously established
+                // responder after the initial presentation has completed.
+                try await Task.sleep(for: .milliseconds(100))
+                let popoverWindow = try XCTUnwrap(field.window)
+                if app.isActive, popoverWindow.isKeyWindow {
+                    XCTAssertTrue(popoverWindow.makeFirstResponder(popoverWindow.contentView))
+                    XCTAssertFalse(popoverWindow.firstResponder === editor)
+                    for _ in 0..<40 {
+                        if !app.isActive || (popoverWindow.firstResponder === field.currentEditor() && field.currentEditor() != nil) { break }
+                        try await Task.sleep(for: .milliseconds(25))
+                    }
+                    if app.isActive {
+                        let recovered = try XCTUnwrap(field.currentEditor() as? NSTextView)
+                        XCTAssertTrue(popoverWindow.firstResponder === recovered)
+                        XCTAssertEqual(recovered.selectedRange(), NSRange(location: 0, length: 12))
+                    } else {
+                        print("Foreground focus recovery interrupted: another application activated.")
+                    }
+                } else {
+                    // XCTest can run with an accessory window while another
+                    // app is active. The product must not steal its focus.
+                    // The isolated focus-recovery probe covers this reset
+                    // deterministically with an active-window simulation.
+                    print("Foreground focus reset not exercised: XCTest does not own the key window.")
+                }
+            }
+            if presentation == 7 {
                 // Accessibility actions and posted keys can arrive in reverse order.
                 let row = try XCTUnwrap(field.superview as? NSStackView)
                 let go = try XCTUnwrap(row.arrangedSubviews.compactMap { $0 as? NSButton }.first)
@@ -167,6 +194,13 @@ final class TimeEntryFocusTests: XCTestCase {
                 editor.doCommand(by: #selector(NSResponder.cancelOperation(_:)))
                 try await Task.sleep(for: .milliseconds(250))
                 XCTAssertEqual(submitted, [8.5])
+                // Once typing has started, a deliberate focus move must
+                // not be undone by an outstanding presentation request.
+                let popoverWindow = try XCTUnwrap(field.window)
+                XCTAssertTrue(popoverWindow.makeFirstResponder(go))
+                try await Task.sleep(for: .milliseconds(150))
+                XCTAssertTrue(popoverWindow.firstResponder === go)
+                XCTAssertEqual(field.stringValue, "８。５")
             }
         }
     }

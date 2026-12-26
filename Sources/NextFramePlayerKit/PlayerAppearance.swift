@@ -321,7 +321,7 @@ struct VideoWindowPointer: NSViewRepresentable {
 
 // One immutable AppKit event-monitor token. Releasing the owner removes the
 // monitor exactly once, even if the hosting view is destroyed before dismantle.
-private final class KeyboardEventMonitor {
+final class KeyboardEventMonitor {
     private let token: Any
     init(_ token: Any) { self.token = token }
     deinit { NSEvent.removeMonitor(token) }

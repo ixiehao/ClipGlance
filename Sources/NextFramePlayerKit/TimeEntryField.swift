@@ -90,6 +90,7 @@ struct TimeEntryField: NSViewRepresentable {
 
     static func dismantleNSView(_ row: NSStackView, coordinator: Coordinator) {
         coordinator.cancelAccessibilityPress()
+        coordinator.field?.stopFocusAcquisition()
         coordinator.field?.delegate = nil
         coordinator.field = nil
     }
@@ -241,62 +242,142 @@ enum TimeEntrySyntax {
 
 @MainActor
 final class FocusedTimeEntryField: NSTextField {
-    private var needsInitialFocus = false
-    private var hasEdited = false
+    private var awaitingInteraction = false
+    private var selectedInitialText = false
+    private var focusTask: Task<Void, Never>?
+    private var monitor: KeyboardEventMonitor?
+    private weak var focusWindow: NSWindow?
+    private weak var previousInitialResponder: NSView?
+    private weak var presentingWindow: NSWindow?
 
     override func textDidChange(_ notification: Notification) {
-        hasEdited = true
+        finishInitialFocus()
         super.textDidChange(notification)
     }
 
     override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
-        NotificationCenter.default.removeObserver(self, name: NSWindow.didBecomeKeyNotification, object: nil)
-        NotificationCenter.default.removeObserver(self, name: NSPopover.didShowNotification, object: nil)
-        needsInitialFocus = window != nil
-        hasEdited = false
+        stopFocusAcquisition()
         guard let window else { return }
-        NotificationCenter.default.addObserver(self, selector: #selector(windowBecameKey),
-                                               name: NSWindow.didBecomeKeyNotification, object: window)
-        NotificationCenter.default.addObserver(self, selector: #selector(popoverDidShow(_:)),
-                                               name: NSPopover.didShowNotification, object: nil)
-        // The field may attach before the popover has completed presentation.
-        // Its show or key-window notification will retry the same one-time request.
-        DispatchQueue.main.async { [weak self] in self?.focusWhenPresented() }
+        focusWindow = window
+        previousInitialResponder = window.initialFirstResponder
+        presentingWindow = NSApp.keyWindow
+        window.initialFirstResponder = self
+        let center = NotificationCenter.default
+        center.addObserver(self, selector: #selector(resumeInitialFocus),
+                           name: NSWindow.didBecomeKeyNotification, object: window)
+        center.addObserver(self, selector: #selector(resumeInitialFocus),
+                           name: NSMenu.didEndTrackingNotification, object: nil)
+        center.addObserver(self, selector: #selector(popoverWillShow(_:)),
+                           name: NSPopover.willShowNotification, object: nil)
+        center.addObserver(self, selector: #selector(popoverDidShow(_:)),
+                           name: NSPopover.didShowNotification, object: nil)
+        center.addObserver(self, selector: #selector(popoverWillClose(_:)),
+                           name: NSPopover.willCloseNotification, object: nil)
+        beginInitialFocus()
     }
 
-    @objc private func windowBecameKey() { focusWhenPresented() }
+    private func belongsToPopover(_ notification: Notification) -> Bool {
+        guard let popover = notification.object as? NSPopover, let window else { return false }
+        return popover.contentViewController?.view.window === window
+    }
+
+    @objc private func popoverWillShow(_ notification: Notification) {
+        if belongsToPopover(notification) { beginInitialFocus() }
+    }
 
     @objc private func popoverDidShow(_ notification: Notification) {
-        guard let popover = notification.object as? NSPopover,
-              popover.contentViewController?.view.window === window else { return }
-        // Menu tracking may have reclaimed the key window after attachment.
-        // Recheck once the popover has finished activating, without selecting
-        // over an edit that started during the presentation animation.
-        guard !hasEdited else { return }
-        needsInitialFocus = true
-        focusWhenPresented()
-        DispatchQueue.main.async { [weak self] in
-            guard let self, !self.hasEdited, self.window?.isVisible == true,
-                  self.currentEditor() == nil || self.window?.isKeyWindow == false else { return }
-            self.needsInitialFocus = true
-            self.focusWhenPresented()
+        if belongsToPopover(notification) { resumeInitialFocus() }
+    }
+
+    @objc private func popoverWillClose(_ notification: Notification) {
+        if belongsToPopover(notification) { finishInitialFocus() }
+    }
+
+    private func beginInitialFocus() {
+        finishInitialFocus()
+        awaitingInteraction = true
+        selectedInitialText = false
+        // The first key can arrive before SwiftUI gives the editor its final
+        // responder. Repair focus before AppKit dispatches that key. A mouse
+        // click or keyboard navigation ends acquisition and keeps normal focus.
+        if let token = NSEvent.addLocalMonitorForEvents(matching: [.keyDown, .leftMouseDown, .rightMouseDown, .otherMouseDown], handler: { [weak self] event in
+            guard let self, self.awaitingInteraction, let window = self.window,
+                  event.window === window, window.isVisible else { return event }
+            if event.type == .keyDown { self.focusWhenPresented() }
+            self.finishInitialFocus()
+            return event
+        }) {
+            monitor = KeyboardEventMonitor(token)
+        }
+        resumeInitialFocus()
+    }
+
+    @objc private func resumeInitialFocus() {
+        guard awaitingInteraction, focusTask == nil else { return }
+        // SwiftUI can reset the responder after a successful early focus
+        // request, including after the popover's show notification.
+        focusTask = Task { @MainActor [weak self] in
+            for _ in 0..<40 {
+                guard !Task.isCancelled, self?.awaitingInteraction == true else { return }
+                self?.focusWhenPresented()
+                do { try await Task.sleep(for: .milliseconds(30)) } catch { return }
+            }
+            guard !Task.isCancelled else { return }
+            self?.focusTask = nil
         }
     }
 
     private func focusWhenPresented() {
-        guard needsInitialFocus, !hasEdited, let window, window.isVisible, NSApp.isActive else { return }
-        // The transient popover belongs to the user-initiated playback command.
-        // It can become key after the parent menu releases keyboard tracking.
-        if !window.isKeyWindow, window.canBecomeKey { window.makeKey() }
-        guard needsInitialFocus, window.makeFirstResponder(self),
-              let editor = currentEditor(), window.firstResponder === editor else { return }
-        needsInitialFocus = false
+        guard awaitingInteraction, let window, window.isVisible, NSApp.isActive else { return }
+        if !window.isKeyWindow {
+            let keyWindow = NSApp.keyWindow
+            guard window.canBecomeKey,
+                  keyWindow == nil || keyWindow === window.parent || keyWindow === presentingWindow else { return }
+            window.makeKey()
+        }
+        guard window.isKeyWindow else { return }
+        if let editor = currentEditor(), window.firstResponder === editor {
+            if !selectedInitialText {
+                selectText(nil)
+                selectedInitialText = true
+            }
+            return
+        }
+        guard window.makeFirstResponder(self), let editor = currentEditor(),
+              window.firstResponder === editor else { return }
         selectText(nil)
+        selectedInitialText = true
+    }
+
+    private func finishInitialFocus() {
+        awaitingInteraction = false
+        focusTask?.cancel()
+        focusTask = nil
+        monitor = nil
+    }
+
+    func stopFocusAcquisition() {
+        finishInitialFocus()
+        removeFocusObservers()
+        if focusWindow?.initialFirstResponder === self {
+            focusWindow?.initialFirstResponder = previousInitialResponder
+        }
+        focusWindow = nil
+        previousInitialResponder = nil
+        presentingWindow = nil
+    }
+
+    private nonisolated func removeFocusObservers() {
+        let center = NotificationCenter.default
+        for name in [NSWindow.didBecomeKeyNotification, NSMenu.didEndTrackingNotification,
+                     NSPopover.willShowNotification, NSPopover.didShowNotification, NSPopover.willCloseNotification] {
+            center.removeObserver(self, name: name, object: nil)
+        }
     }
 
     deinit {
-        NotificationCenter.default.removeObserver(self, name: NSWindow.didBecomeKeyNotification, object: nil)
-        NotificationCenter.default.removeObserver(self, name: NSPopover.didShowNotification, object: nil)
+        focusTask?.cancel()
+        removeFocusObservers()
     }
 }
