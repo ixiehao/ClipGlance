@@ -1,0 +1,39 @@
+#!/usr/bin/env python3
+"""Create one host issue per published version; requires GH_TOKEN and issues:write."""
+import json
+import os
+import subprocess
+import sys
+
+
+def gh(*args):
+    return subprocess.check_output(["gh", *args], text=True).strip()
+
+
+def main():
+    data = json.load(sys.stdin)
+    if data["status"] not in ("outdated", "mismatch"):
+        print(f"Kit status: {data['status']}")
+        return
+    repo = os.environ["GITHUB_REPOSITORY"]
+    title = f"NextFramePlayerKit update available: {data['latest']}"
+    issues = json.loads(gh("issue", "list", "--repo", repo, "--state", "all", "--limit", "100",
+                           "--search", f'"{title}" in:title', "--json", "title,url,state"))
+    for issue in issues:
+        if issue["title"] == title:
+            print(f"Existing {issue['state']} issue: {issue['url']}")
+            return
+    body = (
+        f"This repository locks NextFramePlayerKit {data['current']} (`{data['current_commit']}`). "
+        f"The published baseline is {data['latest']} (`{data['latest_commit']}`, `{data['tag']}`).\n\n"
+        "- [ ] Review the [Kit integration and upgrade guide](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/Kit%E6%8E%A5%E5%85%A5%E4%B8%8E%E6%9B%B4%E6%96%B0%E8%A7%84%E8%8C%83.md) and release notes.\n"
+        "- [ ] Upgrade the dependency and lock only after host-specific build and regression checks pass.\n"
+        "- [ ] Verify all Kit license texts in the final host distribution.\n\n"
+        "This reminder does not change the dependency. If the versions are equal but commits differ, "
+        "investigate the mismatch before upgrading."
+    )
+    print(gh("issue", "create", "--repo", repo, "--title", title, "--body", body))
+
+
+if __name__ == "__main__":
+    main()

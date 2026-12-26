@@ -74,4 +74,6 @@ for host in manifest.get("integratedHosts", []):
         continue
     symbol = "✅" if commit == host["kitCommit"] else "⚠️"
     print(f"    {symbol} 实际锁 Kit {version} ({commit[:9]}) · 宿主 HEAD {head[:9]} · {lock.get('verifiedAt','未知日期')}")
+    if commit != manifest["baselineCommit"]:
+        print(f"    ℹ️ 与当前 Kit 基线 {manifest['version']} ({manifest['baselineCommit'][:9]}) 不同，请检查是否需要升级")
 PY

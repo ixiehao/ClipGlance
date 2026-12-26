@@ -108,6 +108,29 @@ Kit 版本与 App 构建版本**分开编号**：
 
 ## 4. 统一更新流程
 
+### 宿主自动发现更新
+
+任何 GitHub 宿主均可在**默认分支**加入以下工作流，并在同一默认分支维护 `NextFramePlayerKit.lock.json`。Kit 的公开 `main` 上的 `KitVersion.json` 是发布基线；工作流每天比较锁与清单，落后或版本相同但提交不同时，在宿主仓库创建一条对应版本的 Issue。同名已关闭 Issue 不会重复创建；开发者可重新打开。缺锁、格式错误、访问失败或 Issue 权限不足时工作流失败，不能当作已是最新版。该流程不更改依赖或版本锁。宿主需启用 Actions、Issue 和工作流的 `issues: write` 权限；开发者订阅宿主仓库 Issues，并在 GitHub 通知设置选择接收方式。
+
+```yaml
+name: Check NextFramePlayerKit updates
+on:
+  schedule:
+    - cron: '17 2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  kit-update:
+    uses: ixiehao/NextFramePlayer/.github/workflows/check-host-kit.yml@main
+    permissions:
+      contents: read
+      issues: write
+```
+
+锁若暂时位于其他分支，可在 `uses` 下加 `with: {host-ref: "分支名"}`；工作流本身仍需存在于默认分支，定时运行才会生效。也可手动执行 `python3 Scripts/check-kit-host-update.py --manifest KitVersion.json --lock /path/to/NextFramePlayerKit.lock.json`，输出 `outdated`、`current`、`ahead` 或 `mismatch`。此方法仅比较受检清单，不自行下载；离线或检查失败时不宣称最新。可复用工作流跟踪 Kit `main`，接入方须信任该仓库的更新；需要固定执行代码的宿主可将 `@main` 改成经审核的完整提交并自行更新固定值。版本基线更新时必须同时推送冻结标签和清单，并确保标签指向清单里的提交。
+
 Kit 发布新版本后，单个宿主的标准升级步骤：
 
 ```bash
