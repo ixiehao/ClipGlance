@@ -5,11 +5,13 @@ on:
     branches: [main]
     paths:
       - 'website/**'
+      - 'Scripts/check-site.py'
       - '.github/workflows/deploy-pages.yml'
   pull_request:
     branches: [main]
     paths:
       - 'website/**'
+      - 'Scripts/check-site.py'
       - '.github/workflows/deploy-pages.yml'
   workflow_dispatch:
 
@@ -22,55 +24,13 @@ concurrency:
 
 jobs:
   check:
-    name: Check website markup
+    name: Check website markup and assets
     runs-on: ubuntu-24.04
     timeout-minutes: 5
     steps:
       - uses: actions/checkout@v7
-      - name: Verify both language pages and their assets
-        run: |
-          set -euo pipefail
-          test -f website/index.html
-          test -f website/zh/index.html
-          test -f website/styles.css
-          test -f website/assets/icon-256.png
-          grep -q 'lang="en"' website/index.html
-          grep -q 'lang="zh-Hans"' website/zh/index.html
-          python3 - <<'PY'
-          from html.parser import HTMLParser
-
-          VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input",
-                  "link", "meta", "source", "track", "wbr"}
-
-          class Balance(HTMLParser):
-              def __init__(self):
-                  super().__init__()
-                  self.stack = []
-                  self.errors = []
-
-              def handle_starttag(self, tag, attrs):
-                  if tag not in VOID:
-                      self.stack.append(tag)
-
-              def handle_endtag(self, tag):
-                  if tag in VOID:
-                      return
-                  if not self.stack or self.stack[-1] != tag:
-                      self.errors.append(f"unexpected </{tag}>")
-                      return
-                  self.stack.pop()
-
-          failed = False
-          for path in ("website/index.html", "website/zh/index.html"):
-              parser = Balance()
-              parser.feed(open(path, encoding="utf-8").read())
-              if parser.stack or parser.errors:
-                  failed = True
-                  print(f"{path}: unclosed {parser.stack}, errors {parser.errors}")
-              else:
-                  print(f"{path}: balanced")
-          raise SystemExit(1 if failed else 0)
-          PY
+      - name: Verify language pages, assets, social cards and sitemap
+        run: python3 Scripts/check-site.py
 
   deploy:
     name: Deploy

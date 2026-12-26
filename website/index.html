@@ -3,113 +3,431 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NextFramePlayer — Fast video browsing for Mac</title>
-    <meta name="description" content="NextFramePlayer is a native macOS video player for frame-accurate seeking: filmstrip previews, trackpad scrubbing and keyboard-driven time jumps." />
-    <link rel="icon" href="assets/icon-256.png" />
-    <link rel="stylesheet" href="styles.css" />
+    <title>NextFramePlayer — frame-accurate video browsing on macOS</title>
+    <meta
+      name="description"
+      content="A native macOS player for filmstrip previews, precise seeking and fast review. Ships with NextFramePlayerKit, the same player as an embeddable Swift package."
+    />
+    <link rel="canonical" href="https://ixiehao.github.io/NextFramePlayer/" />
     <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/" />
     <link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/NextFramePlayer/zh/" />
+    <link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/NextFramePlayer/ja/" />
+    <link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/NextFramePlayer/" />
+    <link rel="icon" href="assets/icon-512.png" />
+    <link rel="apple-touch-icon" href="assets/icon-512.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <meta name="theme-color" content="#12161c" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NextFramePlayer" />
+    <meta property="og:locale" content="en" />
+    <meta property="og:url" content="https://ixiehao.github.io/NextFramePlayer/" />
+    <meta property="og:title" content="NextFramePlayer — find the exact frame" />
+    <meta
+      property="og:description"
+      content="Native macOS playback with filmstrip previews and precise seeking, plus an embeddable player kit used by ShotMap, VideoLocator and MP4Flow."
+    />
+    <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-en.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="NextFramePlayer wordmark on ink background above a decoded filmstrip" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="NextFramePlayer — find the exact frame" />
+    <meta
+      name="twitter:description"
+      content="Native macOS playback with filmstrip previews and precise seeking, plus an embeddable player kit."
+    />
+    <meta name="twitter:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-en.png" />
+    <meta name="twitter:image:alt" content="NextFramePlayer wordmark above a decoded filmstrip" />
   </head>
   <body>
-    <header class="site">
+    <a class="skip" href="#main">Skip to content</a>
+
+    <header class="site-head">
       <div class="wrap">
         <a class="brand" href="./">
-          <img src="assets/icon-256.png" alt="" width="28" height="28" />
+          <img src="assets/icon-512.png" alt="" width="26" height="26" />
           <span>NextFramePlayer</span>
         </a>
-        <nav class="site" aria-label="Primary">
+        <nav class="site-nav" aria-label="Primary">
           <a href="#features">Features</a>
+          <a href="#kit">Player kit</a>
           <a href="#download">Download</a>
-          <a href="zh/" hreflang="zh-Hans" lang="zh-Hans">中文</a>
+          <a href="#requirements">Requirements</a>
         </nav>
+        <div class="langs" role="group" aria-label="Language">
+          <span aria-current="page">EN</span>
+          <a href="zh/" hreflang="zh-Hans" lang="zh-Hans">中文</a>
+          <a href="ja/" hreflang="ja" lang="ja">日本語</a>
+        </div>
       </div>
     </header>
 
-    <main>
+    <main id="main">
       <section class="hero">
         <div class="wrap">
-          <img class="icon" src="assets/icon-256.png" alt="NextFramePlayer app icon" width="96" height="96" />
-          <h1>Find the exact frame.</h1>
-          <p class="lede">
-            A native macOS player for smooth playback and precise video browsing. Scrub with the
-            trackpad, jump to a timecode, and land on the frame you actually need.
-          </p>
-          <div class="actions">
-            <a class="button primary" href="#download">Download for Mac</a>
-            <a class="button quiet" href="https://github.com/ixiehao/NextFramePlayer">View source</a>
+          <div class="hero-top">
+            <p class="eyebrow">Public beta · 0.1.0 (15)</p>
+            <h1>Find the exact frame.</h1>
+            <p class="lede">
+              A native macOS player built for review work: a decoded filmstrip under the
+              timeline, trackpad scrubbing that keeps up, and seeking that lands on the
+              frame you clicked. The same player is available as an embeddable kit for your
+              own Mac app.
+            </p>
+            <div class="cta-row">
+              <a class="button button-primary" href="#download">Download for Mac</a>
+              <a class="button button-ghost" href="#kit">Embed the player</a>
+            </div>
+            <ul class="hero-meta">
+              <li>macOS 13 or later</li>
+              <li>Apple silicon &amp; Intel</li>
+              <li>Ad-hoc signed, not notarized</li>
+              <li>MIT licensed</li>
+            </ul>
           </div>
-          <p class="note">macOS 13 or later (deployment target) · Apple silicon and Intel · Local and offline, no account required</p>
+          <figure class="shot-frame" style="margin: 0">
+            <img
+              src="assets/player-full.webp"
+              width="1728"
+              height="972"
+              fetchpriority="high"
+              decoding="async"
+              alt="NextFramePlayer showing a paused video above a filmstrip of ten thumbnails, with the playlist sidebar and volume controls"
+            />
+          </figure>
         </div>
       </section>
 
-      <section class="features wrap" id="features">
-        <article class="card">
-          <h2>Frame-accurate seeking</h2>
-          <p>
-            Type a timecode or step a single frame. Seeking honours the frame rate of the current
-            clip instead of snapping to the nearest second.
-          </p>
-        </article>
-        <article class="card">
-          <h2>Filmstrip previews</h2>
-          <p>
-            A decoded filmstrip sits under the timeline, so the shot you want is visible before you
-            commit to a position.
-          </p>
-        </article>
-        <article class="card">
-          <h2>Trackpad scrubbing</h2>
-          <p>
-            Horizontal, vertical and diagonal wheel gestures all drive the timeline, with fine
-            adjustment and bounded momentum.
-          </p>
-        </article>
-        <article class="card">
-          <h2>Playback that stays out of the way</h2>
-          <p>
-            Playlist sidebar, playback speed, subtitles, picture-in-picture and full screen, with
-            controls that hide themselves while the video plays.
-          </p>
-        </article>
-        <article class="card">
-          <h2>Private by default</h2>
-          <p>
-            History is off until you turn it on. Nothing leaves the Mac, and turning history off
-            clears recent videos and saved positions immediately.
-          </p>
-        </article>
-        <article class="card">
-          <h2>Native and lightweight</h2>
-          <p>
-            Built with SwiftUI and AVFoundation. Hardware decoding does the heavy lifting, and idle
-            memory is released when the player is not in use.
-          </p>
-        </article>
+      <section class="on-paper" id="why">
+        <div class="wrap">
+          <ul class="value-row">
+            <li>
+              <h3>Seeking you can trust</h3>
+              <p>
+                Type a timecode or step one frame. The player seeks to the confirmed frame
+                instead of snapping to the nearest second.
+              </p>
+            </li>
+            <li>
+              <h3>Filmstrip in three ranges</h3>
+              <p>
+                Whole clip, ten seconds or thirty seconds. The whole strip stays visible
+                while the player is idle — no blank cells, no re-decoding flash.
+              </p>
+            </li>
+            <li>
+              <h3>Feels native, stays light</h3>
+              <p>
+                Hardware decoding, one shared playback session and idle cache release keep
+                a 2 MB app responsive on ordinary hardware.
+              </p>
+            </li>
+          </ul>
+        </div>
       </section>
 
-      <section class="download wrap" id="download">
-        <h2>Download</h2>
-        <p>NextFramePlayer 0.1.0 Beta is available on GitHub Releases. Builds are ad-hoc signed and not Apple-notarized.</p>
-        <ul class="checklist">
-          <li>Apple silicon build, tested on real hardware.</li>
-          <li>Intel build, cross-compiled and packaged; it has not been run on Intel hardware yet.</li>
-          <li>Source builds need Xcode 16 or later and a single <code>swift build</code>.</li>
-        </ul>
-        <div class="actions">
-          <a class="button primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-AppleSilicon-Preview.zip">Mac (Apple silicon)</a>
-          <a class="button quiet" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-Intel-Preview.zip">Mac (Intel)</a>
-          <a class="button quiet" href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">Release notes and checksums</a>
+      <section id="features">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">Features</p>
+            <h2>Built for the parts of playback that usually get skipped.</h2>
+            <p>
+              Playback is ordinary AVFoundation work. What takes time is browsing: finding a
+              moment, confirming it, and moving on without losing your place.
+            </p>
+          </div>
+
+          <figure class="strip-figure">
+            <img
+              src="assets/filmstrip.webp"
+              width="1728"
+              height="126"
+              loading="lazy"
+              decoding="async"
+              alt="Close-up of the filmstrip: ten thumbnails decoded from the current video with the playhead on the first cell"
+            />
+            <figcaption>
+              Ten decoded thumbnails under the timeline. Click a cell to land on that exact
+              frame; drag to browse continuously.
+            </figcaption>
+          </figure>
+
+          <div class="grid">
+            <article class="card">
+              <h3>Timecode and frame stepping</h3>
+              <p>
+                ⌘J opens a jump field that accepts 6.5, 00:00:06.500 or full-width digits
+                from a Chinese IME. J / L move five seconds, arrow keys move one frame.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Subtitles and audio tracks</h3>
+              <p>
+                Choose embedded tracks, or load SRT, WebVTT and ASS/SSA files with sync
+                offset. A matching local subtitle file is picked up automatically.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Picture in picture and full screen</h3>
+              <p>
+                The system PiP window shares one playback session with the main window.
+                Controls auto-hide after playback and return on any activity.
+              </p>
+            </article>
+            <article class="card">
+              <h3>A–B range loop</h3>
+              <p>
+                Set A and B on the timeline to re-watch one moment. Leaving the range keeps
+                the marks; clearing it restores the normal end-of-clip behaviour.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Screenshots and rotation</h3>
+              <p>
+                Save or copy the confirmed frame as a full-resolution PNG, with display
+                rotation applied and overlays excluded. Rotate the picture without touching
+                the file.
+              </p>
+            </article>
+            <article class="card">
+              <h3>Private by default</h3>
+              <p>
+                History is off until you enable it. Turning it off clears recent videos and
+                saved positions immediately. Nothing leaves the Mac.
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="kit" id="kit">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">NextFramePlayerKit</p>
+            <h2>Embed a finished player instead of building one.</h2>
+            <p>
+              The player in this app is a Swift package. Add one dependency and your Mac app
+              gets the video surface, filmstrip, gestures, subtitles, audio tracks and
+              picture-in-picture — while your own menus, queue and data model stay yours.
+            </p>
+          </div>
+
+          <div class="kit-grid">
+            <div>
+              <ul class="ticks">
+                <li><strong>One product, no outside dependencies.</strong> No FFmpeg, no helper process, no runtime download. Only the bundled MediaPlayback snapshot and Tabler icons, both MIT.</li>
+                <li><strong>Small footprint.</strong> Two thumbnail generators at most, a 24 MiB cache budget, three idle-release levels, and free pages returned to the system when the player is hidden.</li>
+                <li><strong>Your app keeps control.</strong> Hosts keep their own window, menus, shortcuts, language and storage; the kit exposes sessions, markers, capture and A–B ranges through stable APIs.</li>
+                <li><strong>Pinned versions.</strong> Every host locks an exact commit, so an app release never changes because the kit moved.</li>
+              </ul>
+              <p style="margin: 0 0 12px">
+                <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
+                  Integration guide
+                </a>
+              </p>
+            </div>
+            <div>
+              <pre><code>// Package.swift
+.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
+         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
+
+// Host target dependencies
+.product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
+              <pre style="margin-top: 14px"><code>// SwiftUI host
+PlayerView(session: session, markers: markers, language: .english)
+    .task(id: video) { session.open(video, at: startTime) }
+    .onDisappear { session.close() }</code></pre>
+            </div>
+          </div>
+
+          <h3 style="margin: 40px 0 6px">Already shipping with the kit</h3>
+          <p style="max-width: 42rem; color: var(--paper-dim)">
+            Three apps embed the same player and lock the same tagged commit. Each keeps its
+            own workflow on top.
+          </p>
+          <ul class="hosts">
+            <li class="host">
+              <img
+                src="assets/hosts/shotmap-en.webp"
+                width="800"
+                height="502"
+                loading="lazy"
+                decoding="async"
+                alt="ShotMap workspace with a video storyboard grid"
+              />
+              <div class="host-body">
+                <h3>ShotMap</h3>
+                <p>Video storyboards and frame sheets, with the player inside the review workspace.</p>
+                <a href="https://github.com/ixiehao/ShotMap">github.com/ixiehao/ShotMap →</a>
+              </div>
+            </li>
+            <li class="host">
+              <img
+                src="assets/hosts/videolocator.webp"
+                width="800"
+                height="488"
+                loading="lazy"
+                decoding="async"
+                alt="Video Locator library window listing local video files"
+              />
+              <div class="host-body">
+                <h3>Video Locator</h3>
+                <p>Searches local footage by description; opens results in the shared filmstrip and tags them back.</p>
+                <a href="https://github.com/ixiehao/VideoLocator">github.com/ixiehao/VideoLocator →</a>
+              </div>
+            </li>
+            <li class="host">
+              <img
+                src="assets/hosts/mp4flow.webp"
+                width="800"
+                height="554"
+                loading="lazy"
+                decoding="async"
+                alt="MP4Flow conversion queue with trimming preview"
+              />
+              <div class="host-body">
+                <h3>MP4Flow</h3>
+                <p>MP4 conversion and light editing, using the player for trim preview and frame checks.</p>
+                <a href="https://github.com/ixiehao/MP4Flow">github.com/ixiehao/MP4Flow →</a>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="on-paper" id="download">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">Download</p>
+            <h2>Version 0.1.0 (15)</h2>
+            <p>
+              macOS 13.0 or later. Pick the disk image that matches your Mac: open it, drag
+              the app to Applications, then launch it.
+            </p>
+          </div>
+
+          <div class="downloads">
+            <article class="download">
+              <span class="badge badge-verified">Tested on Apple silicon</span>
+              <h3>Mac with Apple silicon</h3>
+              <p class="detail">
+                For M1, M2, M3 and later. <code>arm64</code> build, 1.1 MB disk image.
+              </p>
+              <a
+                class="button button-primary"
+                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg"
+              >
+                Download DMG
+              </a>
+              <p class="detail">
+                <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256">SHA-256</a>
+                · ad-hoc signed
+              </p>
+            </article>
+
+            <article class="download">
+              <span class="badge">Cross-compiled, not run on Intel</span>
+              <h3>Intel Mac</h3>
+              <p class="detail">
+                For Intel-based Macs on macOS 13 or later. <code>x86_64</code> build,
+                1.1 MB disk image.
+              </p>
+              <a
+                class="button button-primary"
+                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg"
+              >
+                Download DMG
+              </a>
+              <p class="detail">
+                <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256">SHA-256</a>
+                · ad-hoc signed
+              </p>
+            </article>
+          </div>
+
+          <ol class="steps">
+            <li>Open the downloaded DMG and drag <strong>NextFramePlayer</strong> onto the Applications folder shortcut.</li>
+            <li>Launch it from Applications. The build is ad-hoc signed and not notarized, so macOS may block the first launch.</li>
+            <li>If it does, open System Settings → Privacy &amp; Security and choose <em>Open Anyway</em>, then confirm.</li>
+            <li>Open a video with ⌘O, or drop one onto the window. The filmstrip appears under the timeline.</li>
+          </ol>
+
+          <p class="download-alt">
+            Also available: <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-AppleSilicon-Preview.zip">ZIP for Apple silicon</a>,
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-Intel-Preview.zip">ZIP for Intel</a>,
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/SHA256SUMS.txt">SHA256SUMS.txt</a>,
+            and the <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">release notes</a>.
+          </p>
+        </div>
+      </section>
+
+      <section id="requirements">
+        <div class="wrap split">
+          <div>
+            <p class="kicker">Requirements and limits</p>
+            <h2>What this build does and does not cover.</h2>
+            <dl class="spec-list">
+              <div><dt>System</dt><dd>macOS 13.0 or later, Apple silicon or Intel</dd></div>
+              <div><dt>Formats</dt><dd>Whatever AVFoundation decodes. Verified with H.264, HEVC, VFR, long-GOP and 4K H.264 fixtures</dd></div>
+              <div><dt>Signing</dt><dd>Ad-hoc signed (<code>codesign --sign -</code>), not Apple-notarized</dd></div>
+              <div><dt>App languages</dt><dd>English and Simplified Chinese, switchable at runtime</dd></div>
+              <div><dt>Size</dt><dd>About 2 MB installed, 1.1 MB disk image</dd></div>
+              <div><dt>Network</dt><dd>None. No account, no telemetry, no update ping</dd></div>
+            </dl>
+          </div>
+          <div>
+            <h2>Known limits</h2>
+            <p class="note">
+              The Intel build is cross-compiled, signed and structurally verified, but it has
+              never been run on Intel hardware. Decoding, window fitting and trackpad feel on
+              Intel are unknown.
+            </p>
+            <p class="note">
+              HDR, 10-bit and Dolby Vision sources are untested. Complex ASS/SSA typesetting
+              plays as styled text without per-glyph positioning.
+            </p>
+            <p class="note">
+              The first launch needs a Gatekeeper confirmation because the app is not
+              notarized. Nothing is installed outside the app bundle except your own
+              preferences and, if you enable them, recent-video and resume-position records.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="on-paper" id="feedback">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">Feedback</p>
+            <h2>Found a frame that behaves oddly?</h2>
+            <p>
+              Report it with the macOS version, the Mac model and the file type. Test notes
+              and the compatibility matrix live in the repository.
+            </p>
+          </div>
+          <div class="cta-row" style="margin: 0">
+            <a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">
+              Report an issue
+            </a>
+            <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/TESTING.md">
+              Test notes
+            </a>
+            <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer">
+              Source code
+            </a>
+          </div>
         </div>
       </section>
     </main>
 
-    <footer class="site">
+    <footer class="site-foot">
       <div class="wrap">
-        <a href="https://github.com/ixiehao/NextFramePlayer">Source code</a>
-        <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">Report an issue</a>
-        <a href="https://github.com/ixiehao">Developed by ixiehao</a>
-        <span class="spacer"></span>
-        <span>MIT licensed</span>
+        <a href="https://github.com/ixiehao/NextFramePlayer">Source</a>
+        <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">Issues</a>
+        <a href="https://github.com/ixiehao">ixiehao</a>
+        <span class="legal">MIT licensed · MediaPlayback and Tabler Icons under MIT · © 2026 ixiehao</span>
       </div>
     </footer>
   </body>

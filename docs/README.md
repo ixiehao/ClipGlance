@@ -132,6 +132,10 @@ bash Scripts/probe-range-loop.sh
 
 Intel 实机尚未验证：`x86_64` 包能交叉编译、打包与签名，但没有在 Intel Mac 上运行过，Intel 侧的解码、窗口贴合、手感与能耗均为未知。HDR、10bit、杜比视界与慢盘素材同样未覆盖。完整清单见 [测试文档](TESTING.md) 第七节。
 
+## 打包与官网
+
+`bash Scripts/package-dmg.sh` 生成双架构可拖拽安装的 DMG，构建步骤、布局不变量与交付核对命令见 [安装包构建](INSTALLER-BUILD.md)。官网在 `website/`，英文根路径、`zh/`、`ja/` 三语共用 `styles.css`；`python3 Scripts/check-site.py` 在本地与 CI 校验页面结构、语言互链、本地资源、OG 卡尺寸与 sitemap，`.github/workflows/deploy-pages.yml` 在 main 分支推送后发布到 GitHub Pages。页面图片与社交卡由 `Scripts/make-site-assets.py` 一次生成，导出记录与哈希在 `website/assets/EXPORTS.md`。
+
 ## 后续路线
 
-先验证独立浏览器的实际定位效率，再逐步接入 ShotMap、VideoLocator 和 MP4Flow。重点是可替换的原生会话、画面和预览条，宿主保留专有静帧、剪辑、代理与索引逻辑。实体滚轮和触控板手势优化、更多格式的可选兼容提供者、跨应用文件时间交接及长期书签属于后续产品决策。
+ShotMap、VideoLocator、MP4Flow 都已按 `Kit-v0.2.1` 嵌入同一个播放器并锁定同一基线，后续重点从「逐个接入」转为「保持基线一致」：新增宿主一律走 `docs/Kit接入与更新规范.md` 的版本锁与回归清单，Kit 升级先在一处验证再整体推进。产品侧继续观察独立浏览器的定位效率、实体滚轮与触控板手势、更多格式的可选兼容提供者、跨应用文件时间交接及长期书签。

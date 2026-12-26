@@ -3,107 +3,411 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NextFramePlayer — 快速浏览视频，精确找到画面</title>
-    <meta name="description" content="NextFramePlayer 是一款原生 macOS 视频播放器，专注逐帧定位：胶片预览条、触控板拖拽与时间码跳转。" />
-    <link rel="icon" href="../assets/icon-256.png" />
-    <link rel="stylesheet" href="../styles.css" />
+    <title>NextFramePlayer — macOS 上精确到帧的视频浏览</title>
+    <meta
+      name="description"
+      content="原生 macOS 播放器：胶片预览、精准寻帧、快速审片。内置 NextFramePlayerKit，同一个播放器可作为 Swift 包嵌入你自己的 Mac 应用。"
+    />
+    <link rel="canonical" href="https://ixiehao.github.io/NextFramePlayer/zh/" />
     <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/" />
     <link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/NextFramePlayer/zh/" />
+    <link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/NextFramePlayer/ja/" />
+    <link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/NextFramePlayer/" />
+    <link rel="icon" href="../assets/icon-512.png" />
+    <link rel="apple-touch-icon" href="../assets/icon-512.png" />
+    <link rel="stylesheet" href="../styles.css" />
+    <meta name="theme-color" content="#12161c" />
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="NextFramePlayer" />
+    <meta property="og:locale" content="zh_CN" />
+    <meta property="og:locale:alternate" content="en" />
+    <meta property="og:locale:alternate" content="ja" />
+    <meta property="og:url" content="https://ixiehao.github.io/NextFramePlayer/zh/" />
+    <meta property="og:title" content="NextFramePlayer — 精确到帧" />
+    <meta
+      property="og:description"
+      content="原生 macOS 播放，胶片预览与精准寻帧，另附可嵌入其他 Mac 应用的播放器 Kit —— ShotMap、Video Locator、MP4Flow 已在用。"
+    />
+    <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-zh.png" />
+    <meta property="og:image:type" content="image/png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="NextFramePlayer 字标置于墨色背景之上，下方是一条胶片预览缩略图" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="NextFramePlayer — 精确到帧" />
+    <meta
+      name="twitter:description"
+      content="原生 macOS 播放，胶片预览与精准寻帧，另附可嵌入其他应用的播放器 Kit。"
+    />
+    <meta name="twitter:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-zh.png" />
+    <meta name="twitter:image:alt" content="NextFramePlayer 字标与胶片预览" />
   </head>
   <body>
-    <header class="site">
+    <a class="skip" href="#main">跳到正文</a>
+
+    <header class="site-head">
       <div class="wrap">
         <a class="brand" href="../">
-          <img src="../assets/icon-256.png" alt="" width="28" height="28" />
+          <img src="../assets/icon-512.png" alt="" width="26" height="26" />
           <span>NextFramePlayer</span>
         </a>
-        <nav class="site" aria-label="主导航">
+        <nav class="site-nav" aria-label="主导航">
           <a href="#features">功能</a>
+          <a href="#kit">可嵌入 Kit</a>
           <a href="#download">下载</a>
-          <a href="../" hreflang="en" lang="en">English</a>
+          <a href="#requirements">系统要求</a>
         </nav>
+        <div class="langs" role="group" aria-label="语言">
+          <a href="../" hreflang="en" lang="en">EN</a>
+          <span aria-current="page">中文</span>
+          <a href="../ja/" hreflang="ja" lang="ja">日本語</a>
+        </div>
       </div>
     </header>
 
-    <main>
+    <main id="main">
       <section class="hero">
         <div class="wrap">
-          <img class="icon" src="../assets/icon-256.png" alt="NextFramePlayer 应用图标" width="96" height="96" />
-          <h1>精确到那一帧。</h1>
-          <p class="lede">
-            一款为「翻找画面」而不是「从头看完」而生的原生 macOS 播放器。用触控板拖拽、跳到指定时间码，
-            直接落到你真正需要的那一帧。
-          </p>
-          <div class="actions">
-            <a class="button primary" href="#download">下载 Mac 版</a>
-            <a class="button quiet" href="https://github.com/ixiehao/NextFramePlayer">查看源代码</a>
+          <div class="hero-top">
+            <p class="eyebrow">公开测试版 · 0.1.0 (15)</p>
+            <h1>找到那一帧。</h1>
+            <p class="lede">
+              为审片而生的原生 macOS 播放器：时间轴下方是一条真实解码的胶片预览，触控板拖动跟得上手，
+              点击缩略图就落在你点的那一帧上。同一个播放器也做成可嵌入的 Kit，供你自己的 Mac 应用使用。
+            </p>
+            <div class="cta-row">
+              <a class="button button-primary" href="#download">下载 Mac 版</a>
+              <a class="button button-ghost" href="#kit">嵌入这个播放器</a>
+            </div>
+            <ul class="hero-meta">
+              <li>macOS 13 或更新</li>
+              <li>Apple 芯片与 Intel</li>
+              <li>ad-hoc 签名，未公证</li>
+              <li>MIT 许可</li>
+            </ul>
           </div>
-          <p class="note">最低部署目标 macOS 13 · 支持 Apple 芯片与 Intel · 全本地离线运行，无需账号</p>
+          <figure class="shot-frame" style="margin: 0">
+            <img
+              src="../assets/player-full.webp"
+              width="1728"
+              height="972"
+              fetchpriority="high"
+              decoding="async"
+              alt="NextFramePlayer 主窗口：暂停的视频画面，下方是十格胶片预览，左侧为播放列表侧边栏与音量控件"
+            />
+          </figure>
         </div>
       </section>
 
-      <section class="features wrap" id="features">
-        <article class="card">
-          <h2>逐帧定位</h2>
-          <p>
-            可以直接输入时间码，也可以单帧步进。定位按当前素材的帧率计算，不会粗暴地吸附到整秒。
-          </p>
-        </article>
-        <article class="card">
-          <h2>胶片预览条</h2>
-          <p>
-            时间轴下方是解码后的胶片预览，动手定位之前就能看清每个时间点对应的画面。
-          </p>
-        </article>
-        <article class="card">
-          <h2>触控板拖拽</h2>
-          <p>
-            横向、纵向与斜向滚动手势都能驱动时间轴，支持精细调节，惯性有明确上限。
-          </p>
-        </article>
-        <article class="card">
-          <h2>播放时不打扰</h2>
-          <p>
-            播放列表侧栏、播放速度、字幕、画中画与全屏一应俱全，播放中控件自动隐去。
-          </p>
-        </article>
-        <article class="card">
-          <h2>默认保护隐私</h2>
-          <p>
-            历史记录默认关闭，开启前不写入任何记录。数据不出本机，关闭后立即清除最近打开与已保存位置。
-          </p>
-        </article>
-        <article class="card">
-          <h2>原生且轻量</h2>
-          <p>
-            基于 SwiftUI 与 AVFoundation，解码交给硬件；空闲时会主动归还内存。
-          </p>
-        </article>
+      <section class="on-paper" id="why">
+        <div class="wrap">
+          <ul class="value-row">
+            <li>
+              <h3>寻帧可靠</h3>
+              <p>
+                输入时间码，或一帧一帧地走。播放器停在你确认的那一帧，而不是吸附到最近的整秒。
+              </p>
+            </li>
+            <li>
+              <h3>三档胶片范围</h3>
+              <p>
+                全片、10 秒、30 秒。播放器空闲时整条胶片仍然保持显示——不会出现空格，也不会重新解码闪一下。
+              </p>
+            </li>
+            <li>
+              <h3>原生手感，占用很轻</h3>
+              <p>
+                硬件解码、单一共享播放会话、空闲缓存释放，让一个约 2 MB 的应用在普通机器上也跟手。
+              </p>
+            </li>
+          </ul>
+        </div>
       </section>
 
-      <section class="download wrap" id="download">
-        <h2>下载</h2>
-        <p>NextFramePlayer 0.1.0 Beta 已发布到 GitHub Releases。应用使用 ad-hoc 签名，尚未通过 Apple 公证。</p>
-        <ul class="checklist">
-          <li>Apple 芯片版本，已在实机验证。</li>
-          <li>Intel 版本可交叉编译并打包，但尚未在 Intel 实机运行验证。</li>
-          <li>自行构建需要 Xcode 16 或更高版本，执行一次 <code>swift build</code> 即可。</li>
-        </ul>
-        <div class="actions">
-          <a class="button primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-AppleSilicon-Preview.zip">Mac（Apple 芯片）</a>
-          <a class="button quiet" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-Intel-Preview.zip">Mac（Intel）</a>
-          <a class="button quiet" href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">版本说明与校验值</a>
+      <section id="features">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">功能</p>
+            <h2>专门做那些常被跳过的部分。</h2>
+            <p>
+              播放本身是常规的 AVFoundation 工作。真正费时间的是浏览：找到某个瞬间、确认它，然后不丢位置地继续往下走。
+            </p>
+          </div>
+
+          <figure class="strip-figure">
+            <img
+              src="../assets/filmstrip.webp"
+              width="1728"
+              height="126"
+              loading="lazy"
+              decoding="async"
+              alt="胶片预览特写：由当前视频解码出的十张缩略图，播放头位于第一格"
+            />
+            <figcaption>
+              时间轴下方十格真实解码的缩略图。点一格就跳到那一帧；按住拖动可连续浏览。
+            </figcaption>
+          </figure>
+
+          <div class="grid">
+            <article class="card">
+              <h3>时间码与逐帧</h3>
+              <p>
+                ⌘J 打开跳转框，接受 6.5、00:00:06.500，也接受中文输入法的全角数字。J / L 前后五秒，方向键一帧。
+              </p>
+            </article>
+            <article class="card">
+              <h3>字幕与音轨</h3>
+              <p>
+                选择内嵌轨道，或载入 SRT、WebVTT、ASS/SSA 外挂字幕并单独调偏移。同目录的同名字幕会自动识别。
+              </p>
+            </article>
+            <article class="card">
+              <h3>画中画与全屏</h3>
+              <p>
+                系统画中画窗口与主窗口共享同一个播放会话。播放后控件自动隐藏，任何操作即唤回。
+              </p>
+            </article>
+            <article class="card">
+              <h3>A–B 区间循环</h3>
+              <p>
+                在时间轴上标出 A 与 B，反复看同一个瞬间。离开该区间仍保留标记；清除后恢复正常的播完即停。
+              </p>
+            </article>
+            <article class="card">
+              <h3>截图与旋转</h3>
+              <p>
+                把确认的那一帧存成或复制为全分辨率 PNG，已套用画面旋转、不含任何叠加控件。旋转不写回文件。
+              </p>
+            </article>
+            <article class="card">
+              <h3>默认私密</h3>
+              <p>
+                历史记录默认关闭。一关即清空最近视频与续播位置。任何数据都不离开这台 Mac。
+              </p>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="kit" id="kit">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">NextFramePlayerKit</p>
+            <h2>不用自己写播放器，直接嵌一个做完的。</h2>
+            <p>
+              这个应用里的播放器就是一个 Swift 包。加一条依赖，你的 Mac 应用立刻拥有视频画面、胶片预览、手势、
+              字幕、音轨和画中画——而菜单、队列和数据模型仍然是你自己的。
+            </p>
+          </div>
+
+          <div class="kit-grid">
+            <div>
+              <ul class="ticks">
+                <li><strong>一个产品，不引入外部依赖。</strong>不用 FFmpeg，不起辅助进程，不运行时下载。只有随包附带的 MediaPlayback 快照与 Tabler 图标，均为 MIT。</li>
+                <li><strong>占用很小。</strong>最多两个缩略图生成器、24 MiB 缓存预算、三级空闲回收；播放器隐藏时把空闲内存页交还系统。</li>
+                <li><strong>控制权留在宿主。</strong>窗口、菜单、快捷键、语言、存储都由宿主决定；Kit 只通过稳定 API 暴露会话、标记、截图与 A–B 区间。</li>
+                <li><strong>版本固定。</strong>每个宿主锁一个确切提交，Kit 前进不会悄悄改变已发布的应用。</li>
+              </ul>
+              <p style="margin: 0 0 12px">
+                <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
+                  接入教程
+                </a>
+              </p>
+            </div>
+            <div>
+              <pre><code>// Package.swift
+.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
+         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
+
+// 宿主 target 依赖
+.product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
+              <pre style="margin-top: 14px"><code>// SwiftUI 宿主
+PlayerView(session: session, markers: markers, language: .simplifiedChinese)
+    .task(id: video) { session.open(video, at: startTime) }
+    .onDisappear { session.close() }</code></pre>
+            </div>
+          </div>
+
+          <h3 style="margin: 40px 0 6px">已经在用这个 Kit 的应用</h3>
+          <p style="max-width: 42rem; color: var(--paper-dim)">
+            三个应用嵌入同一个播放器、锁定同一个标签提交，各自在它之上做自己的流程。
+          </p>
+          <ul class="hosts">
+            <li class="host">
+              <img
+                src="../assets/hosts/shotmap-zh.webp"
+                width="800"
+                height="502"
+                loading="lazy"
+                decoding="async"
+                alt="ShotMap 工作区：视频分镜网格与审片界面"
+              />
+              <div class="host-body">
+                <h3>ShotMap</h3>
+                <p>视频分镜与帧表，播放器直接嵌在审片工作区里。</p>
+                <a href="https://github.com/ixiehao/ShotMap">github.com/ixiehao/ShotMap →</a>
+              </div>
+            </li>
+            <li class="host">
+              <img
+                src="../assets/hosts/videolocator.webp"
+                width="800"
+                height="488"
+                loading="lazy"
+                decoding="async"
+                alt="Video Locator 素材库窗口，列出本地视频文件"
+              />
+              <div class="host-body">
+                <h3>Video Locator</h3>
+                <p>用描述搜索本地素材，结果在同一个胶片预览里打开，并回写标签。</p>
+                <a href="https://github.com/ixiehao/VideoLocator">github.com/ixiehao/VideoLocator →</a>
+              </div>
+            </li>
+            <li class="host">
+              <img
+                src="../assets/hosts/mp4flow.webp"
+                width="800"
+                height="554"
+                loading="lazy"
+                decoding="async"
+                alt="MP4Flow 转换队列与裁剪预览"
+              />
+              <div class="host-body">
+                <h3>MP4Flow</h3>
+                <p>MP4 转换与轻量剪辑，用这个播放器做裁剪预览和逐帧核对。</p>
+                <a href="https://github.com/ixiehao/MP4Flow">github.com/ixiehao/MP4Flow →</a>
+              </div>
+            </li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="on-paper" id="download">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">下载</p>
+            <h2>版本 0.1.0 (15)</h2>
+            <p>
+              需要 macOS 13.0 或更新。按你的 Mac 选对应的磁盘映像：打开，把应用拖进「应用程序」，然后启动。
+            </p>
+          </div>
+
+          <div class="downloads">
+            <article class="download">
+              <span class="badge badge-verified">已在 Apple 芯片实机验证</span>
+              <h3>Apple 芯片 Mac</h3>
+              <p class="detail">
+                适用于 M1、M2、M3 及更新。<code>arm64</code> 构建，磁盘映像 1.1 MB。
+              </p>
+              <a
+                class="button button-primary"
+                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg"
+              >
+                下载 DMG
+              </a>
+              <p class="detail">
+                <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256">SHA-256</a>
+                · ad-hoc 签名
+              </p>
+            </article>
+
+            <article class="download">
+              <span class="badge">交叉编译，未在 Intel 实机运行</span>
+              <h3>Intel Mac</h3>
+              <p class="detail">
+                适用于 macOS 13 或更新、Intel 处理器的 Mac。<code>x86_64</code> 构建，磁盘映像 1.1 MB。
+              </p>
+              <a
+                class="button button-primary"
+                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg"
+              >
+                下载 DMG
+              </a>
+              <p class="detail">
+                <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256">SHA-256</a>
+                · ad-hoc 签名
+              </p>
+            </article>
+          </div>
+
+          <ol class="steps">
+            <li>打开下载好的 DMG，把 <strong>NextFramePlayer</strong> 拖到「应用程序」文件夹快捷方式上。</li>
+            <li>从「应用程序」启动。这一版是 ad-hoc 签名、未经公证，macOS 可能拦下首次启动。</li>
+            <li>若被拦下，打开「系统设置 → 隐私与安全性」，点「仍要打开」，再确认一次。</li>
+            <li>按 ⌘O 打开视频，或直接把文件拖到窗口上。胶片预览会出现在时间轴下方。</li>
+          </ol>
+
+          <p class="download-alt">
+            也可以下载：<a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-AppleSilicon-Preview.zip">Apple 芯片 ZIP</a>、
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-Intel-Preview.zip">Intel ZIP</a>、
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/SHA256SUMS.txt">SHA256SUMS.txt</a>，
+            以及<a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">发布说明</a>。
+          </p>
+        </div>
+      </section>
+
+      <section id="requirements">
+        <div class="wrap split">
+          <div>
+            <p class="kicker">系统要求与限制</p>
+            <h2>这一版覆盖到什么，不覆盖什么。</h2>
+            <dl class="spec-list">
+              <div><dt>系统</dt><dd>macOS 13.0 或更新，Apple 芯片或 Intel</dd></div>
+              <div><dt>格式</dt><dd>AVFoundation 能解的都行。已用 H.264、HEVC、可变帧率、长 GOP、4K H.264 素材验证</dd></div>
+              <div><dt>签名</dt><dd>ad-hoc 签名（<code>codesign --sign -</code>），未经 Apple 公证</dd></div>
+              <div><dt>界面语言</dt><dd>英语与简体中文，可在运行时切换</dd></div>
+              <div><dt>体积</dt><dd>安装后约 2 MB，磁盘映像 1.1 MB</dd></div>
+              <div><dt>网络</dt><dd>不使用。无账号、无埋点、无更新检查</dd></div>
+            </dl>
+          </div>
+          <div>
+            <h2>已知限制</h2>
+            <p class="note">
+              Intel 版经过交叉编译、签名与结构校验，但从未在 Intel 机器上运行过。Intel 上的解码、
+              窗口适配与触控板手感尚无结论。
+            </p>
+            <p class="note">
+              HDR、10-bit 与杜比视界素材未测试。复杂的 ASS/SSA 排版按样式文本播放，不做逐字定位。
+            </p>
+            <p class="note">
+              因为未公证，首次启动需要一次 Gatekeeper 确认。除应用包内的内容外，只有你自己的偏好设置，
+              以及在你开启后才会记录的最近视频与续播位置。
+            </p>
+          </div>
+        </div>
+      </section>
+
+      <section class="on-paper" id="feedback">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">反馈</p>
+            <h2>遇到某一帧不太对？</h2>
+            <p>
+              请附上 macOS 版本、Mac 机型和文件类型一起反馈。测试记录与兼容性清单都在仓库里。
+            </p>
+          </div>
+          <div class="cta-row" style="margin: 0">
+            <a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">
+              提交问题
+            </a>
+            <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/TESTING.md">
+              测试记录
+            </a>
+            <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer">
+              源码
+            </a>
+          </div>
         </div>
       </section>
     </main>
 
-    <footer class="site">
+    <footer class="site-foot">
       <div class="wrap">
-        <a href="https://github.com/ixiehao/NextFramePlayer">源代码</a>
-        <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">报告问题</a>
-        <a href="https://github.com/ixiehao">开发者 ixiehao</a>
-        <span class="spacer"></span>
-        <span>MIT 许可</span>
+        <a href="https://github.com/ixiehao/NextFramePlayer">源码</a>
+        <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">问题反馈</a>
+        <a href="https://github.com/ixiehao">ixiehao</a>
+        <span class="legal">MIT 许可 · MediaPlayback 与 Tabler Icons 亦为 MIT · © 2026 ixiehao</span>
       </div>
     </footer>
   </body>

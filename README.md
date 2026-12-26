@@ -1,106 +1,146 @@
 # NextFramePlayer
 
-**快速浏览视频，精确找到画面。** 这是基于 MediaPlayback 的 macOS 原生播放器。使用 SwiftUI、AppKit 和 AVFoundation，打开本地视频无需另装解码工具。
+**快速浏览视频，精确找到画面。** 基于 AVFoundation 的 macOS 原生播放器：时间轴下方是一条真实解码的胶片预览，触控板拖动跟得上手，点击缩略图就落在你点的那一帧。同一个播放器也作为 Swift 包 **NextFramePlayerKit** 发布，可直接嵌入你自己的 Mac 应用。
 
-官网 <https://ixiehao.github.io/NextFramePlayer/>（[中文](https://ixiehao.github.io/NextFramePlayer/zh/)）· 源代码 <https://github.com/ixiehao/NextFramePlayer> · 报告问题 <https://github.com/ixiehao/NextFramePlayer/issues/new/choose>
+[官网](https://ixiehao.github.io/NextFramePlayer/zh/) · [English](README.en.md) · [日本語](README.ja.md) · [源代码](https://github.com/ixiehao/NextFramePlayer) · [报告问题](https://github.com/ixiehao/NextFramePlayer/issues/new/choose)
 
-## 公开测试版
+<img src="website/assets/player-full.webp" width="880" alt="NextFramePlayer 主窗口：暂停的视频画面，下方是十格胶片预览，左侧为播放列表侧栏与音量控件">
 
-[NextFramePlayer 0.1.0 Beta](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1) 提供 Apple 芯片和 Intel 的独立安装包，最低部署目标为 macOS 13。Apple 芯片已在实机验证，Intel 仅通过交叉编译与包结构校验。应用使用 ad-hoc 签名，尚未完成 Apple 公证。源代码（含公开 Kit 标签的本项目源码）采用 [MIT 许可](LICENSE)。
+## 下载
+
+公开测试版 **0.1.0 (15)**，需要 macOS 13.0 或更新。按芯片选一个磁盘映像，打开后把应用拖进「应用程序」。
+
+| 芯片 | 安装包 | 大小 | 签名 | 验证状态 |
+| --- | --- | --- | --- | --- |
+| Apple 芯片（arm64） | [NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256) | 1.1 MB | ad-hoc，未公证 | 已在本机实机安装、启动、播放验证 |
+| Intel（x86_64） | [NextFramePlayer-0.1.0-Mac-Intel.dmg](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256) | 1.2 MB | ad-hoc，未公证 | **仅交叉编译、签名与包结构校验，从未在 Intel 实机运行** |
+
+同名 ZIP 与 `SHA256SUMS.txt` 保留在 [v0.1.0-beta.1 发布页](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1)。
+
+### 安装
+
+1. 打开下载的 DMG，把 **NextFramePlayer** 拖到「应用程序」文件夹快捷方式上。
+2. 从「应用程序」启动。这一版是 ad-hoc 签名、未经 Apple 公证，macOS 可能拦下首次启动。
+3. 若被拦下：打开「系统设置 → 隐私与安全性」，点「仍要打开」，再确认一次。
+4. 按 ⌘O 打开视频，或把文件拖到窗口上。胶片预览出现在时间轴下方。
+
+校验下载（可选）：
+
+```sh
+shasum -a 256 NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg   # 与 .dmg.sha256 内容一致
+```
 
 ## 功能
 
-- Finder「打开方式」、拖入视频、⌘O，并浏览同目录或手动添加到播放列表的上一个或下一个视频。
-- 视频画布配半透明标题栏、底栏和右侧栏，侧栏上方为播放列表、下方为标记，共用连续滚动区域。
-- 普通窗口按视频实际显示比例调整，横屏、竖屏和带旋转信息的视频换片后自动贴合；播放、暂停及控件显隐期间窗口和画面尺寸保持稳定。
-- 视频画面、胶片条或进度轨上用鼠标滚轮、触控板滑动浏览，Option 微调。
-- 胶片支持全片、10 秒和 30 秒范围。先显示播放头附近的画面，再成批补齐其余缩略图。悬停可独立预览，点击定位到该图实际采样时刻，拖动可连续浏览。
-- 触控板与滚轮手感集中由 `TimelineWheelTuning` 定义：画面跟随输入的节拍为 16ms（显示刷新率），抬手后 80ms 内提交定位并保留触控板惯性尾部；主轴锁定要求累计 3 点以上的位移，避免斜向滑动被首个到达的轴抢占。胶片与时间轴的定位预览走固定 33ms 节拍，不再在每次 seek 之后额外等待一个周期。
-- 空闲内存自动回收：暂停且无操作 20 秒后，只回收当前不可见的缩略图，屏幕上正在显示的那一整条胶片（全片、10 秒、30 秒任一范围）原样保留，不会出现空格或重新解码的闪动；应用被隐藏或播放器窗口关闭时取消在途解码、清空全部缩略图并归还 `malloc` 空闲页，重新显示或切回前台时自动重建同一条胶片。换片时旧缓存整体丢弃，旧解码任务的回写被请求代次、媒体身份与挂起标志三重拦截。缓存由单一 `cachedBytes` 信号驱动刷新，等尺寸替换同样会重绘。
-- 简洁控制栏提供播放暂停、时间码、进度、音量、倍速及全屏。逐帧、±5 秒、前后视频、复制已确认时间码可从原生菜单或相应快捷键使用。
-- 「播放 → 播放方式」提供播放完停止、顺序播放、单片循环和列表循环四种互斥选项，跨重启记忆。结束行为只由当前媒体真实播放完成触发，手动拖到末尾、逐帧到最后或暂停都不会跳片；片尾同一时刻发出的较新定位（如拖动或跳时）优先于排队中的自动跳片与单片回环，重复的片尾通知不会重复触发；在系统画中画等原生外部播放控制中起播同样只触发一次真实片尾，外部定位或暂停会使旧片尾失效；自动续播从下一部开头起播，加载失败时停在该项并显示原有错误提示。
-- 历史记录默认关闭。开启后，「文件 → 最近打开」记录成功打开的本地视频（去重、最近在前、最多 20 条），失效路径提示原因并保留当前播放与队列，可移除单条或清除列表；最近文件与断点续播记录可分别清除。右侧播放列表支持右键「在 Finder 中显示」「从播放列表移除」「上移」「下移」「按名称排序」，并支持行内拖放调整顺序，手动调整的队列不会被目录扫描结果覆盖。
-- 播放控制新增键盘直达：J / L 前后 5 秒，Option + ← / → 跳到视频起点或终点并停在目标帧，↑ / ↓ 每次 5% 调节音量，M 静音，⌘J 跳转到时间，点击右侧时间文本在总时长与剩余时长间切换；「播放」菜单同步显示键位与当前状态。
-- 「窗口 → 显示视频信息」或 ⌘I 打开非模态系统面板，异步显示文件名、位置、容器、时长、文件大小、编码/显示分辨率、宽高比、视频编码、名义帧率、音轨编码、声道、采样率及轨道数，可复制纯文本；换片与左/右旋转后立即刷新，显示分辨率与宽高比跟随当前画面（640×360 右转后显示 360×640、9:16，编码分辨率仍是 640×360），未知字段明确标注不可用，VFR 仅显示名义帧率。
-- 「视图」菜单提供「窗口置顶」以及实际大小（⌘1）、50%（⌘2）、适合屏幕（⌘3）；置顶默认关闭并可记忆，勾选后原生窗口层级立即生效（与设置面板共用同一偏好），进入全屏或系统画中画时让位于系统层级，回到普通窗口恢复。应用菜单提供「设置…」（⌘,）集中播放方式、时间显示、隐私、窗口置顶与恢复默认。「隐私 → 保存历史记录」默认关闭，用户主动开启后从下一次打开视频起记录；关闭立即清除本应用最近打开及已保存的播放位置。旧版本没有明确开启偏好的历史也在启动时清理，已有明确选择保留。恢复默认保留此隐私选择。
-- 「播放 → 区间循环」在时间轴上以 A/B 区间呈现：在确认时刻设置 A、B 后循环复看，手动定位到区间外暂停循环但保留区间，清除后恢复自然片尾策略；进入系统画中画时暂停并保留用户开关，退出时若位置已被移到区间外则不恢复循环、只保留 A/B。A–B 的真实媒体探针结果见 [测试文档](docs/TESTING.md)。
-- 可选连接 VideoLocator 的主数据库，在当前视频时间轴和标记面板显示、筛选及点击标签标记。
-- 字幕按钮可选择 AVFoundation 支持的内嵌字幕轨、导入 SRT、WebVTT 和 ASS/SSA 文本字幕、关闭字幕及调整外置字幕同步。同名本地字幕可自动关联。
-- 「视频」菜单支持向左/右旋转 90° 与恢复原始方向；播放画面、窗口适配、胶片缩略图及悬停预览同步旋转，源文件与时间轴不变。
-- 「视频」菜单可保存或复制当前确认帧的全分辨率 PNG，包含视频显示方向，保留播放状态。
-- 历史记录开启时默认记忆每个本地视频的播放位置，可在「播放」菜单关闭或选择从头播放。
-- 「音频」菜单列出可切换的原生音轨；底栏的画中画按钮和「视频」菜单可打开 macOS 系统浮动播放器。
-- `NextFramePlayerKit` 可由其他 SwiftPM 项目嵌入，`VideoLocatorBridge` 可独立选择使用。Kit 原生独立：无外部包、无运行时外部程序，唯一内嵌依赖为随仓库分发的 MediaPlayback 源码快照。
-- 宿主接入、版本管理与统一升级流程见公用规范 [Kit接入与更新规范](docs/Kit接入与更新规范.md)；当前 Kit 版本清单在 `KitVersion.json`（`Kit-v0.2.1`，冻结提交 `9ab121e`），ShotMap、MP4Flow、VideoLocator 已按该规范升级并锁定同一基线（`NextFramePlayerKit.lock.json`）。执行 `bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
+**胶片预览与寻帧**
+- 时间轴下方十格真实解码的缩略图，支持全片、10 秒、30 秒三档范围；先出播放头附近，再成批补齐其余。
+- 悬停独立预览，单击跳到该图的实际采样时刻，拖动连续浏览；Option 微调并抑制惯性尾部。
+- 暂停且空闲 20 秒后只回收当前不可见的缩略图，屏幕上那条胶片原样保留——不会出现空格或重新解码的闪动。应用隐藏或窗口关闭时清空缓存并归还空闲内存页，回来后自动重建同一条胶片。
 
-部署目标 macOS 13+，支持跟随系统、手动切换简体中文和英文；切换后菜单、面板与主窗口所有控件名称、提示和正文即时更新。当前格式范围由 macOS AVFoundation 的实际解码能力决定。H.264、HEVC、VFR、长 GOP 和 4K 的本地合成素材可用 [兼容矩阵](docs/TESTING.md) 验证，HDR 与实际复杂素材仍需补测。
+**定位与播放**
+- ⌘J 打开跳转框，接受 `6.5`、`00:00:06.500`，也接受中文输入法的全角数字；J / L 前后五秒，方向键一帧。
+- 触控板与滚轮手感集中在 `TimelineWheelTuning`：画面跟随输入的节拍 16 ms，抬手 80 ms 内提交定位并保留惯性尾部；主轴锁定需累计 3 点以上位移，避免斜向滑动被首个到达的轴抢占。
+- 播放方式四种：播完停止、顺序播放、单片循环、列表循环；片尾行为只由真实播放完成触发，拖到末尾或逐帧到末尾都不跳片。
 
-> **Intel 实机尚未验证。** 仓库提供 `x86_64` 包且交叉编译、打包、签名流程均通过，但本轮及此前所有验证都在 Apple 芯片实机完成，没有在 Intel Mac 上运行过任何构建产物。Intel 版本兼容性、性能与触控板手感均为未验证状态，详见 [已知边界](docs/TESTING.md#七已知边界与待验项)。
+**字幕、音轨与画面**
+- 内嵌字幕轨，或导入 SRT、WebVTT、ASS/SSA 文本字幕并 ±0.1 秒调同步；同目录同名文件自动关联。
+- 「音频」菜单切换原生音轨；系统画中画与主窗口共用同一个播放会话。
+- 左/右旋转 90°，播放画面、窗口适配、缩略图与悬停预览同步旋转；源文件不改。
+- 保存或复制当前确认帧的全分辨率 PNG，已套用显示旋转，不含字幕与窗口控件。
+- 可选连接 VideoLocator 主数据库（只读 SQLite），在当前视频时间轴和标记面板显示、筛选并点击标签；连接不可用时不影响正常播放。
 
-## 打开和操作
+**A–B 区间循环**
+- 在时间轴标出 A 与 B 反复复看；定位到区间外暂停循环但保留标记，清除后恢复正常片尾。系统真实媒体探针结果见 [测试文档](docs/TESTING.md)。
 
-| 操作 | 作用 |
-| --- | --- |
-| ⌘O | 打开视频 |
-| Space | 播放/暂停 |
-| ← / → | 后退/前进一帧（支持逐帧的媒体） |
-| Shift + ← / → | 前后移动五帧 |
-| 鼠标滚轮 / 触控板双指滑动 | 上前、下后；右前、左后 |
-| Option + 滑动、拖动 | 更细定位 |
-| ⌘[ / ⌘] | 上一个/下一个视频 |
-| ⌃⌘F | 进入 / 退出全屏幕 |
-| ⇧⌘S / ⌥⌘C | 保存当前帧 PNG / 复制当前帧 |
-| ⌥⌘R / ⇧⌥⌘R | 顺时针 / 逆时针旋转画面 90° |
-| ⌥⌘S | 显示 / 隐藏侧栏 |
-| ⌥⌘F | 显示 / 隐藏胶片预览条 |
-| ⌥⌘L | 显示 / 隐藏播放列表 |
-| J / L | 后退 / 前进 5 秒 |
-| Option + ← / → | 跳到视频起点 / 终点（停在目标帧，不恢复播放） |
-| ↑ / ↓ | 音量增加 / 减少 5% |
-| M | 静音 / 取消静音 |
-| ⌘J | 跳转到时间…（直接键入，点击「跳转」或按回车确认，Esc 取消） |
-| ⌘I | 显示 / 隐藏视频信息 |
-| ⌘, | 设置… |
-| ⌘1 / ⌘2 / ⌘3 | 实际大小 / 50% / 适合屏幕 |
+**窗口、信息与隐私**
+- 普通窗口按视频显示比例自适应，横竖屏与带旋转信息的视频换片后自动贴合；窗口置顶、实际大小 / 50% / 适合屏幕。
+- ⌘I 视频信息面板：容器、时长、文件大小、编码与显示分辨率、宽高比、帧率、音轨细节，可复制纯文本。
+- 历史记录默认关闭，一关即清空最近视频与续播位置。无账号、无埋点、无网络请求。
 
-按 ⌘J 或点击当前时间，原时间会自动选中。中文输入法下可直接输入 `6.5`、`００：０６。５` 或 `00:00:06.500`，也可用逗号作小数点。输入框下方显示可跳转的时间范围。格式错误或超出片长时，同一行会显示提示，改正后可直接跳转。未完成的时间和未确认的输入法候选不会触发跳转。
+## NextFramePlayerKit：把播放器嵌进你的应用
 
-单击视频画面可播放或暂停，双击切换全屏，按住视频画面拖动可移动普通窗口。胶片和进度轨上的拖动用于连续定位，播放中滚动或定位拖动结束后恢复之前的播放状态。暂停中定位则保持暂停。标记点击结束后停留在目标时间点。源视频保持只读。
+这个应用里的播放器就是 `NextFramePlayerKit` 这个 Swift 包本身，不是另做的一份 SDK。加一条依赖，你的 Mac 应用就有视频画面、胶片预览、手势、字幕、音轨和画中画，而菜单、队列和数据模型仍然是你自己的。
 
-「视图」菜单统一控制侧栏、胶片预览条、播放列表、标记面板和全屏。播放列表与标记在同一个侧栏，可分别显隐，关闭所有区段时收起侧栏。隐藏胶片条仍有可拖动的全片进度轨。普通窗口和全屏共用半透明覆盖式控件，标题栏采用 56% 黑色遮罩，底栏和侧栏采用 64% 黑色遮罩。开始播放、后续活动结束或鼠标移出后约 0.65 秒底栏向下滑出，标题栏和浮动侧栏同步隐藏；暂停时从底部滑入，视频与窗口尺寸保持稳定。移动指针、点击、滑动或按键即可唤醒。全屏时标题栏右端提供带文字和 Tabler 图标的「退出全屏幕」按钮，鼠标移至该按钮时保持显示；点击即可回到普通窗口。定位、悬停控件和弹出菜单期间保留控制栏。倍速按钮一次点击直接列出全部速度。「语言」菜单即时切换界面语言。 应用菜单第一组「关于 NextFramePlayer」使用系统外观，展示正式应用图标、当前包版本与构建号、简短简介、按「官网 · 源代码 · 报告问题」排列的三项官方入口及开发者链接，官网随界面语言切换（英文根路径、中文 `/zh/`）；版本行可复制版本信息，「许可与致谢」可离线阅读本项目、MediaPlayback 和 Tabler Icons 的 MIT 许可证。「帮助」菜单提供系统菜单搜索和离线操作说明、常用快捷键。
+- **一个产品，无外部依赖。** 不用 FFmpeg，不起辅助进程，不运行时下载。唯一内嵌依赖是随仓库分发的 MediaPlayback 源码快照；图标为 Tabler Icons 子集。均为 MIT。
+- **占用很小。** 最多两个缩略图生成器、24 MiB 缓存预算、三级空闲回收；播放器隐藏或窗口关闭时取消在途解码、清空缓存并把空闲内存页交还系统。
+- **控制权留在宿主。** 窗口、菜单、快捷键、语言、存储由宿主决定；Kit 通过稳定 API 暴露会话、标记、截图与 A–B 区间。
+- **版本固定。** 每个宿主锁一个确切提交，Kit 前进不会悄悄改变已发布的应用。
 
-先用全片胶片找到大致时刻，需要更细局部浏览时，从「视图 → 胶片预览范围」选择「10 秒」或「30 秒」。胶片、标记和进度轨同步缩放，局部档位的滚动更细，连续手势锁定主轴并限制惯性尾部，触边逐段平移范围。鼠标停在胶片条上出现独立帧预览，播放状态保持；单击缩略图跳到该图的实际采样时刻，拖动则连续浏览。按住 Option 微调，并抑制惯性尾部。
+```swift
+// Package.swift
+.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
+         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
 
-拖动普通窗口的边缘会保持画面宽高比。「视图 → 窗口贴合视频」可重新调整由系统排列或缩放后的窗口。窗口尺寸受屏幕可用空间约束；全屏和极端比例的视频优先完整显示原画面。
-
-从底部 CC 图标或「字幕」菜单添加字幕文件。SRT、WebVTT、ASS/SSA 文本使用统一的清晰显示样式，按原生确认画面时刻同步播放；ASS/SSA 的复杂特效与排版留待后续渲染支持。外置字幕可提前、推后 0.1 秒或恢复同步。切换影片时自动检查精确同名的本地字幕，主动加载的字幕作用于当前影片。内嵌字幕由 macOS 原生媒体轨道负责，具体格式取决于 AVFoundation。旋转仅改变显示方向，切换影片恢复原向。
-
-截图直接解码当前确认时刻的原始画面并应用显示旋转，可在播放或暂停时使用。PNG 保存位置由用户选择，播放器叠加的字幕与窗口控件不参与截图。「播放 → 记忆播放位置」在保存历史记录开启时可用，记录保存在本机；可用「从头播放」清除当前视频的续播点。通过「音频」菜单查看并切换可选音轨。画中画使用系统播放器，与主窗口共用播放会话；需要系统支持，手动旋转的视频需先恢复方向，外置字幕在系统画中画中不显示。
-
-## VideoLocator 标签
-
-打开视频后，从「文件 → 标记数据 → 连接标记数据库…」选择素材库根目录中的 `VideoLocator.catalog.sqlite3`，也可从侧栏的标记区连接。有效标记在时间轴上以小标记呈现，标记区列出标签及其时间。用标签菜单勾选要显示的标签，或者在「视图」菜单隐藏时间轴标记。时间轴标记的显示偏好跨重启保存，标签筛选随数据库连接会话生效。刷新从当前数据库重新读取，断开清除本次连接。
-
-连接使用 SQLite 只读模式。根据素材库目录、视频相对路径及文件身份核对当前视频，时间戳元数据变化时只验证当前已打开文件的 SHA-256。仅读取匹配视频的有效时间标记。索引失效、无法访问、处于写入状态或没有匹配记录时，可继续正常播放。首版适配 VideoLocator 当前 v1 每库主索引，随子目录保存的 `VideoLocator.sqlite3` 恢复备份属于后续支持范围。数据库连接在当前运行会话内有效。
-
-## 开发与本地试用
-
-从本目录执行。已验证工具链为 Xcode 27.2、Swift 编译器 6.4.2，包清单为 Swift tools 5.9，使用 Swift 5 语言模式。无外部 SwiftPM 依赖。
-
-```sh
-bash Scripts/make-fixtures.sh
-bash Scripts/make-fixtures.sh --out .build/seek-fixtures flash
-bash Scripts/make-fixtures.sh --out .build/subtitle-fixtures subtitles
-bash Scripts/make-audio-fixture.sh
-bash Scripts/make-build14-fixtures.sh
-NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" \
-NEXTFRAMEPLAYER_TEST_FLASH_VIDEO="$PWD/.build/seek-fixtures/h264-flash-320x180-120s.mp4" \
-NEXTFRAMEPLAYER_TEST_SUBTITLE_VIDEO="$PWD/.build/subtitle-fixtures/h264-subtitles-640x360-30fps-12s.mp4" \
-NEXTFRAMEPLAYER_TEST_AUDIO_VIDEO="$PWD/.build/qa-fixtures/h264-audio-tracks-640x360-30fps-12s.mp4" swift test --disable-sandbox
-bash Scripts/check-compatibility.sh
-bash Scripts/probe-range-loop.sh
-bash Scripts/build-app.sh arm64
-bash Scripts/build-app.sh x86_64
+// 宿主 target 依赖
+.product(name: "NextFramePlayerKit", package: "NextFramePlayer")
 ```
 
-夹具脚本生成合成视频，音轨夹具包含两路测试音。不设置 `NEXTFRAMEPLAYER_TEST_VIDEO` 时原生媒体集成测试会跳过。`probe-range-loop.sh` 以 `NEXTFRAMEPLAYER_RANGE_PROBE=1` 只运行 A–B 区间循环真实媒体探针，结果同时写入 `.build/range-loop-probe.log`。`make-build14-fixtures.sh` 另外生成歌单、同名文件、损坏文件与 A–B 长 GOP 片段到 `.build/build14-fixtures`，供片尾、队列、置顶、信息面板与语言回归使用。打包脚本在 `dist/<架构>/` 生成本地原型 `.app`，仅对打包副本移除本地符号后使用 ad-hoc 签名，SwiftPM 构建目录保留原始可执行文件。公开测试版同样使用 ad-hoc 签名，尚未公证。技术说明和宿主接入示例见 [开发文档](docs/README.md)，可复现验收见 [TESTING](docs/TESTING.md)，共享代码和图标许可见 [NOTICE](NOTICE.md)。定稿图标的设计源、生成参数和配色见 [VI 颜色体系](docs/VI-颜色体系.md)。
+```swift
+// SwiftUI 宿主
+PlayerView(session: session, markers: markers, language: .simplifiedChinese)
+    .task(id: video) { session.open(video, at: startTime) }
+    .onDisappear { session.close() }
+```
+
+固定的 `9ab121e` 是标签 **Kit-v0.2.1** 的提交。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](docs/README.md) 与 [Kit 接入与更新规范](docs/Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
+
+### 已接入的应用
+
+三个应用嵌入同一个播放器、锁定同一个基线提交，各自在它之上做自己的流程：
+
+| | ShotMap | Video Locator | MP4Flow |
+| --- | --- | --- | --- |
+| 截图 | <img src="website/assets/hosts/shotmap-zh.webp" width="230" alt="ShotMap 工作区：视频分镜网格与审片界面"> | <img src="website/assets/hosts/videolocator.webp" width="230" alt="Video Locator 素材库窗口，列出本地视频文件"> | <img src="website/assets/hosts/mp4flow.webp" width="230" alt="MP4Flow 转换队列与裁剪预览"> |
+| 用途 | 视频分镜与帧表，播放器直接嵌在审片工作区 | 用描述搜索本地素材，结果在同一个胶片预览里打开并回写标签 | MP4 转换与轻量剪辑，用播放器做裁剪预览和逐帧核对 |
+| 链接 | [github.com/ixiehao/ShotMap](https://github.com/ixiehao/ShotMap) | [github.com/ixiehao/VideoLocator](https://github.com/ixiehao/VideoLocator) | [github.com/ixiehao/MP4Flow](https://github.com/ixiehao/MP4Flow) |
+
+## 常用快捷键
+
+| 操作 | 快捷键 |
+| --- | --- |
+| 打开视频 | ⌘O |
+| 播放 / 暂停 | Space |
+| 后退 / 前进一帧 | ← / → |
+| 前后五帧 | ⇧← / ⇧→ |
+| 后退 / 前进 5 秒 | J / L |
+| 跳到起点 / 终点 | ⌥← / ⌥→ |
+| 跳转到时间 | ⌘J |
+| 上一个 / 下一个视频 | ⌘[ / ⌘] |
+| 保存当前帧 / 复制当前帧 | ⇧⌘S / ⌥⌘C |
+| 顺时针 / 逆时针旋转 | ⌥⌘R / ⇧⌥⌘R |
+| 侧栏 / 胶片 / 播放列表 | ⌥⌘S / ⌥⌘F / ⌥⌘L |
+| 视频信息 | ⌘I |
+| 音量 ±5% / 静音 | ↑ / ↓ · M |
+| 全屏 | ⌃⌘F |
+| 实际大小 / 50% / 适合屏幕 | ⌘1 / ⌘2 / ⌘3 |
+| 设置 | ⌘, |
+
+## 系统要求与已知限制
+
+- **系统**：macOS 13.0 或更新，Apple 芯片或 Intel。
+- **格式**：AVFoundation 能解的格式。已用 H.264、HEVC、VFR、长 GOP、4K H.264 的合成素材验证，见 [兼容矩阵](docs/TESTING.md)。
+- **界面语言**：英语与简体中文，运行时即时切换；官网另提供日语说明页。
+- **签名**：ad-hoc（`codesign --sign -`），未经 Apple 公证，首次启动需一次 Gatekeeper 确认。
+- **Intel**：`x86_64` 包已交叉编译、签名并校验包结构，但从未在 Intel 实机运行。解码、窗口适配与触控板手感未验证。
+- **未测**：HDR、10-bit、Dolby Vision 素材；复杂 ASS/SSA 排版按样式文本播放，不做逐字定位。
+- **写入范围**：除应用包内内容外，只写本应用偏好，以及在你开启历史记录后的最近视频与续播位置。
+
+## 反馈
+
+遇到某一帧表现异常，请附上 macOS 版本、Mac 机型和文件类型，到 [Issues](https://github.com/ixiehao/NextFramePlayer/issues/new/choose) 反馈。测试记录与兼容性清单见 [TESTING](docs/TESTING.md)。
+
+## 从源码构建
+
+已验证工具链为 Xcode 27.2、Swift 6.4.2，包清单为 Swift tools 5.9。无外部 SwiftPM 依赖。
+
+```sh
+bash Scripts/build-app.sh arm64     # 生成本地原型 .app 到 dist/arm64/
+bash Scripts/package-dmg.sh         # 生成可拖入「应用程序」的 DMG 到 dist/
+swift test --disable-sandbox        # 需要先跑 Scripts/make-fixtures.sh 生成合成素材
+```
+
+打包细节、夹具脚本与完整验证命令见 [开发文档](docs/README.md)；DMG 的可复现构建见 [安装包构建](docs/INSTALLER-BUILD.md)。
+
+## 许可
+
+本项目采用 [MIT 许可](LICENSE)。第三方组件与图标许可见 [NOTICE](NOTICE.md)：MediaPlayback（MIT）、Tabler Icons Outline v3.57.0（MIT）。三个许可证全文随应用包分发，可在「关于 NextFramePlayer → 许可与致谢」离线阅读。

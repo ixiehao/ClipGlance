@@ -4,10 +4,21 @@
     <loc>https://ixiehao.github.io/NextFramePlayer/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/NextFramePlayer/zh/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/NextFramePlayer/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/NextFramePlayer/"/>
   </url>
   <url>
     <loc>https://ixiehao.github.io/NextFramePlayer/zh/</loc>
     <xhtml:link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/"/>
     <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/NextFramePlayer/zh/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/NextFramePlayer/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/NextFramePlayer/"/>
+  </url>
+  <url>
+    <loc>https://ixiehao.github.io/NextFramePlayer/ja/</loc>
+    <xhtml:link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/"/>
+    <xhtml:link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/NextFramePlayer/zh/"/>
+    <xhtml:link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/NextFramePlayer/ja/"/>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/NextFramePlayer/"/>
   </url>
 </urlset>
