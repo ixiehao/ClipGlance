@@ -43,6 +43,12 @@ This file describes the product site at https://ixiehao.github.io/NextFramePlaye
 - [FAQ](https://ixiehao.github.io/NextFramePlayer/#faq): 15 questions, collapsed on the page, each answered in its first sentence.
 - [Download and requirements](https://ixiehao.github.io/NextFramePlayer/#download): per-architecture disk images, checksums, install steps, specs and known limits.
 
+## Markdown mirrors
+
+- [NextFramePlayer landing page (English)](https://ixiehao.github.io/NextFramePlayer/index.md): the product page as Markdown, same facts and links.
+- [NextFramePlayer 中文页面](https://ixiehao.github.io/NextFramePlayer/zh/index.md): 简体中文 Markdown 镜像。
+- [NextFramePlayer 日本語ページ](https://ixiehao.github.io/NextFramePlayer/ja/index.md): 日本語の Markdown ミラー。
+
 ## Source, releases and documentation
 
 - [Source code](https://github.com/ixiehao/NextFramePlayer): Swift, MIT.
@@ -55,7 +61,7 @@ This file describes the product site at https://ixiehao.github.io/NextFramePlaye
 ## Licence and attribution
 
 - [MIT License](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE): applies to NextFramePlayer, NextFramePlayerKit, the bundled MediaPlayback snapshot and Tabler Icons.
-- [Third-party notices](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE).
+- [Third-party notices](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md).
 - Author: ixiehao (https://github.com/ixiehao).
 
 ## Optional

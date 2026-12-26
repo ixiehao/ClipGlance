@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Check the published website: markup, language pages, local assets, social cards,
-structured data, FAQ parity, llms.txt, robots and the sitemap.
+structured data, FAQ parity, Markdown mirrors, llms.txt, robots and the sitemap.
 
 Runs in CI (`.github/workflows/deploy-pages.yml`) and locally:
     python3 Scripts/check-site.py
@@ -44,6 +44,13 @@ PAGES = {
     "en": (SITE / "index.html", f"{ORIGIN}/", "og-en.png", "Download DMG"),
     "zh-Hans": (SITE / "zh" / "index.html", f"{ORIGIN}/zh/", "og-zh.png", "下载 DMG"),
     "ja": (SITE / "ja" / "index.html", f"{ORIGIN}/ja/", "og-ja.png", "DMG をダウンロード"),
+}
+
+# lang tag -> Markdown mirror of that language page, site-relative.
+MARKDOWN = {
+    "en": "/index.md",
+    "zh-Hans": "/zh/index.md",
+    "ja": "/ja/index.md",
 }
 
 # The primary keyword each language must carry in <title> and meta description.
@@ -497,11 +504,16 @@ def main() -> int:
             if alts.get(hl) != href:
                 fail(f"{label}: hreflang {hl} is {alts.get(hl)!r}, expected {href!r}")
 
-        # agent-facing index is advertised from every language
+        # agent-facing index and Markdown mirror are advertised from every language
         described = [l for l in page.links if l.get("rel") == "describedby"]
-        if not any(l.get("type") == "text/markdown" and l.get("href") == f"{ORIGIN}/llms.txt"
+        if not any(l.get("type") == "text/plain" and l.get("href") == f"{ORIGIN}/llms.txt"
                    for l in described):
-            fail(f"{label}: missing <link rel=\"describedby\" type=\"text/markdown\" href=\"{ORIGIN}/llms.txt\">")
+            fail(f"{label}: missing <link rel=\"describedby\" type=\"text/plain\" href=\"{ORIGIN}/llms.txt\">")
+        markdown = [l.get("href") for l in page.links
+                    if l.get("rel") == "alternate" and l.get("type") == "text/markdown"]
+        expected_md = f"{ORIGIN}{MARKDOWN[lang]}"
+        if markdown != [expected_md]:
+            fail(f"{label}: Markdown alternate is {markdown}, expected [{expected_md}]")
 
         # social metadata
         og_image = f"{ORIGIN}/assets/social/{og_file}"
@@ -804,6 +816,20 @@ def main() -> int:
         else:
             notes.append(f"website/{name}: {size[0]}x{size[1]}")
 
+    # ---- Markdown mirrors (M) ----
+    for lang, md in MARKDOWN.items():
+        mirror = SITE / md.lstrip("/")
+        if not mirror.is_file():
+            fail(f"missing website{md}")
+            continue
+        text = mirror.read_text(encoding="utf-8")
+        if not text.startswith("# "):
+            fail(f"website{md}: must start with a '# ' heading")
+        if not any(line.startswith("> ") for line in text.splitlines()):
+            fail(f"website{md}: no '> ' summary line")
+        if f"<{PAGES[lang][1]}>" not in text:
+            fail(f"website{md}: does not carry <{PAGES[lang][1]}>")
+
     # ---- llms.txt (M) ----
     llms_path = SITE / "llms.txt"
     if not llms_path.is_file():
@@ -825,18 +851,24 @@ def main() -> int:
                 fail(f"website/llms.txt: contains retired claim {phrase!r}")
         if len(llms.encode("utf-8")) > 12 * 1024:
             fail(f"website/llms.txt: {len(llms.encode('utf-8'))} bytes (> 12 KB)")
+        for md in MARKDOWN.values():
+            if f"{ORIGIN}{md}" not in llms:
+                fail(f"website/llms.txt: does not link the Markdown mirror {ORIGIN}{md}")
         for m in re.finditer(r"\]\((https?://[^)\s]+)\)", llms):
             url = m.group(1)
             if url.startswith(ORIGIN):
                 p = urlsplit(url).path
                 if p.startswith("/NextFramePlayer"):
                     p = p[len("/NextFramePlayer"):] or "/"
-                known = p in ("/", "/zh/", "/ja/", "/sitemap.xml", "/llms.txt", "/404.html") \
-                    or p.startswith("/assets/")
+                known = p in ("/", "/zh/", "/ja/", "/sitemap.xml", "/llms.txt", "/404.html",
+                              *MARKDOWN.values()) or p.startswith("/assets/")
                 if not known:
                     fail(f"website/llms.txt: link {url} is outside the known site paths")
-            elif not url.startswith(("https://github.com/ixiehao/NextFramePlayer",
-                                     "https://github.com/ixiehao")):
+            elif url.startswith(f"{REPO}/blob/main/"):
+                rel = url[len(f"{REPO}/blob/main/"):].split("#")[0]
+                if not (ROOT / rel).is_file():
+                    fail(f"website/llms.txt: link {url} points at a file missing from the repository")
+            elif not url.startswith((REPO, "https://github.com/ixiehao")):
                 fail(f"website/llms.txt: link {url} is neither this site nor the GitHub repository")
 
     # ---- sitemap (P, Q) ----

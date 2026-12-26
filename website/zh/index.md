@@ -1,0 +1,45 @@
+# NextFramePlayer — 轻量原生的 macOS 逐帧视频播放器
+
+> 轻量、免费开源的 macOS 逐帧视频播放器：时间轴下胶片预览、⌘J 时间码跳转、方向键逐帧、当前帧存 PNG、可更新检查，附可嵌入的 Swift 播放器 Kit。
+
+<https://ixiehao.github.io/NextFramePlayer/zh/>
+
+NextFramePlayer 是免费、MIT 许可的 macOS 视频播放器，为必须停在某一帧的人而生：时间轴下的胶片预览、跟手的逐帧步进、⌘J 时间码直达、A–B 区间循环，以及把确认好的那一帧存成 PNG。同一个播放器就是 NextFramePlayerKit，一个可嵌入其他 Mac 应用的 Swift 包。
+
+## 功能
+
+- **胶片预览**：约每 82 点宽解码一张缩略图，窄窗口六格、宽窗口最多十六格。可切换整段、10 秒与 30 秒范围；点一格停到那一帧，或在胶片上拖动浏览。
+- **时间码与逐帧**：⌘J 打开的跳转框接受 `6.5`、`00:00:06.500` 或中文输入法下的全角数字。J / L 前后移动五秒；左右方向键逐帧（按住 Shift 为五帧，Option 跳到片头或片尾）；上下方向键以 5% 步进调节音量。
+- **字幕与音轨**：可选择内嵌字幕与音轨，也可加载 SRT、WebVTT、ASS/SSA 并设置同步偏移；与视频同目录的同名字幕会自动载入。
+- **画中画与全屏**：系统画中画窗口与主窗口共用同一个播放会话，开始播放后控件自动隐藏。
+- **A–B 区间循环**：在时间轴上标出 A 与 B 反复看某一段；拖到区间外不清除标记。
+- **保存一帧**：⇧⌘S 把确认好的那一帧按原分辨率存成 PNG 到指定位置，带旋转、不含字幕与控件；⌥⌘C 复制到剪贴板。源视频不会被改动。
+- **默认私密**：历史记录默认关闭，开启后才记录；无账号、无遥测。唯一的网络请求是启动时与「帮助 → 检查更新…」向 GitHub 查询新的稳定版。
+
+## 格式
+
+- 能打开：.mp4、.mov、.m4v、.ts 里的 H.264（avc1，含 High 10 10-bit）；.mp4、.mov 里标记为 hvc1 的 HEVC（含 HDR10 10-bit）；.mov 里的 ProRes 422 HQ；.mpg 里的 MPEG-2；AAC 音轨；内嵌 mov_text 与外挂 SRT、WebVTT、ASS/SSA。
+- 打不开：标记为 hev1 的 HEVC、MKV、WebM（VP9）、AVI（MPEG-4 Part 2）、WMV、FLV；AV1（av01）在 M1 Pro 上不解码。
+- 打不开的文件可用 [MP4Flow](https://github.com/ixiehao/MP4Flow) 转成标准 MP4。
+- 实测于 2026-12-26，macOS 27.3、Apple M1 Pro；完整表格见页面 [#formats](https://ixiehao.github.io/NextFramePlayer/#formats)。
+
+## Kit
+
+- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) 就是应用里在用的同一个播放器，以 Swift 包提供，版本 0.2.2（标签 `Kit-v0.2.2`）。ShotMap、VideoLocator 与 MP4Flow 已经接入。
+
+## 下载
+
+- 版本 0.1.0 (16)，对应标签 v0.1.0 的稳定版。MIT 许可，安装后约 2 MB，需要 macOS 13.0 或更高版本，Apple 芯片或 Intel 均可。
+- [Apple 芯片 DMG](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256)
+- [Intel DMG](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256)
+- 采用临时签名、未公证：首次启动需在「系统设置 → 隐私与安全性」里选择「仍要打开」。
+
+## 源码
+
+- [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT 许可](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [第三方声明](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
+- [v0.1.0 发布页](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0)
+
+## 其他语言
+
+- [English](https://ixiehao.github.io/NextFramePlayer/index.md)
+- [日本語](https://ixiehao.github.io/NextFramePlayer/ja/index.md)
