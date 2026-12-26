@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="zh-Hans">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NextFramePlayer — 快速浏览视频，精确找到画面</title>
+    <meta name="description" content="NextFramePlayer 是一款原生 macOS 视频播放器，专注逐帧定位：胶片预览条、触控板拖拽与时间码跳转。" />
+    <link rel="icon" href="../assets/icon-256.png" />
+    <link rel="stylesheet" href="../styles.css" />
+    <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/NextFramePlayer/zh/" />
+  </head>
+  <body>
+    <header class="site">
+      <div class="wrap">
+        <a class="brand" href="../">
+          <img src="../assets/icon-256.png" alt="" width="28" height="28" />
+          <span>NextFramePlayer</span>
+        </a>
+        <nav class="site" aria-label="主导航">
+          <a href="#features">功能</a>
+          <a href="#download">下载</a>
+          <a href="../" hreflang="en" lang="en">English</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <img class="icon" src="../assets/icon-256.png" alt="NextFramePlayer 应用图标" width="96" height="96" />
+          <h1>精确到那一帧。</h1>
+          <p class="lede">
+            一款为「翻找画面」而不是「从头看完」而生的原生 macOS 播放器。用触控板拖拽、跳到指定时间码，
+            直接落到你真正需要的那一帧。
+          </p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/ixiehao/NextFramePlayer/releases">下载 Mac 版</a>
+            <a class="button quiet" href="https://github.com/ixiehao/NextFramePlayer">查看源代码</a>
+          </div>
+          <p class="note">需要 macOS 14 或更高版本 · 支持 Apple 芯片与 Intel · 全本地离线运行，无需账号</p>
+        </div>
+      </section>
+
+      <section class="features wrap" id="features">
+        <article class="card">
+          <h2>逐帧定位</h2>
+          <p>
+            可以直接输入时间码，也可以单帧步进。定位按当前素材的帧率计算，不会粗暴地吸附到整秒。
+          </p>
+        </article>
+        <article class="card">
+          <h2>胶片预览条</h2>
+          <p>
+            时间轴下方是解码后的胶片预览，动手定位之前就能看清每个时间点对应的画面。
+          </p>
+        </article>
+        <article class="card">
+          <h2>触控板拖拽</h2>
+          <p>
+            横向、纵向与斜向滚动手势都能驱动时间轴，支持精细调节，惯性有明确上限。
+          </p>
+        </article>
+        <article class="card">
+          <h2>播放时不打扰</h2>
+          <p>
+            播放列表侧栏、播放速度、字幕、画中画与全屏一应俱全，播放中控件自动隐去。
+          </p>
+        </article>
+        <article class="card">
+          <h2>默认保护隐私</h2>
+          <p>
+            历史记录默认关闭，开启前不写入任何记录。数据不出本机，关闭后立即清除最近打开与已保存位置。
+          </p>
+        </article>
+        <article class="card">
+          <h2>原生且轻量</h2>
+          <p>
+            基于 SwiftUI 与 AVFoundation，解码交给硬件；空闲时会主动归还内存。
+          </p>
+        </article>
+      </section>
+
+      <section class="download wrap" id="download">
+        <h2>下载</h2>
+        <p>构建产物发布在 GitHub Releases。</p>
+        <ul class="checklist">
+          <li>Apple 芯片版本，已在实机验证。</li>
+          <li>Intel 版本可交叉编译并打包，但尚未在 Intel 实机运行验证。</li>
+          <li>自行构建需要 Xcode 16 或更高版本，执行一次 <code>swift build</code> 即可。</li>
+        </ul>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/ixiehao/NextFramePlayer/releases">打开 Releases</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <a href="https://github.com/ixiehao/NextFramePlayer">源代码</a>
+        <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">报告问题</a>
+        <a href="https://github.com/ixiehao">开发者 ixiehao</a>
+        <span class="spacer"></span>
+        <span>MIT 许可</span>
+      </div>
+    </footer>
+  </body>
+</html>

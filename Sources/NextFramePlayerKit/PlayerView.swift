@@ -116,6 +116,35 @@ public struct PlayerView: View {
         !overlaysControls || controlsVisible || !session.isPlaying || session.isSeeking || session.activeScrub != nil || holdChromeVisible || voiceOverEnabled
     }
 
+    /// Idle means nothing is playing and nothing is being dragged. Every edge of
+    /// those inputs changes this key, which restarts the countdown below.
+    private var idleKey: String {
+        "\(session.isPlaying)|\(session.isSeeking)|\(session.activeScrub != nil)|\(showTimeEntry)|\(showVolume)|\(filmstripVisibility.wrappedValue)"
+    }
+
+    /// Frames the filmstrip is still showing. Everything else in the cache is
+    /// dead weight once the player has been left alone.
+    private var idleWindow: ClosedRange<Double>? {
+        guard filmstripVisibility.wrappedValue else { return nil }
+        let axis = timelineAxis
+        guard axis.span > 0 else { return nil }
+        let radius = max(axis.span / 10, 0.5)
+        let lower = max(axis.start, session.position - radius)
+        let upper = min(axis.end, session.position + radius)
+        return lower...max(lower, upper)
+    }
+
+    private func releaseIdleMemory() async {
+        guard !session.isPlaying, session.activeScrub == nil, !session.isSeeking else { return }
+        do { try await Task.sleep(for: .seconds(Self.idleReleaseDelay)) } catch { return }
+        guard !Task.isCancelled, !session.isPlaying, session.activeScrub == nil, !session.isSeeking else { return }
+        guard filmstripSampler.releaseSamples(outside: idleWindow) > 0 else { return }
+        _ = await Task.detached(priority: .utility) { PlayerMemory.releaseFreePages() }.value
+    }
+
+    /// Seconds of no playback and no interaction before idle memory is released.
+    static let idleReleaseDelay = 20
+
     public var body: some View {
         ZStack(alignment: .bottom) {
             VStack(spacing: 0) {
@@ -186,7 +215,17 @@ public struct PlayerView: View {
         .onChange(of: showTimeEntry) { _ in revealControls() }
         .onChange(of: timeEntryRequest) { _ in presentTimeEntry() }
         .onChange(of: showVolume) { _ in revealControls() }
-        .onDisappear { hideTask?.cancel() }
+        .onReceive(NotificationCenter.default.publisher(for: NSApplication.didHideNotification)) { _ in
+            // A hidden app holds nothing the user can see: drop the whole strip.
+            filmstripSampler.releaseSamples(outside: nil)
+            Task.detached(priority: .utility) { PlayerMemory.releaseFreePages() }
+        }
+        .task(id: idleKey) { await releaseIdleMemory() }
+        .onDisappear {
+            hideTask?.cancel()
+            filmstripSampler.releaseSamples(outside: nil)
+            Task.detached(priority: .utility) { PlayerMemory.releaseFreePages() }
+        }
     }
 
     private var monitor: some View {

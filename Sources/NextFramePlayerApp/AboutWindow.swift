@@ -43,6 +43,29 @@ struct AboutVersion {
     }
 }
 
+/// Official entry points listed in the About window. The order the window
+/// renders them in is the workspace convention: website, source, feedback.
+enum ProjectLinks {
+    static let websiteRoot = "https://ixiehao.github.io/NextFramePlayer/"
+    static let repository = URL(string: "https://github.com/ixiehao/NextFramePlayer")!
+    static let issues = URL(string: "https://github.com/ixiehao/NextFramePlayer/issues/new/choose")!
+    static let developer = URL(string: "https://github.com/ixiehao")!
+
+    /// The website follows the interface language. English is the default
+    /// language of the site, so it stays at the root.
+    static func website(for language: PlayerLanguage) -> URL {
+        switch language {
+        case .english: return URL(string: websiteRoot)!
+        case .simplifiedChinese: return URL(string: websiteRoot + "zh/")!
+        case .system: return prefersChinese ? URL(string: websiteRoot + "zh/")! : URL(string: websiteRoot)!
+        }
+    }
+
+    private static var prefersChinese: Bool {
+        Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") ?? false
+    }
+}
+
 @MainActor
 final class AboutWindow: NSWindow {
     private let version = AboutVersion()
@@ -103,10 +126,22 @@ private struct AboutView: View {
             Text(PlayerText.string("Fast video browsing for Mac"))
                 .fixedSize(horizontal: false, vertical: true)
 
+            HStack(spacing: 6) {
+                Link(PlayerText.string("Website"), destination: ProjectLinks.website(for: model.language))
+                    .accessibilityIdentifier("about-website")
+                Text("·").foregroundStyle(.secondary)
+                Link(PlayerText.string("Source Code"), destination: ProjectLinks.repository)
+                    .accessibilityIdentifier("about-source")
+                Text("·").foregroundStyle(.secondary)
+                Link(PlayerText.string("Report an Issue"), destination: ProjectLinks.issues)
+                    .accessibilityIdentifier("about-issues")
+            }
+            .font(.callout)
+
             HStack(spacing: 0) {
                 Text(PlayerText.string("Developed by")).foregroundStyle(.secondary)
                 Text(" ")
-                Link("ixiehao", destination: URL(string: "https://github.com/ixiehao")!)
+                Link("ixiehao", destination: ProjectLinks.developer)
                 Text(" · ").foregroundStyle(.secondary)
                 Button(PlayerText.string("Licenses & Acknowledgements")) { showingLicenses = true }
                     .buttonStyle(.link)

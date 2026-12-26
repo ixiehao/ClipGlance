@@ -84,7 +84,8 @@ bash Scripts/make-fixtures.sh --list         # 看名称与用途
 | `VideoWindowLayoutTests` 七项 | 否 | 常见与极端宽高比、面板尺寸、屏幕边界和窗口拖动算法；置顶层级在全屏/画中画/切换中让位；实际大小、50% 与适合屏幕在 1×/2× backingScale、4K 夹取和竖屏下的边长 |
 | `testNativeWindowMatchesPresentationWithPanelsAndVideoSwitches` | **是**（`primary`，建议同时生成 `portrait` 和 `rotated`） | 真实 AppKit 窗口与 AVPlayerLayer 显示矩形比较，验证贴合影片、面板开关、局部范围、调整窗口、播放沉浸隐藏上下栏时尺寸稳定、暂停恢复和换片 |
 | `FilmstripTests` 七项 | 六项需要合成夹具，时间轴映射测试无需夹具 | 缓存重排与换片隔离、旧范围解码取消、实际缩略图点击、播放中悬停独立取帧、真实 VFR PTS、120s 短场景局部寻帧及长 GOP/4K 缓存实测 |
-| `TimelineInteractionTests` 六项 | 一项需要合成夹具 | 双向自然滚动、按范围调整灵敏度、Option 微调、主轴锁定、限制惯性、触边共享时间轴与真实 seek |
+| `TimelineInteractionTests` 八项 | 一项需要合成夹具 | 双向自然滚动、按范围调整灵敏度、Option 微调、主轴锁定、限制惯性、触边共享时间轴与真实 seek；主轴锁定阈值、惯性上限与交付节拍由 `TimelineWheelTuning` 断言 |
+| `MemoryReleaseTests` 三项 | 一项需要 `primary` | 空缓存无可释放、空闲裁剪只保留可见窗口且字节账目与 `cache` 一致、隐藏时清空全部缩略图；`PlayerFootprint` 与 `malloc_zone_pressure_relief` 可观测 |
 | `SubtitleTests` 三项 | 一项需要 `subtitles` 与 `primary` 夹具 | SRT/VTT/ASS 文本、UTF-16、重叠 cue、内嵌轨选择和关闭、外置载入与同名自动匹配、字幕同步和播放中旋转不重建媒体 |
 | `FrameCaptureTests` 五项 | 三项需要真实视频夹具 | 原分辨率 PNG、精确黄色帧、播放连续性、旋转像素顺序、取消及空状态 |
 | `PlaybackPositionTests` 两项 | 一项需要 `primary` | 跨实例恢复、换片、未确认拖动不覆盖、从头播放、关闭记忆及文件变更隔离 |
@@ -365,7 +366,7 @@ NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" 
 | 项 | 状态 |
 | --- | --- |
 | HEVC / VFR / 4K / 长 GOP / 竖屏 / 旋转视频解码与定位 | 已在 Apple Silicon 上实测，见上表 |
-| Intel 实机 | 未验，矩阵脚本可直接在 Intel 上复跑 |
+| Intel 实机 | **未验证**。`x86_64` 包可交叉编译、打包与签名，但从未在 Intel Mac 上启动过；Intel 侧的解码、窗口贴合、触控板手感与能耗均为未知，矩阵脚本可直接在 Intel 上复跑 |
 | 慢盘（网络卷、外置机械盘） | 未验，需真实介质 |
 | 10bit / HDR / 杜比视界 | 未覆盖，夹具目前均为 8bit SDR |
 | VFR 素材的逐帧精度 | 合成 H.264 VFR 已双向比对源帧时间戳，其他编码、复杂编辑列表和实机画面仍待核对 |

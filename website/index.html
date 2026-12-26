@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>NextFramePlayer — Fast video browsing for Mac</title>
+    <meta name="description" content="NextFramePlayer is a native macOS video player for frame-accurate seeking: filmstrip previews, trackpad scrubbing and keyboard-driven time jumps." />
+    <link rel="icon" href="assets/icon-256.png" />
+    <link rel="stylesheet" href="styles.css" />
+    <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/NextFramePlayer/zh/" />
+  </head>
+  <body>
+    <header class="site">
+      <div class="wrap">
+        <a class="brand" href="./">
+          <img src="assets/icon-256.png" alt="" width="28" height="28" />
+          <span>NextFramePlayer</span>
+        </a>
+        <nav class="site" aria-label="Primary">
+          <a href="#features">Features</a>
+          <a href="#download">Download</a>
+          <a href="zh/" hreflang="zh-Hans" lang="zh-Hans">中文</a>
+        </nav>
+      </div>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="wrap">
+          <img class="icon" src="assets/icon-256.png" alt="NextFramePlayer app icon" width="96" height="96" />
+          <h1>Find the exact frame.</h1>
+          <p class="lede">
+            A native macOS player built for browsing video instead of watching it. Scrub with the
+            trackpad, jump to a timecode, and land on the frame you actually need.
+          </p>
+          <div class="actions">
+            <a class="button primary" href="https://github.com/ixiehao/NextFramePlayer/releases">Download for Mac</a>
+            <a class="button quiet" href="https://github.com/ixiehao/NextFramePlayer">View source</a>
+          </div>
+          <p class="note">macOS 14 or later · Apple silicon and Intel · Local and offline, no account required</p>
+        </div>
+      </section>
+
+      <section class="features wrap" id="features">
+        <article class="card">
+          <h2>Frame-accurate seeking</h2>
+          <p>
+            Type a timecode or step a single frame. Seeking honours the frame rate of the current
+            clip instead of snapping to the nearest second.
+          </p>
+        </article>
+        <article class="card">
+          <h2>Filmstrip previews</h2>
+          <p>
+            A decoded filmstrip sits under the timeline, so the shot you want is visible before you
+            commit to a position.
+          </p>
+        </article>
+        <article class="card">
+          <h2>Trackpad scrubbing</h2>
+          <p>
+            Horizontal, vertical and diagonal wheel gestures all drive the timeline, with fine
+            adjustment and bounded momentum.
+          </p>
+        </article>
+        <article class="card">
+          <h2>Playback that stays out of the way</h2>
+          <p>
+            Playlist sidebar, playback speed, subtitles, picture-in-picture and full screen, with
+            controls that hide themselves while the video plays.
+          </p>
+        </article>
+        <article class="card">
+          <h2>Private by default</h2>
+          <p>
+            History is off until you turn it on. Nothing leaves the Mac, and turning history off
+            clears recent videos and saved positions immediately.
+          </p>
+        </article>
+        <article class="card">
+          <h2>Native and lightweight</h2>
+          <p>
+            Built with SwiftUI and AVFoundation. Hardware decoding does the heavy lifting, and idle
+            memory is released when the player is not in use.
+          </p>
+        </article>
+      </section>
+
+      <section class="download wrap" id="download">
+        <h2>Download</h2>
+        <p>Signed builds are published on GitHub Releases.</p>
+        <ul class="checklist">
+          <li>Apple silicon build, tested on real hardware.</li>
+          <li>Intel build, cross-compiled and packaged; it has not been run on Intel hardware yet.</li>
+          <li>Source builds need Xcode 16 or later and a single <code>swift build</code>.</li>
+        </ul>
+        <div class="actions">
+          <a class="button primary" href="https://github.com/ixiehao/NextFramePlayer/releases">Open Releases</a>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site">
+      <div class="wrap">
+        <a href="https://github.com/ixiehao/NextFramePlayer">Source code</a>
+        <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">Report an issue</a>
+        <a href="https://github.com/ixiehao">Developed by ixiehao</a>
+        <span class="spacer"></span>
+        <span>MIT licensed</span>
+      </div>
+    </footer>
+  </body>
+</html>

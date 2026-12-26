@@ -36,6 +36,7 @@ final class LocalizationTests: XCTestCase {
                     "Reveal in Finder", "Nominal Frame Rate", "The file has been moved or deleted.",
                     "Point B must be later than point A by at least one frame.", "Copy Version",
                     "Version %@", "Version %@ (%@)", "Version unavailable", "Developed by",
+                    "Website", "Source Code", "Report an Issue",
                     "Licenses & Acknowledgements", "License text unavailable", "Privacy", "Save History", "Clear History",
                     "History is off by default. Turning it on saves history on this Mac. Turning it off immediately clears recent videos and playback positions.",
                     "History is disabled", "Help", "NextFramePlayer Help", "Common Keyboard Shortcuts", "Find a frame", "Hide %@", "Quit %@"] {

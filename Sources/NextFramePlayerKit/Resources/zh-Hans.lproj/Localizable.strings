@@ -223,6 +223,9 @@
 "Version %@" = "版本 %@";
 "Version %@ (%@)" = "版本 %@ (%@)";
 "Version unavailable" = "版本不可用";
+"Website" = "官网";
+"Source Code" = "源代码";
+"Report an Issue" = "报告问题";
 "Developed by" = "开发者";
 "Licenses & Acknowledgements" = "许可与致谢";
 "License text unavailable" = "许可文本不可用";

@@ -223,6 +223,9 @@
 "Version %@" = "Version %@";
 "Version %@ (%@)" = "Version %@ (%@)";
 "Version unavailable" = "Version unavailable";
+"Website" = "Website";
+"Source Code" = "Source Code";
+"Report an Issue" = "Report an Issue";
 "Developed by" = "Developed by";
 "Licenses & Acknowledgements" = "Licenses & Acknowledgements";
 "License text unavailable" = "License text unavailable";

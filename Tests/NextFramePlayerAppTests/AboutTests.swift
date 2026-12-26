@@ -30,6 +30,24 @@ final class AboutTests: XCTestCase {
     }
 
     @MainActor
+    func testProjectLinksFollowLanguageAndExposeOfficialEntries() {
+        XCTAssertEqual(ProjectLinks.website(for: .english).absoluteString, "https://ixiehao.github.io/NextFramePlayer/")
+        XCTAssertEqual(ProjectLinks.website(for: .simplifiedChinese).absoluteString,
+                       "https://ixiehao.github.io/NextFramePlayer/zh/")
+        XCTAssertTrue(["https://ixiehao.github.io/NextFramePlayer/",
+                      "https://ixiehao.github.io/NextFramePlayer/zh/"]
+            .contains(ProjectLinks.website(for: .system).absoluteString))
+        XCTAssertEqual(ProjectLinks.repository.absoluteString, "https://github.com/ixiehao/NextFramePlayer")
+        XCTAssertEqual(ProjectLinks.issues.absoluteString,
+                       ProjectLinks.repository.absoluteString + "/issues/new/choose")
+        XCTAssertEqual(ProjectLinks.developer.absoluteString, "https://github.com/ixiehao")
+        for language in PlayerLanguage.allCases {
+            XCTAssertEqual(ProjectLinks.website(for: language).scheme, "https")
+            XCTAssertTrue(ProjectLinks.website(for: language).absoluteString.hasSuffix("/"))
+        }
+    }
+
+    @MainActor
     func testAboutIsFirstMenuItemAndOpenWindowFollowsLanguage() throws {
         let app = NSApplication.shared
         let previousMenu = app.mainMenu

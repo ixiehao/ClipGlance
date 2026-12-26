@@ -47,6 +47,10 @@ final class FilmstripSampler: ObservableObject {
     private var layout: (axis: TimeAxis, count: Int, samples: [FilmstripSample?])?
     private var order: [SampleKey] = []
     @Published private(set) var cachedBytes = 0
+    /// Monotonic change counter. `cachedBytes` alone cannot signal a change when
+    /// a sample is replaced by one of the same size, so observers also watch this
+    /// value to know that the images on screen moved.
+    @Published private(set) var cacheRevision = 0
     private let budget: Int
     private let maximumConcurrentDecoders: Int
     private var mediaID: UUID?
@@ -71,6 +75,7 @@ final class FilmstripSampler: ObservableObject {
         cache = [:]
         order = []
         if cachedBytes != 0 { cachedBytes = 0 }
+        cacheRevision &+= 1
     }
 
     func sample(at target: Double, mediaID: UUID, axis: TimeAxis, count: Int) -> FilmstripSample? {
@@ -194,9 +199,36 @@ final class FilmstripSampler: ObservableObject {
                 bytes -= removed.image.bytesPerRow * removed.image.height
             }
         }
-        // Publish one update per frame, including any evictions. A replacement
-        // of equal size also changes the image visible to the player.
+        // One update per decoded frame. The revision bump keeps SwiftUI
+        // refreshing even when the replacement has exactly the same size.
         cachedBytes = bytes
+        cacheRevision &+= 1
+    }
+
+    /// Drop everything the filmstrip is not showing, which is what an idle
+    /// player is holding on to for no reason. Pass `nil` to empty the cache.
+    /// Returns the bytes released so callers can log or assert the effect.
+    @discardableResult
+    func releaseSamples(outside window: ClosedRange<Double>?) -> Int {
+        guard !cache.isEmpty else { return 0 }
+        let before = cachedBytes
+        var kept: [SampleKey: FilmstripSample] = [:]
+        kept.reserveCapacity(cache.count)
+        var bytes = before
+        for (key, sample) in cache {
+            if let window, window.contains(sample.actualTime) {
+                kept[key] = sample
+            } else {
+                bytes -= sample.image.bytesPerRow * sample.image.height
+            }
+        }
+        guard kept.count != cache.count else { return 0 }
+        cache = kept
+        order = order.filter { kept[$0] != nil }
+        layout = nil
+        cachedBytes = bytes
+        cacheRevision &+= 1
+        return before - bytes
     }
 }
 

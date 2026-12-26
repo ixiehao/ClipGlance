@@ -1,0 +1,98 @@
+name: Deploy website to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - '.github/workflows/deploy-pages.yml'
+  pull_request:
+    branches: [main]
+    paths:
+      - 'website/**'
+      - '.github/workflows/deploy-pages.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  check:
+    name: Check website markup
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Verify both language pages and their assets
+        run: |
+          set -euo pipefail
+          test -f website/index.html
+          test -f website/zh/index.html
+          test -f website/styles.css
+          test -f website/assets/icon-256.png
+          grep -q 'lang="en"' website/index.html
+          grep -q 'lang="zh-Hans"' website/zh/index.html
+          python3 - <<'PY'
+          from html.parser import HTMLParser
+
+          VOID = {"area", "base", "br", "col", "embed", "hr", "img", "input",
+                  "link", "meta", "source", "track", "wbr"}
+
+          class Balance(HTMLParser):
+              def __init__(self):
+                  super().__init__()
+                  self.stack = []
+                  self.errors = []
+
+              def handle_starttag(self, tag, attrs):
+                  if tag not in VOID:
+                      self.stack.append(tag)
+
+              def handle_endtag(self, tag):
+                  if tag in VOID:
+                      return
+                  if not self.stack or self.stack[-1] != tag:
+                      self.errors.append(f"unexpected </{tag}>")
+                      return
+                  self.stack.pop()
+
+          failed = False
+          for path in ("website/index.html", "website/zh/index.html"):
+              parser = Balance()
+              parser.feed(open(path, encoding="utf-8").read())
+              if parser.stack or parser.errors:
+                  failed = True
+                  print(f"{path}: unclosed {parser.stack}, errors {parser.errors}")
+              else:
+                  print(f"{path}: balanced")
+          raise SystemExit(1 if failed else 0)
+          PY
+
+  deploy:
+    name: Deploy
+    needs: check
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+      - name: Configure Pages
+        uses: actions/configure-pages@v6
+      - name: Upload website
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: website
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5

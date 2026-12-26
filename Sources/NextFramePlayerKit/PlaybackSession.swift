@@ -996,9 +996,12 @@ public final class PlaybackSession: ObservableObject {
         guard previewTask == nil else { return }
         let identity = mediaID
         previewTask = Task { [weak self] in
+            // Seek on the leading edge so the first frame after a gesture
+            // arrives immediately, then keep a fixed cadence from a deadline
+            // instead of sleeping a full interval after every seek.
+            var next = ContinuousClock.now
             while !Task.isCancelled {
-                try? await Task.sleep(nanoseconds: 33_000_000)
-                guard !Task.isCancelled, let self, self.mediaID == identity, self.activeScrub != nil else { return }
+                guard let self, !Task.isCancelled, self.mediaID == identity, self.activeScrub != nil else { return }
                 guard let requested = self.requestedScrubTime else {
                     self.previewTask = nil
                     return
@@ -1007,10 +1010,9 @@ public final class PlaybackSession: ObservableObject {
                 let success = await PlaybackSeek.to(self.player, seconds: self.visibleTarget(requested), tolerance: 0.12)
                 guard !Task.isCancelled, self.mediaID == identity, self.activeScrub != nil else { return }
                 if success { self.confirmedTime = self.bounded(self.player.currentTime().seconds) }
-                if self.requestedScrubTime == nil {
-                    self.previewTask = nil
-                    return
-                }
+                next = next.advanced(by: .milliseconds(33))
+                if next < ContinuousClock.now { next = ContinuousClock.now }
+                try? await Task.sleep(until: next, clock: .continuous)
             }
         }
     }

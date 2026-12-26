@@ -70,12 +70,49 @@ final class TimelineInteractionTests: XCTestCase {
         XCTAssertGreaterThan(seconds(20), 0)
         XCTAssertEqual(seconds(-100, momentum: true), 0, "Reject an opposite-direction momentum tail")
         let total = (0..<20).reduce(0.0) { sum, _ in sum + seconds(100, momentum: true) }
-        XCTAssertEqual(total, 0.5, accuracy: 0.000_001)
+        XCTAssertEqual(total, 0.8, accuracy: 0.000_001, "Momentum stops at the share allowed for a 10 second window")
         XCTAssertTrue(gesture.momentumFinished(span: 10))
         gesture = TimelineWheelGesture()
         XCTAssertGreaterThan(seconds(20, fine: true), 0)
         XCTAssertEqual(seconds(100, momentum: true), 0)
         XCTAssertTrue(gesture.momentumFinished(span: 10))
+    }
+
+    func testAxisLockWaitsForDeliberateTravel() {
+        var gesture = TimelineWheelGesture()
+        func seconds(_ x: Double, _ y: Double) -> Double {
+            gesture.seconds(horizontal: x, vertical: y, precise: true,
+                            invertedFromDevice: true, fine: false, momentum: false, span: 120)
+        }
+        // A few points of diagonal noise must not decide the axis.
+        XCTAssertEqual(seconds(2.9, 2.8), 0)
+        // The buffered travel is not lost once the intent is clear.
+        XCTAssertEqual(seconds(30, 29), 32.9 * TimelineWheelTuning.preciseScale, accuracy: 0.000_001)
+        // The locked axis keeps the gesture even when the other axis dominates.
+        XCTAssertEqual(seconds(0, 100), 0)
+        XCTAssertEqual(seconds(2, 100), 2 * TimelineWheelTuning.preciseScale, accuracy: 0.000_001)
+    }
+
+    func testFeelTuningKeepsDeliverySnappyAndMomentumBounded() {
+        XCTAssertEqual(TimelineWheelTuning.deliveryInterval, .milliseconds(16),
+                       "The picture follows the trackpad at display refresh")
+        XCTAssertEqual(TimelineWheelTuning.liftCommitDelay, .milliseconds(80))
+        XCTAssertLessThan(TimelineWheelTuning.liftCommitDelay, TimelineWheelTuning.wheelIdleLimit,
+                          "A lifted trackpad gesture commits before a silent wheel tail would")
+        XCTAssertGreaterThan(TimelineWheelTuning.momentumFactor, 0.25)
+        XCTAssertGreaterThan(TimelineWheelTuning.axisLockThreshold, 1)
+        for span in [4.0, 10, 30, 600, 3_600] {
+            var gesture = TimelineWheelGesture()
+            _ = gesture.seconds(horizontal: 200, vertical: 0, precise: true,
+                                invertedFromDevice: true, fine: false, momentum: false, span: span)
+            let total = (0..<50).reduce(0.0) { sum, _ in
+                sum + gesture.seconds(horizontal: 200, vertical: 0, precise: true,
+                                      invertedFromDevice: true, fine: false, momentum: true, span: span)
+            }
+            XCTAssertGreaterThan(total, 0)
+            XCTAssertLessThanOrEqual(total, TimelineWheelTuning.momentumCap + 0.000_001)
+            XCTAssertLessThanOrEqual(total, span * TimelineWheelTuning.momentumCapShare + 0.000_001)
+        }
     }
 
     func testLocalWindowKeepsOverlapAndRelativeDragAcrossEdges() throws {

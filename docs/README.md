@@ -9,7 +9,7 @@
 | `VideoLocatorBridge` | 当前视频的本地主库只读验证和时间标记查询。 |
 | `NextFramePlayerApp` | 独立窗口、播放列表、视图及语言菜单、数据库连接和标签筛选、关于窗口。 |
 
-应用菜单的「关于 NextFramePlayer」由 `AboutWindow` 提供紧凑单页，`AboutVersion` 读取运行包的名称、版本和独立构建号，版本复制入口位于版本行。许可详情直接读取包内 `MediaPlayback-MIT.txt` 及 Kit 资源包 `Tabler/LICENSE.txt`，可离线查看。当前为本地原型，署名链接采用 ixiehao 的 GitHub 主页；官方项目链接待实际开通后添加。
+应用菜单的「关于 NextFramePlayer」由 `AboutWindow` 提供紧凑单页，`AboutVersion` 读取运行包的名称、版本和独立构建号，版本复制入口位于版本行。简介下方按「官网 · 源代码 · 报告问题」排列三项官方入口，与工作区其他项目一致：官网 `https://ixiehao.github.io/NextFramePlayer/` 跟随界面语言（中文走 `/zh/`），源码指向 `https://github.com/ixiehao/NextFramePlayer`，反馈指向该仓库的 `issues/new/choose`。三项地址集中在 `ProjectLinks` 中定义，测试锁定语言映射与地址形态；站点源文件在 `website/`，由 `.github/workflows/deploy-pages.yml` 发布到 GitHub Pages。许可详情直接读取包内 `MediaPlayback-MIT.txt` 及 Kit 资源包 `Tabler/LICENSE.txt`，可离线查看。
 
 设置中的「隐私 → 保存历史记录」由 `PlayerModel.savesHistory` 控制，使用 `privacy.saveHistory` 偏好，缺失时默认关闭。已有明确选择予以保留；没有明确开启的旧版本记录在启动时删除。关闭时同步移除 `recent.videos` 和 `playback.positionRecords` 两项持久化数据及内存列表和恢复检查点，停止自动保存，并取消仍在加载中的历史续播请求。启动时若已关闭也清除残留数据。重新开启后当前媒体历史资格维持关闭，下次打开才重新记录；恢复默认保留该隐私偏好。当前播放队列和已打开媒体仍供会话使用。该开关范围为本应用记录的最近打开与续播位置。
 
@@ -110,6 +110,16 @@ bash Scripts/probe-range-loop.sh
 无视频夹具时原生媒体集成测试显式跳过。本地数据库测试生成临时 SQLite、模拟用户标记及真实文件 stat，断言路径匹配、指纹复核、异常时间、已删除标记、内部收藏和只读字节保持。FFmpeg 只用于开发生成视频夹具；构建和运行原型均不依赖它。完整操作和兼容矩阵判定口径见 [测试文档](TESTING.md)。
 
 在实际 App 中检查打开、横竖屏和旋转视频的窗口贴合、胶片条点击拖动、滚轮反向、Option 细微定位、播放恢复、逐帧、换片、窄窗口、标记与标签筛选、断开和刷新。真实触控板与鼠标手感需在实体设备核验。回归素材和验证结论留在工作区维护记录。
+
+## 手感与内存
+
+滚动与触控板参数集中在 `TimelineWheelTuning`：交付节拍 16ms、抬手提交延迟 80ms、主轴锁定阈值 3 点、惯性系数 0.45 且每段手势上限 `min(1.5, span × 0.08)`。`TimelineInteractionTests` 对这些数值和上限行为逐一断言，改参数必须同步改测试。`PlaybackSession.schedulePreview()` 在首帧立即 seek，之后按固定 33ms 截止时间推进，不再每次 seek 后额外等待一个周期。
+
+空闲回收分三级：暂停且无操作 20 秒后，`FilmstripSampler.releaseSamples(outside:)` 只保留播放头两侧各 1/10 可见范围的缩略图；应用隐藏或播放器视图拆除时清空全部缩略图；两种情况都调用 `PlayerMemory.releaseFreePages()` 把 `malloc` 空闲页归还系统。`PlayerFootprint.residentBytes` 提供 RSS 读数，用于实测对照。缓存同时发布 `cachedBytes` 与 `cacheRevision`，等尺寸替换也不会被 SwiftUI 的差值比较略过。
+
+## 已知边界
+
+Intel 实机尚未验证：`x86_64` 包能交叉编译、打包与签名，但没有在 Intel Mac 上运行过，Intel 侧的解码、窗口贴合、手感与能耗均为未知。HDR、10bit、杜比视界与慢盘素材同样未覆盖。完整清单见 [测试文档](TESTING.md) 第七节。
 
 ## 后续路线
 

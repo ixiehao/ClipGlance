@@ -1,0 +1,260 @@
+:root {
+  color-scheme: light dark;
+  --canvas: #ffffff;
+  --surface: #f5f5f7;
+  --raised: #ffffff;
+  --text: #1b1c1e;
+  --text-secondary: #5c6068;
+  --separator: rgba(0, 0, 0, 0.10);
+  --accent: #b5761f;
+  --accent-soft: rgba(230, 166, 78, 0.18);
+  --radius: 16px;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --canvas: #131416;
+    --surface: #1b1c1e;
+    --raised: #232427;
+    --text: #f3f4f6;
+    --text-secondary: #a6a9b0;
+    --separator: rgba(255, 255, 255, 0.12);
+    --accent: #e6a64e;
+    --accent-soft: rgba(230, 166, 78, 0.16);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--canvas);
+  color: var(--text);
+  font: 16px/1.65 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue",
+    "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+a {
+  color: var(--accent);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+.wrap {
+  width: min(920px, 100% - 48px);
+  margin-inline: auto;
+}
+
+header.site {
+  border-bottom: 1px solid var(--separator);
+}
+
+header.site .wrap {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 64px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--text);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.brand:hover {
+  text-decoration: none;
+}
+
+.brand img {
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+}
+
+nav.site {
+  margin-left: auto;
+  display: flex;
+  gap: 20px;
+  font-size: 14px;
+}
+
+nav.site a {
+  color: var(--text-secondary);
+}
+
+main {
+  display: block;
+}
+
+.hero {
+  padding: 72px 0 56px;
+  text-align: center;
+}
+
+.hero img.icon {
+  width: 96px;
+  height: 96px;
+  border-radius: 22px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+}
+
+.hero h1 {
+  margin: 26px 0 10px;
+  font-size: clamp(30px, 5vw, 44px);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+}
+
+.hero p.lede {
+  margin: 0 auto;
+  max-width: 34em;
+  color: var(--text-secondary);
+  font-size: clamp(16px, 2.2vw, 19px);
+}
+
+.actions {
+  margin-top: 30px;
+  display: flex;
+  justify-content: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 11px 22px;
+  border-radius: 999px;
+  font-size: 15px;
+  font-weight: 500;
+  border: 1px solid transparent;
+}
+
+.button.primary {
+  background: var(--text);
+  color: var(--canvas);
+}
+
+.button.quiet {
+  border-color: var(--separator);
+  color: var(--text);
+}
+
+.button:hover {
+  text-decoration: none;
+  opacity: 0.88;
+}
+
+.note {
+  margin-top: 18px;
+  color: var(--text-secondary);
+  font-size: 13px;
+}
+
+.features {
+  padding: 8px 0 64px;
+  display: grid;
+  gap: 16px;
+  grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+}
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--separator);
+  border-radius: var(--radius);
+  padding: 22px 22px 24px;
+}
+
+.card h2 {
+  margin: 0 0 8px;
+  font-size: 16px;
+  letter-spacing: -0.01em;
+}
+
+.card p {
+  margin: 0;
+  color: var(--text-secondary);
+  font-size: 14.5px;
+}
+
+section.download {
+  padding: 0 0 64px;
+}
+
+section.download h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+  letter-spacing: -0.01em;
+}
+
+section.download p {
+  margin: 0 0 18px;
+  color: var(--text-secondary);
+}
+
+.checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  gap: 10px;
+  font-size: 14.5px;
+}
+
+.checklist li {
+  display: flex;
+  gap: 10px;
+}
+
+.checklist li::before {
+  content: "•";
+  color: var(--accent);
+  font-weight: 700;
+}
+
+footer.site {
+  border-top: 1px solid var(--separator);
+  padding: 28px 0 44px;
+  color: var(--text-secondary);
+  font-size: 13.5px;
+}
+
+footer.site .wrap {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 22px;
+  align-items: center;
+}
+
+footer.site a {
+  color: var(--text-secondary);
+}
+
+footer.site .spacer {
+  margin-left: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .hero img.icon {
+    transition: transform 220ms ease;
+  }
+
+  .hero img.icon:hover {
+    transform: translateY(-2px) scale(1.02);
+  }
+}

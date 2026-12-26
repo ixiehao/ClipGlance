@@ -1,6 +1,45 @@
 import AppKit
 import SwiftUI
 
+/// Everything that decides how far one gesture travels and how quickly it
+/// reaches the picture lives here, so the feel can be reviewed in one place
+/// instead of being spread across the gesture and the event router.
+enum TimelineWheelTuning {
+    /// Seconds of video per point of trackpad travel, before capping.
+    static let preciseScale = 0.05
+    /// Trackpad travel follows the visible interval, but the divisor keeps the
+    /// step small on long videos until the cap takes over.
+    static let preciseScaleDivisor = 1_200.0
+    /// Line-based wheels report small integer deltas, so they need a bigger multiplier.
+    static let wheelScale = 5.0
+    static let wheelScaleDivisor = 30.0
+    /// A single event can never jump further than this, whatever the interval.
+    static let preciseLimit = 8.0
+    static let preciseLimitShare = 0.15
+    static let wheelLimit = 15.0
+    static let wheelLimitShare = 0.20
+    /// Option travels one fifth as far for the same hand movement.
+    static let fineDivisor = 5.0
+    /// Axis intent is only trusted after this many points of travel, so a
+    /// diagonal swipe does not lock onto whichever axis arrived first.
+    static let axisLockThreshold = 3.0
+    /// Momentum keeps this share of the last direct step, bounded per gesture.
+    static let momentumFactor = 0.45
+    static let momentumCap = 1.5
+    static let momentumCapShare = 0.08
+    /// The picture follows the trackpad at display refresh instead of at the
+    /// seek preview cadence, which removes the visible stair-step while dragging.
+    static let deliveryInterval = Duration.milliseconds(16)
+    /// A lifted gesture commits quickly, while still merging the momentum burst
+    /// a trackpad sends right after the fingers leave the surface.
+    static let liftCommitDelay = Duration.milliseconds(80)
+    /// A line-based wheel has no phases, so its tail is only ended by silence.
+    static let wheelIdleLimit = Duration.milliseconds(160)
+    /// While the fingers are still moving, a pause this long means the gesture
+    /// is over even though no end phase arrived.
+    static let gestureIdleLimit = Duration.milliseconds(1_200)
+}
+
 /// Scroll sensitivity and momentum are derived from the visible interval. The
 /// initial dominant axis remains fixed for a continuous gesture.
 struct TimelineWheelGesture {
@@ -25,7 +64,7 @@ struct TimelineWheelGesture {
             guard !momentum else { return 0 }
             pendingX += x
             pendingY += y
-            guard max(abs(pendingX), abs(pendingY)) >= 1 else { return 0 }
+            guard max(abs(pendingX), abs(pendingY)) >= TimelineWheelTuning.axisLockThreshold else { return 0 }
             x = pendingX
             y = pendingY
             lockedAxis = abs(x) >= abs(y) ? .horizontal : .vertical
@@ -35,21 +74,25 @@ struct TimelineWheelGesture {
 
         let axis = precise ? lockedAxis : (abs(x) >= abs(y) ? Axis.horizontal : .vertical)
         let delta = axis == .horizontal ? x : -y
-        let scale = precise ? min(0.05, span / 1_200) : min(5, span / 30)
-        let limit = precise ? min(8, span * 0.15) : min(15, span * 0.20)
+        let scale = precise
+            ? min(TimelineWheelTuning.preciseScale, span / TimelineWheelTuning.preciseScaleDivisor)
+            : min(TimelineWheelTuning.wheelScale, span / TimelineWheelTuning.wheelScaleDivisor)
+        let limit = precise
+            ? min(TimelineWheelTuning.preciseLimit, span * TimelineWheelTuning.preciseLimitShare)
+            : min(TimelineWheelTuning.wheelLimit, span * TimelineWheelTuning.wheelLimitShare)
         let seconds = min(limit, max(-limit, delta * scale))
 
         if !momentum {
             lastFine = fine
             if seconds != 0 { lastDirectDirection = seconds.sign == .minus ? -1 : 1 }
-            return fine ? seconds / 5 : seconds
+            return fine ? seconds / TimelineWheelTuning.fineDivisor : seconds
         }
 
         // A flick gives a little continued travel, with a strict cumulative
         // cap and no direction reversal. Option retains precision after lift.
         guard precise, lastDirectDirection * seconds > 0, !lastFine else { return 0 }
         let remaining = max(0, momentumLimit(span: span) - momentumTravel)
-        let movement = min(remaining, abs(seconds) * 0.25)
+        let movement = min(remaining, abs(seconds) * TimelineWheelTuning.momentumFactor)
         momentumTravel += movement
         return movement * lastDirectDirection
     }
@@ -58,7 +101,9 @@ struct TimelineWheelGesture {
         lastFine || momentumTravel >= momentumLimit(span: span)
     }
 
-    private func momentumLimit(span: Double) -> Double { min(1, span * 0.05) }
+    private func momentumLimit(span: Double) -> Double {
+        min(TimelineWheelTuning.momentumCap, span * TimelineWheelTuning.momentumCapShare)
+    }
 }
 
 extension View {
@@ -157,7 +202,7 @@ private final class TimelineWheelRouter {
     private var moved = false
     private let clock = ContinuousClock()
     private var lastInput: ContinuousClock.Instant?
-    private var idleLimit = Duration.milliseconds(160)
+    private var idleLimit = TimelineWheelTuning.wheelIdleLimit
     private var delivery: Task<Void, Never>?
 
     func register(_ view: TimelineWheelView) {
@@ -217,7 +262,7 @@ private final class TimelineWheelRouter {
         pendingSeconds += seconds
         lastInput = clock.now
         idleLimit = !momentum && (event.phase.contains(.began) || event.phase.contains(.changed))
-            ? .milliseconds(1_200) : .milliseconds(160)
+            ? TimelineWheelTuning.gestureIdleLimit : TimelineWheelTuning.liftCommitDelay
 
         if event.phase.contains(.cancelled) || event.momentumPhase.contains(.cancelled) || event.momentumPhase.contains(.ended) {
             finish(commit: true, suppressMomentum: false)
@@ -227,7 +272,7 @@ private final class TimelineWheelRouter {
             deliverMovement()
             delivery = Task { [weak self] in
                 while !Task.isCancelled {
-                    try? await Task.sleep(for: .milliseconds(33))
+                    try? await Task.sleep(for: TimelineWheelTuning.deliveryInterval)
                     guard let self, !Task.isCancelled else { return }
                     self.deliverMovement()
                     if self.owner?.isCurrentMedia() != true {
