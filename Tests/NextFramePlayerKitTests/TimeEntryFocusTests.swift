@@ -5,6 +5,22 @@ import XCTest
 
 final class TimeEntryFocusTests: XCTestCase {
     @MainActor
+    func testTimeFeedbackKeepsPopoverSizeAcrossEdits() {
+        _ = NSApplication.shared
+        for language in [PlayerLanguage.simplifiedChinese, .english] {
+            func size(for issue: TimeEntryFeedback.Issue?) -> NSSize {
+                let feedback = TimeEntryFeedback(issue: issue, duration: 12, language: language)
+                return NSHostingView(rootView: feedback.fixedSize()).fittingSize
+            }
+            let initial = size(for: nil)
+            XCTAssertGreaterThan(initial.height, 0)
+            for issue in TimeEntryFeedback.Issue.allCases {
+                XCTAssertEqual(size(for: issue), initial, "\(language) – \(issue)")
+            }
+        }
+    }
+
+    @MainActor
     func testChineseTimecodesAndIncompleteEdits() {
         for text in ["3.5", "３。５", "3．５", "３，5", "3,5", " ００：０３。５００ ", "0:００：03.5"] {
             XCTAssertEqual(PlayerView.validatedTime(text, duration: 12), 3.5, text)

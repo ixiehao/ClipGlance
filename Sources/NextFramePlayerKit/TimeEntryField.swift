@@ -1,6 +1,38 @@
 import AppKit
 import SwiftUI
 
+struct TimeEntryFeedback: View {
+    enum Issue: String, CaseIterable {
+        case format = "Enter a time such as 00:01:23.500."
+        case beyondEnd = "Time is beyond the end of the video."
+    }
+
+    let issue: Issue?
+    let duration: Double
+    let language: PlayerLanguage
+
+    // Measure every localized state from the first layout. Resizing an open
+    // popover can otherwise move its arrow down over the current time.
+    var body: some View {
+        ZStack(alignment: .leading) {
+            Text(verbatim: "\(PlayerTime.code(0)) – \(PlayerTime.code(duration))")
+                .monospacedDigit()
+                .foregroundStyle(.secondary)
+                .opacity(issue == nil ? 1 : 0)
+                .accessibilityHidden(issue != nil)
+            ForEach(Issue.allCases, id: \.self) { item in
+                Text(PlayerText.string(item.rawValue, language: language))
+                    .foregroundStyle(.red)
+                    .opacity(issue == item ? 1 : 0)
+                    .accessibilityHidden(issue != item)
+            }
+        }
+        .font(.caption)
+        .frame(maxWidth: 220, alignment: .leading)
+        .fixedSize(horizontal: false, vertical: true)
+    }
+}
+
 /// The native editor owns the current text. SwiftUI receives a copy for the
 /// validation hint, but never supplies the value for a button press.
 @MainActor

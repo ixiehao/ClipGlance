@@ -452,6 +452,7 @@ public struct PlayerView: View {
                     .font(.system(size: 12, weight: .medium, design: .monospaced))
                     .foregroundStyle(session.activeScrub == nil ? PlayerPalette.primary : Color.accentColor)
                     .lineLimit(1)
+                    .frame(minHeight: 22)
             }
             .buttonStyle(.plain)
             .accessibilityIdentifier("player-time")
@@ -464,12 +465,7 @@ public struct PlayerView: View {
                                    onSubmit: { goToEntry($0, prompt: prompt) },
                                    onCancel: { if timePrompt?.id == prompt.id { timePrompt = nil } })
                         .id(prompt.id)
-                    if let hint = timeEntryHint {
-                        Text(text(hint))
-                            .font(.caption).foregroundStyle(.red)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: 220, alignment: .leading)
-                    }
+                    TimeEntryFeedback(issue: timeEntryHint, duration: session.duration, language: resolvedLanguage)
                 }
                 .padding(14)
                 .fixedSize(horizontal: true, vertical: true)
@@ -513,17 +509,17 @@ public struct PlayerView: View {
         revealControls()
     }
 
-    private var timeEntryHint: String? {
+    private var timeEntryHint: TimeEntryFeedback.Issue? {
         let trimmed = entry.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else { return nil }
-        // Keep the button stationary while typing a separator and the next digit.
+        // Avoid flashing an error between a separator and the next digit.
         // The incomplete value still cannot be submitted.
         if let last = trimmed.unicodeScalars.last, let separator = TimeEntrySyntax.token(last),
            separator == "." || separator == ":", Self.parseTime(String(trimmed.dropLast()) + String(separator) + "0") != nil {
             return nil
         }
-        guard let parsed = Self.parseTime(trimmed) else { return "Enter a time such as 00:01:23.500." }
-        if session.duration > 0, parsed > session.duration + 0.0005 { return "Time is beyond the end of the video." }
+        guard let parsed = Self.parseTime(trimmed) else { return .format }
+        if session.duration > 0, parsed > session.duration + 0.0005 { return .beyondEnd }
         return nil
     }
 
