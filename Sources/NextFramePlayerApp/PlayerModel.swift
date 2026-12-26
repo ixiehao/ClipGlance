@@ -8,6 +8,7 @@ import NextFramePlayerKit
 @MainActor
 final class PlayerModel: ObservableObject {
     static let playbackModeKey = "playback.mode"
+    static let autoplayOnOpenKey = "playback.autoplayOnOpen"
     static let timeDisplayKey = "view.timeDisplay"
     static let alwaysOnTopKey = "window.alwaysOnTop"
     static let savesHistoryKey = "privacy.saveHistory"
@@ -18,6 +19,9 @@ final class PlayerModel: ObservableObject {
     private let recentStore: RecentVideosStore
     @Published var playbackMode: PlaybackMode {
         didSet { defaults.set(playbackMode.rawValue, forKey: Self.playbackModeKey) }
+    }
+    @Published var autoplayOnOpen: Bool {
+        didSet { defaults.set(autoplayOnOpen, forKey: Self.autoplayOnOpenKey) }
     }
     @Published var timeDisplay: TimeDisplayMode {
         didSet { defaults.set(timeDisplay.rawValue, forKey: Self.timeDisplayKey) }
@@ -98,6 +102,7 @@ final class PlayerModel: ObservableObject {
         let recentStore = RecentVideosStore(defaults: defaults)
         self.recentStore = recentStore
         playbackMode = PlaybackMode(rawValue: defaults.string(forKey: Self.playbackModeKey) ?? "") ?? .stopAtEnd
+        autoplayOnOpen = defaults.bool(forKey: Self.autoplayOnOpenKey)
         timeDisplay = TimeDisplayMode(rawValue: defaults.string(forKey: Self.timeDisplayKey) ?? "") ?? .elapsed
         windowAlwaysOnTop = defaults.object(forKey: Self.alwaysOnTopKey) as? Bool ?? false
         savesHistory = defaults.object(forKey: Self.savesHistoryKey) as? Bool ?? false
@@ -249,7 +254,7 @@ final class PlayerModel: ObservableObject {
         openFile(file)
     }
 
-    private func openFile(_ url: URL, resume: Bool = true, autoplay: Bool = false) {
+    private func openFile(_ url: URL, resume: Bool = true, autoplay: Bool? = nil) {
         savePlaybackPosition()
         clearMarkers()
         fileStatus = nil
@@ -261,7 +266,7 @@ final class PlayerModel: ObservableObject {
         forgottenPosition = nil
         if catalogURL != nil { catalogStatus = "Waiting for video…" }
         session.open(url, at: historyResumeRecord?.position ?? 0,
-                     expectedResumeDuration: historyResumeRecord?.duration, autoplay: autoplay)
+                     expectedResumeDuration: historyResumeRecord?.duration, autoplay: autoplay ?? autoplayOnOpen)
         if recordsCurrentMedia { startHistoryTimer() }
     }
 
@@ -422,6 +427,7 @@ final class PlayerModel: ObservableObject {
     /// positions, the history privacy choice and window geometry keep their own explicit management.
     func restoreDefaultPreferences() {
         playbackMode = .stopAtEnd
+        autoplayOnOpen = false
         timeDisplay = .elapsed
         windowAlwaysOnTop = false
         if savesHistory { remembersPlaybackPosition = true }

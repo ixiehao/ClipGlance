@@ -156,6 +156,9 @@
 "The file cannot be read." = "文件无法读取。";
 "This video is no longer in the playlist." = "此视频已不在播放列表中。";
 "Playback Mode" = "播放方式";
+"When Opening a File" = "打开文件时";
+"Start Paused" = "暂停";
+"Play Automatically" = "自动播放";
 "Stop at End" = "播放完停止";
 "Play Next Video" = "顺序播放";
 "Repeat Current Video" = "单片循环";

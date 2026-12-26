@@ -156,6 +156,9 @@
 "The file cannot be read." = "The file cannot be read.";
 "This video is no longer in the playlist." = "This video is no longer in the playlist.";
 "Playback Mode" = "Playback Mode";
+"When Opening a File" = "When Opening a File";
+"Start Paused" = "Start Paused";
+"Play Automatically" = "Play Automatically";
 "Stop at End" = "Stop at End";
 "Play Next Video" = "Play Next Video";
 "Repeat Current Video" = "Repeat Current Video";

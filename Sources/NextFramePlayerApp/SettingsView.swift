@@ -14,6 +14,19 @@ struct SettingsView: View {
         VStack(alignment: .leading, spacing: 14) {
             section(PlayerText.string("Playback")) {
                 HStack {
+                    Text(PlayerText.string("When Opening a File"))
+                        .font(.system(size: 12))
+                        .foregroundStyle(PlayerPalette.primary)
+                    Spacer(minLength: 12)
+                    Picker(PlayerText.string("When Opening a File"), selection: $model.autoplayOnOpen) {
+                        Text(PlayerText.string("Start Paused")).tag(false)
+                        Text(PlayerText.string("Play Automatically")).tag(true)
+                    }
+                    .labelsHidden()
+                    .pickerStyle(.menu)
+                    .frame(width: 190)
+                }
+                HStack {
                     Text(PlayerText.string("Playback Mode"))
                         .font(.system(size: 12))
                         .foregroundStyle(PlayerPalette.primary)
