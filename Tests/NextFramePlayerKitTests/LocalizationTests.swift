@@ -25,6 +25,16 @@ final class LocalizationTests: XCTestCase {
         let english = try parse("en")
         let chinese = try parse("zh-Hans")
         XCTAssertEqual(Set(english.keys), Set(chinese.keys))
+        let traditional = try parse("zh-Hant")
+        XCTAssertEqual(Set(english.keys), Set(traditional.keys))
+        let japanese = try parse("ja")
+        XCTAssertEqual(Set(english.keys), Set(japanese.keys))
+        for catalog in [traditional, japanese] {
+            for (key, value) in catalog {
+                XCTAssertFalse(value.isEmpty, "Empty translation for \(key)")
+                XCTAssertEqual(value.components(separatedBy: "%@").count, key.components(separatedBy: "%@").count, "Placeholder mismatch for \(key)")
+            }
+        }
         XCTAssertGreaterThan(english.count, 180)
         for (key, value) in chinese {
             XCTAssertFalse(value.isEmpty, "Empty Chinese value for \(key)")
@@ -53,7 +63,17 @@ final class LocalizationTests: XCTestCase {
         XCTAssertEqual(PlayerText.string("Open Video…", language: .simplifiedChinese), "打开视频…")
         XCTAssertEqual(PlayerText.string("Play", language: .english), "Play")
         XCTAssertEqual(PlayerText.string("Play", language: .simplifiedChinese), "播放")
+        XCTAssertEqual(PlayerText.string("Open Video…", language: .traditionalChinese), "打開影片…")
+        XCTAssertEqual(PlayerText.string("Open Video…", language: .japanese), "ビデオを開く…")
         XCTAssertEqual(PlayerText.language, originalLanguage)
         XCTAssertEqual(UserDefaults.standard.string(forKey: "player.language"), preference)
+    }
+
+    @MainActor
+    func testSystemLanguageMatchesPreferredList() {
+        XCTAssertEqual(PlayerText.systemLanguage(preferences: ["fr-FR", "zh-TW", "en-US"]), .traditionalChinese)
+        XCTAssertEqual(PlayerText.systemLanguage(preferences: ["zh-CN", "en-US"]), .simplifiedChinese)
+        XCTAssertEqual(PlayerText.systemLanguage(preferences: ["ja-JP", "en-US"]), .japanese)
+        XCTAssertEqual(PlayerText.systemLanguage(preferences: ["fr-FR"]), .english)
     }
 }

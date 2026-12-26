@@ -41,6 +41,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private var settingsWindow: NSWindow?
     private var aboutWindow: AboutWindow?
     private var helpWindow: HelpWindow?
+    private let updateChecker = UpdateChecker()
     private var recentObserver: AnyCancellable?
     private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
 
@@ -61,6 +62,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         let window = makeWindow()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
+        updateChecker.check(manual: false, window: window)
         let files = CommandLine.arguments.dropFirst().filter { !$0.hasPrefix("-") }.map { URL(fileURLWithPath: $0) }
         if !files.isEmpty, model.session.url == nil { model.open(files) }
     }
@@ -271,7 +273,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private func buildMenu() {
         let menu = NSMenu()
         let app = NSMenu(title: name)
-        app.addItem(item("\(PlayerText.string("About")) \(name)", action: #selector(about)))
+        app.addItem(item(String(format: PlayerText.string("About %@"), name), action: #selector(about)))
         app.addItem(.separator())
         let settingsItem = item(PlayerText.string("Settings…"), action: #selector(openSettings), key: ",")
         app.addItem(settingsItem)
@@ -409,7 +411,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         addMenu(view, to: menu)
 
         let language = NSMenu(title: PlayerText.string("Language"))
-        for (choice, title) in [(PlayerLanguage.system, PlayerText.string("Follow System")), (.english, "English"), (.simplifiedChinese, "简体中文")] {
+        for (choice, title) in [(PlayerLanguage.system, PlayerText.string("Follow System")), (.english, "English"), (.simplifiedChinese, "简体中文"), (.traditionalChinese, "繁體中文"), (.japanese, "日本語")] {
             let entry = item(title, action: #selector(changeLanguage(_:)))
             entry.representedObject = choice.rawValue
             language.addItem(entry)
@@ -423,6 +425,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         addMenu(window, to: menu)
         let help = NSMenu(title: PlayerText.string("Help"))
         help.addItem(item(PlayerText.string("NextFramePlayer Help"), action: #selector(openHelp)))
+        help.addItem(item(PlayerText.string("Check for Updates…"), action: #selector(checkForUpdates)))
         addMenu(help, to: menu)
         NSApp.mainMenu = menu
         NSApp.windowsMenu = window
@@ -850,6 +853,8 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(PlayerTime.code(model.session.confirmedTime), forType: .string)
     }
+
+    @objc private func checkForUpdates() { updateChecker.check(manual: true, window: NSApp.keyWindow ?? window) }
 
     @objc private func openHelp() {
         let panel = helpWindow ?? HelpWindow(model: model)

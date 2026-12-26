@@ -27,8 +27,10 @@ ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "website"
 ORIGIN = "https://ixiehao.github.io/NextFramePlayer"
 REPO = "https://github.com/ixiehao/NextFramePlayer"
-TAG = "v0.1.0-beta.1"
-KIT_REVISION = "9ab121ebb17436205b4ce6faa9e184a7dc0e9654"
+# Stable release 0.1.0 (16); the earlier beta (v0.1.0-beta.1) stays on its own page.
+TAG = "v0.1.0"
+KIT_REVISION = "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed"
+APP_VERSION = "0.1.0 (16)"
 
 VOID = {
     "area", "base", "br", "col", "embed", "hr", "img", "input",
@@ -125,6 +127,12 @@ DMG_LINKS = [
     f"{REPO}/releases/download/{TAG}/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256",
 ]
 
+# Links every page must carry besides the four direct downloads.
+RELEASE_LINKS = [
+    f"{REPO}/releases/tag/{TAG}",
+    f"{REPO}/releases/download/{TAG}/SHA256SUMS.txt",
+]
+
 # The kit section is the point of the product page; these strings must survive edits.
 BODY_STRINGS = [
     "NextFramePlayerKit",
@@ -133,12 +141,19 @@ BODY_STRINGS = [
     "MP4Flow",
     "revision:",
     KIT_REVISION,
+    APP_VERSION,
 ]
+
+# Interface languages the app ships with, as declared in SoftwareApplication.inLanguage.
+APP_LANGUAGES = ["en", "zh-Hans", "zh-Hant", "ja"]
 
 # Accuracy guards: claims that were corrected after independent review must not creep back.
 # 2026-12-26 (second pass): the owner asked the site to stop repeating release-status
 # wording ("not yet in the public releases"); the page now only shows the three hosts, so
 # both the old over-claims and the retired status wording are refused.
+# 2026-12-26 (release pass): 0.1.0 (16) is the stable release, adds 繁體中文/日本語 UI,
+# an autoplay-on-open preference and an update check against GitHub. The beta wording,
+# "no network / no update check" claims, two-language claims and beta download links retired.
 BANNED_PHRASES = [
     "Already shipping with the kit",
     "already shipping",
@@ -169,6 +184,40 @@ BANNED_PHRASES = [
     "公開版には未収録",
     "まだ含まれておらず",
     "現在の公開版ではまだ使えません",
+    # retired with the 0.1.0 stable release
+    "0.1.0 (15)",
+    "releases/download/v0.1.0-beta.1",
+    "NextFramePlayer-0.1.0-beta.1-Mac",
+    "Public beta",
+    "public beta",
+    "this beta",
+    "This beta",
+    "公开测试版",
+    "这一测试版",
+    "这个测试版",
+    "パブリックベータ",
+    "このベータ",
+    "no network requests",
+    "No network requests",
+    "makes no network",
+    "no update check",
+    "No update check",
+    "No account, no network",
+    "不发起任何网络请求",
+    "没有更新检查",
+    "不联网",
+    "全程不联网",
+    "无账号、不联网",
+    "ネットワーク通信なし",
+    "通信なし",
+    "更新確認なし",
+    "アカウント不要・ネット通信なし",
+    "English and Simplified Chinese",
+    "英语和简体中文",
+    "英语与简体中文",
+    "英語と簡体字中国語",
+    "アプリ内に日本語 UI はまだありません",
+    "no account and no network connection",
 ]
 
 REQUIRED_BY_LANG = {
@@ -178,6 +227,10 @@ REQUIRED_BY_LANG = {
         "up to sixteen",
         "location you choose",
         "Common shortcuts",
+        "newer stable release",
+        "Help → Check for Updates…",
+        "English, Simplified Chinese, Traditional Chinese and Japanese",
+        "starts paused",
     ],
     "zh-Hans": [
         "左右方向键",
@@ -185,6 +238,10 @@ REQUIRED_BY_LANG = {
         "6 格到 16 格",
         "你选择的位置",
         "常用快捷键",
+        "新的正式版",
+        "检查更新…",
+        "英语、简体中文、繁體中文和日语",
+        "默认暂停",
     ],
     "ja": [
         "左右の矢印キー",
@@ -192,6 +249,10 @@ REQUIRED_BY_LANG = {
         "6 コマから",
         "選択した保存先",
         "よく使うショートカット",
+        "新しい正式版",
+        "アップデートを確認…",
+        "英語、簡体字中国語、繁体字中国語、日本語",
+        "既定で一時停止",
     ],
 }
 
@@ -488,6 +549,9 @@ def main() -> int:
         for host in HOST_LINKS:
             if host not in page.anchors:
                 fail(f"{label}: missing host link {host}")
+        for link in RELEASE_LINKS:
+            if link not in page.anchors:
+                fail(f"{label}: missing release link {link}")
         for dmg in DMG_LINKS:
             if dmg not in page.anchors:
                 fail(f"{label}: missing download link {dmg}")
@@ -629,6 +693,13 @@ def main() -> int:
             for field in LD_FIELDS.get(kind, []):
                 if not filled(dig(node, field)):
                     fail(f"{label}: JSON-LD {kind} lacks a value for {field}")
+        app_node = by_type.get("SoftwareApplication", {})
+        app_langs = app_node.get("inLanguage", []) if isinstance(app_node, dict) else []
+        if isinstance(app_langs, str):
+            app_langs = [app_langs]
+        for code in APP_LANGUAGES:
+            if code not in app_langs:
+                fail(f"{label}: JSON-LD SoftwareApplication.inLanguage lacks {code!r}")
 
         # ---- FAQ: visible articles, anchors and FAQPage must agree (E, F) ----
         items = FAQ_ITEM.findall(source)

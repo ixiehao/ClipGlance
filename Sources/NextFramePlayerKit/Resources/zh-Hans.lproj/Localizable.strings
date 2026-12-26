@@ -238,6 +238,15 @@
 "Clear History" = "清除历史记录";
 "History is disabled" = "历史记录已关闭";
 "Help" = "帮助";
+"Check for Updates…" = "检查更新…";
+"You're up to date." = "当前已是最新版本。";
+"No stable release is available yet." = "目前尚无正式版本。";
+"Could not check for updates." = "无法检查更新。";
+"Check your connection and try again later." = "请检查网络连接，稍后再试。";
+"A new version is available." = "发现新版本。";
+"Version %@ is available." = "版本 %@ 已发布。";
+"View Release" = "查看发布页面";
+"Not Now" = "暂不";
 "NextFramePlayer Help" = "NextFramePlayer 帮助";
 "Find a frame" = "寻找画面";
 "Common Keyboard Shortcuts" = "常用快捷键";
@@ -247,3 +256,5 @@
 "Scroll horizontally or vertically over the video, filmstrip or timeline. Hold Option for finer movement. Click a thumbnail to jump to that frame." = "在视频、胶片条或时间轴上横向或纵向滑动。按住 Option 可微调，点击缩略图可跳到对应画面。";
 "Double-click the video to toggle full screen. Move the pointer to show controls while playing." = "双击画面可切换全屏，播放时移动鼠标可显示控制栏。";
 "History is off by default. Turn it on in Settings if you want to save recently opened videos and playback positions on this Mac." = "历史记录默认关闭。需要在本机保存最近打开和播放位置时，可在设置中开启。";
+
+"About %@" = "关于 %@";

@@ -5,13 +5,17 @@
 | SwiftPM target | 职责 |
 | --- | --- |
 | `NextFrameMediaPlayback` | 私有供应商 target，现有共享时间边界、时间码、AVPlayer seek。复制自工作区 MediaPlayback 目录，源码保持一致。使用专属 target 名称，宿主可以继续保留自己的 MediaPlayback 模块。旧版公开 View 滚轮扩展仅由测试支持 target 编译，Kit 的运行依赖采用自己的范围感知滚轮逻辑。 |
-| `NextFramePlayerKit` | 播放会话、原生画面、胶片条、播放控制、输入、标记显示、双语界面。 |
+| `NextFramePlayerKit` | 播放会话、原生画面、胶片条、播放控制、输入、标记显示、多语言界面。 |
 | `VideoLocatorBridge` | 当前视频的本地主库只读验证和时间标记查询。 |
 | `NextFramePlayerApp` | 独立窗口、播放列表、视图及语言菜单、数据库连接和标签筛选、关于窗口。 |
 
 应用菜单的「关于 NextFramePlayer」由 `AboutWindow` 提供紧凑单页，`AboutVersion` 读取运行包的名称、版本和独立构建号，版本复制入口位于版本行。简介下方按「官网 · 源代码 · 报告问题」排列三项官方入口，与工作区其他项目一致：官网 `https://ixiehao.github.io/NextFramePlayer/` 跟随界面语言（中文走 `/zh/`），源码指向 `https://github.com/ixiehao/NextFramePlayer`，反馈指向该仓库的 `issues/new/choose`。三项地址集中在 `ProjectLinks` 中定义，测试锁定语言映射与地址形态；站点源文件在 `website/`，由 `.github/workflows/deploy-pages.yml` 发布到 GitHub Pages。许可详情直接读取包内 `MediaPlayback-MIT.txt` 及 Kit 资源包 `Tabler/LICENSE.txt`，可离线查看。
 
 设置中的「隐私 → 保存历史记录」由 `PlayerModel.savesHistory` 控制，使用 `privacy.saveHistory` 偏好，缺失时默认关闭。已有明确选择予以保留；没有明确开启的旧版本记录在启动时删除。关闭时同步移除 `recent.videos` 和 `playback.positionRecords` 两项持久化数据及内存列表和恢复检查点，停止自动保存，并取消仍在加载中的历史续播请求。启动时若已关闭也清除残留数据。重新开启后当前媒体历史资格维持关闭，下次打开才重新记录；恢复默认保留该隐私偏好。当前播放队列和已打开媒体仍供会话使用。该开关范围为本应用记录的最近打开与续播位置。
+
+「打开文件时」保存在 `playback.autoplayOnOpen`，默认暂停；手动打开、选择或切换视频时生效，自然播完后的顺序播放仍自动继续。启动时后台检查 GitHub 的正式版最新发布，帮助菜单也可手动检查；新版本提供发布页面链接，不自动下载。GitHub 在尚无正式版时可能将 latest 重定向到发布列表，此时手动检查显示尚无正式版。此功能会发起网络请求，播放器和 Kit 的其他功能不依赖联网。
+
+界面提供英语、简体中文、繁體中文和日语。跟随系统按完整的语言偏好列表匹配，找不到受支持的语言时回退英语；Kit 宿主可为各个视图显式选择语言，不改变其他实例或应用偏好。
 
 正常播放与胶片预览通过系统框架实现。窗口宽度决定缩略图数量，通常为 6–16 张。独立播放器最多用两个生成器，单独嵌入的 `EmbeddedFilmstrip` 用一个。每个生成器优先返回离播放头最近的一张，再批量提交其余时刻。按请求时间匹配乱序结果，逐张显示。单张请求上限为 224×144，采样容差取格宽对应时长的四分之一与 0.15 秒中的较小值。单击缩略图始终提交该图的实际采样时间。
 

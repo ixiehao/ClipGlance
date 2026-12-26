@@ -194,9 +194,12 @@ final class Build14PlaybackTests: XCTestCase {
         await waitFor { !session.isSeeking }
         XCTAssertEqual(session.confirmedTime, 0, accuracy: 0.01)
         XCTAssertFalse(session.isPlaying)
+        XCTAssertEqual(session.player.currentItem?.currentTime().seconds ?? -1, 0, accuracy: 0.1, "The underlying player must reach the start")
+        XCTAssertTrue(session.canStep)
         _ = delegate.perform(NSSelectorFromString("nextFiveFrames"))
-        await waitFor { !session.isSeeking }
-        XCTAssertGreaterThan(session.confirmedTime, 0.05, "Five-frame command advances on the timeline")
+        XCTAssertTrue(session.isSeeking || session.confirmedTime > 0.05, "Step must start or commit; notice: \(session.notice ?? "none"), item: \(session.player.currentItem?.currentTime().seconds ?? -1)")
+        await waitFor { session.confirmedTime > 0.05 || session.notice != nil || !session.isReady }
+        XCTAssertGreaterThan(session.confirmedTime, 0.05, "Five-frame command advances on the timeline; state: \(session.state), notice: \(session.notice ?? "none")")
         XCTAssertFalse(session.isPlaying)
 
         // Info panel command becomes available and the menu item reflects visibility.

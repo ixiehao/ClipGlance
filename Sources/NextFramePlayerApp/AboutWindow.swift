@@ -56,13 +56,15 @@ enum ProjectLinks {
     static func website(for language: PlayerLanguage) -> URL {
         switch language {
         case .english: return URL(string: websiteRoot)!
-        case .simplifiedChinese: return URL(string: websiteRoot + "zh/")!
-        case .system: return prefersChinese ? URL(string: websiteRoot + "zh/")! : URL(string: websiteRoot)!
+        case .simplifiedChinese, .traditionalChinese: return URL(string: websiteRoot + "zh/")!
+        case .japanese: return URL(string: websiteRoot + "ja/")!
+        case .system:
+            switch Bundle.preferredLocalizations(from: ["en", "zh-Hans", "zh-Hant", "ja"], forPreferences: Locale.preferredLanguages).first {
+            case "zh-Hans", "zh-Hant": return URL(string: websiteRoot + "zh/")!
+            case "ja": return URL(string: websiteRoot + "ja/")!
+            default: return URL(string: websiteRoot)!
+            }
         }
-    }
-
-    private static var prefersChinese: Bool {
-        Locale.preferredLanguages.first?.lowercased().hasPrefix("zh") ?? false
     }
 }
 
@@ -84,7 +86,7 @@ final class AboutWindow: NSWindow {
     }
 
     func refreshTitle() {
-        title = "\(PlayerText.string("About")) \(version.name)"
+        title = String(format: PlayerText.string("About %@"), version.name)
     }
 }
 

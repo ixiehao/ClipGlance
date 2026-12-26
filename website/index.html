@@ -6,7 +6,7 @@
     <title>NextFramePlayer — lightweight frame-by-frame Mac player</title>
     <meta
       name="description"
-      content="Free, lightweight, native macOS player for frame-by-frame review: decoded filmstrip, ⌘J timecode jump, PNG frame export, no network. Embeddable Swift kit."
+      content="Free, lightweight, native macOS player for frame-by-frame review: decoded filmstrip, ⌘J timecode jump, PNG frame export and an embeddable Swift kit."
     />
     <link rel="canonical" href="https://ixiehao.github.io/NextFramePlayer/" />
     <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/" />
@@ -110,7 +110,7 @@
       "applicationSubCategory": "Video player",
       "operatingSystem": "macOS 13.0 or later",
       "processorRequirements": "Apple silicon or Intel",
-      "softwareVersion": "0.1.0 (15)",
+      "softwareVersion": "0.1.0 (16)",
       "fileSize": "2 MB",
       "isAccessibleForFree": true,
       "offers": {
@@ -120,14 +120,16 @@
         "availability": "https://schema.org/InStock"
       },
       "license": "https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE",
-      "downloadUrl": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1",
+      "downloadUrl": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0",
       "installUrl": "https://ixiehao.github.io/NextFramePlayer/#download",
-      "releaseNotes": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1",
+      "releaseNotes": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0",
       "softwareHelp": "https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md",
       "screenshot": "https://ixiehao.github.io/NextFramePlayer/assets/player-full.webp",
       "inLanguage": [
         "en",
-        "zh-Hans"
+        "zh-Hans",
+        "zh-Hant",
+        "ja"
       ],
       "featureList": [
         "Decoded filmstrip of 6 to 16 cells under the timeline, whole clip or 10 s or 30 s range",
@@ -137,7 +139,9 @@
         "Save the confirmed frame as a full-resolution PNG to the location you choose (⇧⌘S), without overwriting the source video",
         "Embedded subtitle and audio tracks, plus SRT, WebVTT and ASS/SSA files with sync offset",
         "Picture in picture sharing one playback session with the main window",
-        "No network requests: no account, no telemetry, no update check",
+        "Opens files paused by default; autoplay is a setting",
+        "No account and no telemetry; checks GitHub for a newer stable release at launch and from the Help menu, and opens the release page only when you ask",
+        "Interface in English, Simplified Chinese, Traditional Chinese and Japanese",
         "About 2 MB installed; no FFmpeg and no helper process"
       ],
       "author": {
@@ -209,7 +213,7 @@
           "name": "Does NextFramePlayer upload my videos anywhere?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. NextFramePlayer makes no network requests: no account, no telemetry, no update check, and videos play from your Mac. History is off by default; turning it off clears recent videos and saved positions immediately."
+            "text": "No. Nothing about your videos is uploaded: there is no account and no telemetry, and videos play from your Mac. The only network request is a check for a newer stable release on GitHub, at launch and from Help → Check for Updates…; it opens the release page only when you ask and never downloads an installer. History is off by default; turning it off clears recent videos and saved positions immediately."
           }
         },
         {
@@ -273,7 +277,7 @@
           "name": "How light is NextFramePlayer, really?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "About 2 MB installed: 1.1 MB Apple silicon disk image, 1.2 MB Intel. Playback and decoding are handled by AVFoundation, which ships with macOS, so the app bundles no FFmpeg, starts no helper process and downloads nothing at runtime. The filmstrip runs at most two thumbnail generators under a 24 MiB cache budget, with three idle-release levels."
+            "text": "About 2 MB installed, with a disk image of about 1 MB for either chip. Playback and decoding are handled by AVFoundation, which ships with macOS, so the app bundles no FFmpeg, starts no helper process and downloads nothing at runtime. The filmstrip runs at most two thumbnail generators under a 24 MiB cache budget, with three idle-release levels."
           }
         },
         {
@@ -297,7 +301,7 @@
           "name": "What are the system requirements?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "macOS 13.0 or later on Apple silicon or Intel, about 2 MB of disk space, no account and no network connection. The interface is available in English and Simplified Chinese, switchable at runtime."
+            "text": "macOS 13.0 or later on Apple silicon or Intel, about 2 MB of disk space, and no account. A network connection is only needed to check for updates. The interface is available in English, Simplified Chinese, Traditional Chinese and Japanese, switchable at runtime."
           }
         }
       ]
@@ -347,11 +351,11 @@
               <a class="button button-ghost" href="#kit">Embed it in your Mac app</a>
             </div>
             <ul class="hero-meta">
-              <li>Public beta · 0.1.0 (15)</li>
+              <li>Version 0.1.0 (16)</li>
               <li>macOS 13 or later</li>
               <li>Free and open source (MIT)</li>
               <li>About 2 MB</li>
-              <li>No account, no network</li>
+              <li>No account, no telemetry</li>
             </ul>
             <p class="hero-link">
               <a href="#compare">How it compares to QuickTime Player and IINA →</a>
@@ -458,8 +462,9 @@
               <h3>Private by default</h3>
               <p>
                 History is off until you enable it, and turning it off clears recent videos
-                and saved positions immediately. No account, no telemetry, no network
-                requests.
+                and saved positions immediately. Opening a file starts paused unless you
+                change it in Settings. No account, no telemetry; the only network request is
+                a check for a newer stable release on GitHub.
               </p>
             </article>
           </div>
@@ -629,7 +634,7 @@
                 </tr>
                 <tr>
                   <th scope="row">Network</th>
-                  <td class="is-own" data-col="NextFramePlayer">No account, no telemetry, no update check</td>
+                  <td class="is-own" data-col="NextFramePlayer">No account, no telemetry. Checks GitHub for a newer stable release (at launch and in Help); opens the release page only when you ask</td>
                   <td data-col="QuickTime">—</td>
                   <td data-col="IINA">iina.io states no tracking or telemetry</td>
                   <td data-col="ffmpeg">Nothing is sent unless you ask it to</td>
@@ -732,7 +737,7 @@
               <div class="code-stack">
               <pre><code>// Package.swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
+         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
 
 // Host target dependencies
 .product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
@@ -750,8 +755,8 @@ PlayerView(session: session, markers: markers, language: .english)
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">Download</p>
-            <h2>Download NextFramePlayer 0.1.0 (15)</h2>
-            <p>Public beta, free, MIT licensed, about 2 MB installed — a native macOS app that needs macOS 13.0 or later. Pick the disk image that matches your Mac. The build is ad-hoc signed and not notarized, so macOS may ask you to confirm the first launch — step 3 shows where to click.</p>
+            <h2>Download NextFramePlayer 0.1.0 (16)</h2>
+            <p>Stable release: free, MIT licensed, about 2 MB installed — a native macOS app that needs macOS 13.0 or later. Pick the disk image that matches your Mac. The build is ad-hoc signed and not notarized, so macOS may ask you to confirm the first launch — step 3 shows where to click.</p>
           </div>
 
           <div class="downloads">
@@ -759,17 +764,17 @@ PlayerView(session: session, markers: markers, language: .english)
               <span class="badge badge-verified">Tested on Apple silicon</span>
               <h3>Mac with Apple silicon</h3>
               <p class="detail">
-                For M1, M2, M3 and later. <code>arm64</code> build, 1.1 MB disk image.
+                For M1, M2, M3 and later. <code>arm64</code> build, about 1 MB disk image.
               </p>
               <a
                 class="button button-primary"
-                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg"
+                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg"
               >
                 Download DMG
               </a>
               <p class="detail">
                 <a
-                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256"
+                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256"
                   aria-label="SHA-256 checksum for the Apple silicon disk image"
                 >SHA-256</a>
                 checksum · ad-hoc signed, not notarized
@@ -781,17 +786,17 @@ PlayerView(session: session, markers: markers, language: .english)
               <h3>Intel Mac</h3>
               <p class="detail">
                 For Intel-based Macs on macOS 13 or later. <code>x86_64</code> build,
-                1.2 MB disk image.
+                about 1 MB disk image.
               </p>
               <a
                 class="button button-primary"
-                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg"
+                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg"
               >
                 Download DMG
               </a>
               <p class="detail">
                 <a
-                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256"
+                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256"
                   aria-label="SHA-256 checksum for the Intel disk image"
                 >SHA-256</a>
                 checksum · ad-hoc signed, not notarized
@@ -808,7 +813,7 @@ PlayerView(session: session, markers: markers, language: .english)
           <ol class="steps">
             <li>Open the downloaded DMG and drag <strong>NextFramePlayer</strong> onto the Applications folder shortcut.</li>
             <li>Launch it from Applications. Because the build is ad-hoc signed and not notarized, macOS may block the first launch.</li>
-            <li>If it does, open System Settings → Privacy &amp; Security, choose <em>Open Anyway</em> and confirm. You only need to do this once: notarization is Apple's automated security check, and this beta has not been through it.</li>
+            <li>If it does, open System Settings → Privacy &amp; Security, choose <em>Open Anyway</em> and confirm. You only need to do this once: notarization is Apple's automated security check, and this release has not been through it.</li>
             <li>Open a video with ⌘O, or drop one onto the window. The filmstrip appears under the timeline.</li>
           </ol>
           <p class="fine">
@@ -825,9 +830,9 @@ PlayerView(session: session, markers: markers, language: .english)
                 <div><dt>Formats</dt><dd>See <a href="#formats">the measured format tables</a>: H.264, HEVC, ProRes and MPEG-2 play; MKV, WebM, AVI, WMV, FLV and <code>hev1</code>-tagged HEVC do not</dd></div>
                 <div><dt>Built with</dt><dd>Swift, SwiftUI and AppKit on AVFoundation; picture-in-picture through AVKit</dd></div>
                 <div><dt>Signing</dt><dd>Ad-hoc signed (<code>codesign --sign -</code>), not notarized by Apple</dd></div>
-                <div><dt>App languages</dt><dd>English and Simplified Chinese, switchable at runtime</dd></div>
-                <div><dt>Size</dt><dd>About 2 MB installed; 1.1 MB (arm64) or 1.2 MB (Intel) disk image</dd></div>
-                <div><dt>Network</dt><dd>None. No account, no telemetry, no update check</dd></div>
+                <div><dt>App languages</dt><dd>English, Simplified Chinese, Traditional Chinese and Japanese, switchable at runtime</dd></div>
+                <div><dt>Size</dt><dd>About 2 MB installed; each disk image is about 1 MB</dd></div>
+                <div><dt>Network</dt><dd>No account, no telemetry. Checks GitHub for a newer stable release at launch and from Help → Check for Updates…; opens the release page only when you ask and never downloads an installer</dd></div>
                 <div><dt>What it writes</dt><dd>Its own preferences, plus recent videos and resume positions only if you enable history. ⇧⌘S writes a PNG to the location you choose and refuses to overwrite the source video</dd></div>
               </dl>
             </div>
@@ -850,11 +855,10 @@ PlayerView(session: session, markers: markers, language: .english)
 
           <p class="download-alt">
             Also on the release page:
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-AppleSilicon-Preview.zip">ZIP for Apple silicon</a>,
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-Intel-Preview.zip">ZIP for Intel</a>,
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/SHA256SUMS.txt">SHA256SUMS.txt</a>
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
             and the
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">release notes</a>.
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0">release notes</a>.
+            The earlier beta (<a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">v0.1.0-beta.1</a>, with its ZIPs) stays on its own release page.
           </p>
         </div>
       </section>
@@ -884,7 +888,7 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-privacy">
             <summary><h3>Does NextFramePlayer upload my videos anywhere?</h3></summary>
-            <p>No. NextFramePlayer makes no network requests: no account, no telemetry, no update check, and videos play from your Mac. History is off by default; turning it off clears recent videos and saved positions immediately.</p>
+            <p>No. Nothing about your videos is uploaded: there is no account and no telemetry, and videos play from your Mac. The only network request is a check for a newer stable release on GitHub, at launch and from Help → Check for Updates…; it opens the release page only when you ask and never downloads an installer. History is off by default; turning it off clears recent videos and saved positions immediately.</p>
           </details>
           <details class="faq-item" id="faq-intel">
             <summary><h3>Is there an Intel version?</h3></summary>
@@ -916,7 +920,7 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-lightweight">
             <summary><h3>How light is NextFramePlayer, really?</h3></summary>
-            <p>About 2 MB installed: 1.1 MB Apple silicon disk image, 1.2 MB Intel. Playback and decoding are handled by AVFoundation, which ships with macOS, so the app bundles no FFmpeg, starts no helper process and downloads nothing at runtime. The filmstrip runs at most two thumbnail generators under a 24 MiB cache budget, with three idle-release levels.</p>
+            <p>About 2 MB installed, with a disk image of about 1 MB for either chip. Playback and decoding are handled by AVFoundation, which ships with macOS, so the app bundles no FFmpeg, starts no helper process and downloads nothing at runtime. The filmstrip runs at most two thumbnail generators under a 24 MiB cache budget, with three idle-release levels.</p>
           </details>
           <details class="faq-item" id="faq-native">
             <summary><h3>Is it a native Mac app, or a web wrapper?</h3></summary>
@@ -928,7 +932,7 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-requirements">
             <summary><h3>What are the system requirements?</h3></summary>
-            <p>macOS 13.0 or later on Apple silicon or Intel, about 2 MB of disk space, no account and no network connection. The interface is available in English and Simplified Chinese, switchable at runtime.</p>
+            <p>macOS 13.0 or later on Apple silicon or Intel, about 2 MB of disk space, and no account. A network connection is only needed to check for updates. The interface is available in English, Simplified Chinese, Traditional Chinese and Japanese, switchable at runtime.</p>
           </details>
           </div>
         </div>
@@ -992,7 +996,7 @@ PlayerView(session: session, markers: markers, language: .english)
           </nav>
         </div>
         <p class="legal">
-          NextFramePlayer 0.1.0 (15), public beta · MIT licensed · MediaPlayback and Tabler
+          NextFramePlayer 0.1.0 (16) · MIT licensed · MediaPlayback and Tabler
           Icons under MIT · © 2026 <a href="https://github.com/ixiehao">ixiehao</a>
         </p>
       </div>

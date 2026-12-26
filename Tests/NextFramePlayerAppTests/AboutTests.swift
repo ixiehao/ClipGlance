@@ -34,8 +34,11 @@ final class AboutTests: XCTestCase {
         XCTAssertEqual(ProjectLinks.website(for: .english).absoluteString, "https://ixiehao.github.io/NextFramePlayer/")
         XCTAssertEqual(ProjectLinks.website(for: .simplifiedChinese).absoluteString,
                        "https://ixiehao.github.io/NextFramePlayer/zh/")
+        XCTAssertEqual(ProjectLinks.website(for: .japanese).absoluteString,
+                       "https://ixiehao.github.io/NextFramePlayer/ja/")
         XCTAssertTrue(["https://ixiehao.github.io/NextFramePlayer/",
-                      "https://ixiehao.github.io/NextFramePlayer/zh/"]
+                      "https://ixiehao.github.io/NextFramePlayer/zh/",
+                      "https://ixiehao.github.io/NextFramePlayer/ja/"]
             .contains(ProjectLinks.website(for: .system).absoluteString))
         XCTAssertEqual(ProjectLinks.repository.absoluteString, "https://github.com/ixiehao/NextFramePlayer")
         XCTAssertEqual(ProjectLinks.issues.absoluteString,

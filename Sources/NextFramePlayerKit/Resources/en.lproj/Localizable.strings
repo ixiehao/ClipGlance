@@ -238,6 +238,15 @@
 "Clear History" = "Clear History";
 "History is disabled" = "History is disabled";
 "Help" = "Help";
+"Check for Updates…" = "Check for Updates…";
+"You're up to date." = "You're up to date.";
+"No stable release is available yet." = "No stable release is available yet.";
+"Could not check for updates." = "Could not check for updates.";
+"Check your connection and try again later." = "Check your connection and try again later.";
+"A new version is available." = "A new version is available.";
+"Version %@ is available." = "Version %@ is available.";
+"View Release" = "View Release";
+"Not Now" = "Not Now";
 "NextFramePlayer Help" = "NextFramePlayer Help";
 "Find a frame" = "Find a frame";
 "Common Keyboard Shortcuts" = "Common Keyboard Shortcuts";
@@ -247,3 +256,5 @@
 "Scroll horizontally or vertically over the video, filmstrip or timeline. Hold Option for finer movement. Click a thumbnail to jump to that frame." = "Scroll horizontally or vertically over the video, filmstrip or timeline. Hold Option for finer movement. Click a thumbnail to jump to that frame.";
 "Double-click the video to toggle full screen. Move the pointer to show controls while playing." = "Double-click the video to toggle full screen. Move the pointer to show controls while playing.";
 "History is off by default. Turn it on in Settings if you want to save recently opened videos and playback positions on this Mac." = "History is off by default. Turn it on in Settings if you want to save recently opened videos and playback positions on this Mac.";
+
+"About %@" = "About %@";

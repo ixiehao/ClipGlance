@@ -16,13 +16,15 @@ public enum PlayerPalette {
 }
 
 public enum PlayerLanguage: String, CaseIterable {
-    case system, english, simplifiedChinese
+    case system, english, simplifiedChinese, traditionalChinese, japanese
 
     public var locale: Locale {
         switch self {
         case .system: return .autoupdatingCurrent
         case .english: return Locale(identifier: "en")
         case .simplifiedChinese: return Locale(identifier: "zh-Hans")
+        case .traditionalChinese: return Locale(identifier: "zh-Hant")
+        case .japanese: return Locale(identifier: "ja")
         }
     }
 
@@ -31,6 +33,8 @@ public enum PlayerLanguage: String, CaseIterable {
         case .system: return nil
         case .english: return "en"
         case .simplifiedChinese: return "zh-Hans"
+        case .traditionalChinese: return "zh-Hant"
+        case .japanese: return "ja"
         }
     }
 }
@@ -75,8 +79,19 @@ public enum PlayerText {
 
     /// Resolve an explicit host language without mutating shared preferences.
     public static func string(_ key: String, language: PlayerLanguage) -> String {
-        let bundle = localizedBundles[language] ?? resourceBundle
+        let resolved = language == .system ? systemLanguage(preferences: Locale.preferredLanguages) : language
+        let bundle = localizedBundles[resolved] ?? resourceBundle
         return bundle.localizedString(forKey: key, value: key, table: nil)
+    }
+
+    public static func systemLanguage(preferences: [String]) -> PlayerLanguage {
+        let available = ["en", "zh-Hans", "zh-Hant", "ja"]
+        switch Bundle.preferredLocalizations(from: available, forPreferences: preferences).first {
+        case "zh-Hans": return .simplifiedChinese
+        case "zh-Hant": return .traditionalChinese
+        case "ja": return .japanese
+        default: return .english
+        }
     }
 
     // Resolve the fixed set of resource directories once, not on each playback

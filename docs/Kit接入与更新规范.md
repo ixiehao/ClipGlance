@@ -129,7 +129,40 @@ jobs:
       issues: write
 ```
 
-锁若暂时位于其他分支，可在 `uses` 下加 `with: {host-ref: "分支名"}`；工作流本身仍需存在于默认分支，定时运行才会生效。也可手动执行 `python3 Scripts/check-kit-host-update.py --manifest KitVersion.json --lock /path/to/NextFramePlayerKit.lock.json`，输出 `outdated`、`current`、`ahead` 或 `mismatch`。此方法仅比较受检清单，不自行下载；离线或检查失败时不宣称最新。可复用工作流跟踪 Kit `main`，接入方须信任该仓库的更新；需要固定执行代码的宿主可将 `@main` 改成经审核的完整提交并自行更新固定值。版本基线更新时必须同时推送冻结标签和清单，并确保标签指向清单里的提交。
+锁若暂时位于其他分支，可在 `uses` 下加 `with: {host-ref: "分支名"}`；工作流本身仍需存在于默认分支，定时运行才会生效。也可在 Kit 仓库执行 `python3 Scripts/check-kit-host-update.py --manifest KitVersion.json --lock /path/to/NextFramePlayerKit.lock.json`，输出 `outdated`、`current`、`ahead` 或 `mismatch`。此方法仅比较本地受检清单，不自行下载；离线或检查失败时不宣称最新。可复用工作流会从 Kit `main` 检出版本清单及检查脚本，接入方须信任该仓库的更新。将调用处的 `@main` 改为提交 SHA 只固定工作流定义，**不会固定**其从 `main` 检出的脚本；需要固定全部执行代码的宿主须另外审核和维护自己的固定方案。版本基线更新时必须同时推送冻结标签和清单，并确保标签指向清单里的提交。
+
+#### 新增 GitHub 宿主接入清单
+
+复制本清单到宿主的接入任务，逐项完成并记录工作流运行链接与结果：
+
+- [ ] **确认实际依赖与版本锁。** 在宿主仓库根目录提交 `NextFramePlayerKit.lock.json`，按 [2.3 宿主锁文件](#23-宿主锁文件)填写实际已验证的 `kitVersion`、完整 `kitCommit`、`kitTag`、宿主提交和回归记录；示例中的值须全部替换为宿主自己的真实记录。核对 SwiftPM 的 `Package.resolved`、显式 revision 或本地路径实际指向的提交，与锁一致；提醒检查器只读取锁，不验证实际构建依赖。检查器接受 `major.minor.patch` 数字版本及 40 或 64 位小写十六进制提交；预发布版本和 `unversioned` 会报错，不能视作已是最新版。
+- [ ] **安装调用工作流。** 在宿主默认分支创建 `.github/workflows/kit-update.yml`，复制上方完整 YAML。默认检查宿主默认分支根目录的锁；锁在其他分支时，在 `kit-update` 的 `uses` 下面加入 `with: {host-ref: "实际分支名"}`。锁迁回默认分支后移除或调整该输入。该流程由宿主自行接入，未配置的仓库不会收到提醒；工作流只在非默认分支时也不会按计划运行。
+- [ ] **配置权限与接收人。** 在宿主仓库启用 GitHub Actions 和 Issues，允许该工作流使用 `contents: read` 与 `issues: write`；确认可访问公开的 Kit 仓库。负责升级的开发者订阅该宿主仓库的 Issues，并在自己的 GitHub 通知设置中启用所需的站内或邮件渠道。Issue 被创建不等于通知已送达，应由接收人确认。
+- [ ] **手动验收。** 工作流合入默认分支后，从宿主 Actions 页手动运行 `Check NextFramePlayerKit updates`，在运行日志核对输出的 `current`、`current_commit`、`latest`、`latest_commit` 和 `status`，以及标签核验和任务结果；配置 `host-ref` 时核对它指向预期分支。`outdated` 或 `mismatch` 应创建对应版本的 Issue，或找到已存在的同名 Issue；检查其版本和提交，再运行一次应不重复创建。`current` 或 `ahead` 不创建升级 Issue。已有同名 Issue 即使已关闭也不会重新创建；若其内容对应的是先前不同的锁状态，应人工复核。检查本身不保证有人收到通知：请接收人确认，当前版本没有升级 Issue 时可按下方步骤发送一次单独测试，勿伪造或改动正式锁。
+- [ ] **记录并持续维护。** 保存宿主仓库、锁所在分支、工作流运行链接、比较结果、Issue 链接及收件确认；检查失败时查缺锁、格式、标签、网络和权限，修复后重跑。工作流默认每日 02:17 UTC 运行，GitHub 定时任务可能延迟；留意 Actions 被停用的情况。同名已关闭 Issue 不会自动重建，需要继续跟进时重新打开。收到提醒后按本规范回归并更新锁，验证最终发行包的 Kit 项目、供应商及图标许可。
+
+当宿主已经是当前版本，需要单独验证 GitHub 通知送达时，经仓库维护者授权，在宿主默认分支临时加入 `.github/workflows/test-kit-notification.yml`：
+
+```yaml
+name: Test Kit notification delivery
+on:
+  workflow_dispatch:
+permissions:
+  issues: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Create a marked test issue
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh issue create --repo "$GITHUB_REPOSITORY" \
+            --title '[TEST] Kit notification delivery' \
+            --body 'This is a notification delivery test. No dependency upgrade is requested.'
+```
+
+在 Actions 页手动触发后，回读测试 Issue 和运行结果，请订阅该仓库 Issues 的接收人确认站内或邮件通知。每次运行都会创建一条测试 Issue；测试结束可关闭该 Issue，并按宿主流程移除临时工作流。此测试验证宿主的 GitHub Issue 创建与通知接收渠道；正式提醒逻辑仍须按上面的 `Check NextFramePlayerKit updates` 单独验收。
 
 Kit 发布新版本后，单个宿主的标准升级步骤：
 

@@ -6,7 +6,7 @@
     <title>NextFramePlayer — 軽量な Mac コマ送り動画プレーヤー</title>
     <meta
       name="description"
-      content="軽量・無料（MIT）の macOS 動画プレーヤー。フィルムストリップ、⌘J のタイムコード移動、コマ送り、PNG 書き出し。通信なし。組み込み用 Kit 付き。"
+      content="軽量・無料（MIT）の macOS 動画プレーヤー。フィルムストリップ、⌘J のタイムコード移動、コマ送り、PNG 書き出し、更新確認付き。組み込み用 Swift Kit 付き。"
     />
     <link rel="canonical" href="https://ixiehao.github.io/NextFramePlayer/ja/" />
     <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/" />
@@ -111,7 +111,7 @@
       "applicationSubCategory": "動画プレーヤー",
       "operatingSystem": "macOS 13.0 以降",
       "processorRequirements": "Apple シリコンまたは Intel",
-      "softwareVersion": "0.1.0 (15)",
+      "softwareVersion": "0.1.0 (16)",
       "fileSize": "2 MB",
       "isAccessibleForFree": true,
       "offers": {
@@ -121,14 +121,16 @@
         "availability": "https://schema.org/InStock"
       },
       "license": "https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE",
-      "downloadUrl": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1",
+      "downloadUrl": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0",
       "installUrl": "https://ixiehao.github.io/NextFramePlayer/ja/#download",
-      "releaseNotes": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1",
+      "releaseNotes": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0",
       "softwareHelp": "https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md",
       "screenshot": "https://ixiehao.github.io/NextFramePlayer/assets/player-full.webp",
       "inLanguage": [
         "en",
-        "zh-Hans"
+        "zh-Hans",
+        "zh-Hant",
+        "ja"
       ],
       "featureList": [
         "タイムライン下に 6〜16 コマのフィルムストリップ、全編・10 秒・30 秒の 3 段階",
@@ -138,7 +140,9 @@
         "⇧⌘S で確認したコマをフル解像度 PNG として選択した保存先に書き出し、元の動画は上書きしない",
         "内蔵の字幕・音声トラック、SRT・WebVTT・ASS/SSA ファイルと同期オフセット",
         "ピクチャ・イン・ピクチャはメインウインドウと同じ再生セッションを共有",
-        "ネットワーク通信なし：アカウントなし、計測なし、更新確認なし",
+        "ファイルを開いたときは既定で一時停止、設定で自動再生に変更可能",
+        "アカウントなし、計測なし。起動時と「ヘルプ」メニューから GitHub で新しい正式版を確認し、選んだときだけリリースページを開く",
+        "表示言語は英語、簡体字中国語、繁体字中国語、日本語",
         "インストール後 約 2 MB、FFmpeg も補助プロセスも同梱しない"
       ],
       "author": {
@@ -210,7 +214,7 @@
           "name": "動画がどこかにアップロードされることはありますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "いいえ。NextFramePlayer はネットワーク通信を行いません。アカウントもテレメトリも更新確認もなく、動画はお使いの Mac の中で再生されます。履歴は既定でオフで、オフに戻すと最近の動画と再生位置はその場で消去されます。"
+            "text": "いいえ。動画がアップロードされることはありません。アカウントもテレメトリもなく、動画はお使いの Mac の中で再生されます。ネットワーク通信は、起動時と「ヘルプ → アップデートを確認…」で GitHub の新しい正式版を確認するときだけです。選んだときだけリリースページを開き、インストーラを自動でダウンロードすることはありません。履歴は既定でオフで、オフに戻すと最近の動画と再生位置はその場で消去されます。"
           }
         },
         {
@@ -274,7 +278,7 @@
           "name": "実際どのくらい軽いのですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "インストール後は約 2 MB です。ディスクイメージは Apple シリコン版が 1.1 MB、Intel 版が 1.2 MB。再生とデコードは macOS 標準の AVFoundation に任せているため、FFmpeg の同梱も補助プロセスも実行時のダウンロードもありません。フィルムストリップはサムネイル生成器を最大 2 つしか使わず、キャッシュ上限は 24 MiB、待機時の解放は 3 段階です。"
+            "text": "インストール後は約 2 MB、ディスクイメージはどちらのチップも約 1 MB です。再生とデコードは macOS 標準の AVFoundation に任せているため、FFmpeg の同梱も補助プロセスも実行時のダウンロードもありません。フィルムストリップはサムネイル生成器を最大 2 つしか使わず、キャッシュ上限は 24 MiB、待機時の解放は 3 段階です。"
           }
         },
         {
@@ -298,7 +302,7 @@
           "name": "動作環境を教えてください。",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "macOS 13.0 以降の Apple シリコンまたは Intel の Mac で、ディスク容量は約 2 MB、アカウントもネット接続も不要です。アプリの表示言語は英語と簡体字中国語で、実行中に切り替えられます。この日本語ページは Web サイトの翻訳で、アプリ内に日本語 UI はまだありません。"
+            "text": "macOS 13.0 以降の Apple シリコンまたは Intel の Mac で、ディスク容量は約 2 MB、アカウントは不要です。ネット接続が必要なのはアップデートを確認するときだけです。アプリの表示言語は英語、簡体字中国語、繁体字中国語、日本語で、実行中に切り替えられます。"
           }
         }
       ]
@@ -346,11 +350,11 @@
               <a class="button button-ghost" href="#kit">自分の Mac アプリに組み込む</a>
             </div>
             <ul class="hero-meta">
-              <li>パブリックベータ · 0.1.0 (15)</li>
+              <li>正式版 · 0.1.0 (16)</li>
               <li>macOS 13 以降</li>
               <li>無料・オープンソース（MIT）</li>
               <li>約 2 MB</li>
-              <li>アカウント不要・ネット通信なし</li>
+              <li>アカウント不要・計測なし</li>
             </ul>
             <p class="hero-link">
               <a href="#compare">QuickTime Player・IINA との違いを見る →</a>
@@ -443,7 +447,7 @@
             <article class="card">
               <h3>既定でプライベート</h3>
               <p>
-                履歴は既定でオフで、有効にしたときだけ記録されます。オフにすると最近の動画と再生位置はその場で消去されます。アカウントなし、テレメトリなし、ネットワーク通信なし。
+                履歴は既定でオフで、有効にしたときだけ記録されます。オフにすると最近の動画と再生位置はその場で消去されます。ファイルを開いたときは既定で一時停止し、設定で自動再生に変更できます。アカウントなし、テレメトリなし。ネットワーク通信は GitHub で新しい正式版を確認するときだけです。
               </p>
             </article>
           </div>
@@ -613,7 +617,7 @@
                 </tr>
                 <tr>
                   <th scope="row">ネットワーク</th>
-                  <td class="is-own" data-col="NextFramePlayer">アカウントなし、テレメトリなし、更新確認なし</td>
+                  <td class="is-own" data-col="NextFramePlayer">アカウントなし、テレメトリなし。起動時と「ヘルプ」メニューで GitHub の新しい正式版を確認し、選んだときだけリリースページを開きます</td>
                   <td data-col="QuickTime">—</td>
                   <td data-col="IINA">iina.io に「追跡もテレメトリも含まない」と記載</td>
                   <td data-col="ffmpeg">自分から要求しない限り通信しない</td>
@@ -714,7 +718,7 @@
               <div class="code-stack">
               <pre><code>// Package.swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
+         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
 
 // Host target dependencies
 .product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
@@ -732,8 +736,8 @@ PlayerView(session: session, markers: markers, language: .system)
         <div class="wrap">
           <div class="section-head">
             <p class="kicker">ダウンロード</p>
-            <h2>NextFramePlayer 0.1.0 (15) をダウンロード</h2>
-            <p>パブリックベータ。無料、MIT ライセンス、インストール後は約 2 MB のネイティブ macOS アプリで、macOS 13.0 以降が必要です。お使いの Mac に合うディスクイメージを選んでください。このビルドは ad-hoc 署名で公証を受けていないため、初回起動時に macOS が確認を求めることがあります（手順 3 参照）。</p>
+            <h2>NextFramePlayer 0.1.0 (16) をダウンロード</h2>
+            <p>正式版。無料、MIT ライセンス、インストール後は約 2 MB のネイティブ macOS アプリで、macOS 13.0 以降が必要です。お使いの Mac に合うディスクイメージを選んでください。このビルドは ad-hoc 署名で公証を受けていないため、初回起動時に macOS が確認を求めることがあります（手順 3 参照）。</p>
           </div>
 
           <div class="downloads">
@@ -741,17 +745,17 @@ PlayerView(session: session, markers: markers, language: .system)
               <span class="badge badge-verified">Apple シリコン実機で検証済み</span>
               <h3>Apple シリコンの Mac</h3>
               <p class="detail">
-                M1、M2、M3 以降向け。<code>arm64</code> ビルド、ディスクイメージ 1.1 MB。
+                M1、M2、M3 以降向け。<code>arm64</code> ビルド、ディスクイメージ約 1 MB。
               </p>
               <a
                 class="button button-primary"
-                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg"
+                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg"
               >
                 DMG をダウンロード
               </a>
               <p class="detail">
                 <a
-                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256"
+                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256"
                   aria-label="Apple シリコン版ディスクイメージの SHA-256 チェックサム"
                 >SHA-256</a>
                 チェックサム · ad-hoc 署名・公証なし
@@ -762,17 +766,17 @@ PlayerView(session: session, markers: markers, language: .system)
               <span class="badge">クロスコンパイル、Intel 実機では未実行</span>
               <h3>Intel の Mac</h3>
               <p class="detail">
-                macOS 13 以降の Intel プロセッサの Mac 向け。<code>x86_64</code> ビルド、ディスクイメージ 1.2 MB。
+                macOS 13 以降の Intel プロセッサの Mac 向け。<code>x86_64</code> ビルド、ディスクイメージ約 1 MB。
               </p>
               <a
                 class="button button-primary"
-                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg"
+                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg"
               >
                 DMG をダウンロード
               </a>
               <p class="detail">
                 <a
-                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256"
+                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256"
                   aria-label="Intel 版ディスクイメージの SHA-256 チェックサム"
                 >SHA-256</a>
                 チェックサム · ad-hoc 署名・公証なし
@@ -789,7 +793,7 @@ PlayerView(session: session, markers: markers, language: .system)
           <ol class="steps">
             <li>ダウンロードした DMG を開き、<strong>NextFramePlayer</strong> を「アプリケーション」フォルダのショートカットへドラッグします。</li>
             <li>「アプリケーション」から起動します。このビルドは ad-hoc 署名で公証がないため、初回起動が macOS に止められる場合があります。</li>
-            <li>止められた場合は「システム設定 → プライバシーとセキュリティ」を開き、「このまま開く」を選んで確認します。操作は一度だけで済みます。公証は Apple の自動セキュリティ検査で、このベータはまだ受けていません。</li>
+            <li>止められた場合は「システム設定 → プライバシーとセキュリティ」を開き、「このまま開く」を選んで確認します。操作は一度だけで済みます。公証は Apple の自動セキュリティ検査で、このリリースはまだ受けていません。</li>
             <li>⌘O で動画を開くか、ウインドウへドロップします。タイムラインの下にフィルムストリップが現れます。</li>
           </ol>
           <p class="fine">
@@ -805,9 +809,9 @@ PlayerView(session: session, markers: markers, language: .system)
                 <div><dt>形式</dt><dd><a href="#formats">実測の対応形式表</a>を参照：H.264、HEVC、ProRes、MPEG-2 は再生可能、MKV、WebM、AVI、WMV、FLV、<code>hev1</code> タグの HEVC は再生不可</dd></div>
                 <div><dt>技術スタック</dt><dd>Swift、SwiftUI、AppKit と AVFoundation。システムの PiP は AVKit を使用</dd></div>
                 <div><dt>署名</dt><dd>ad-hoc 署名（<code>codesign --sign -</code>）、Apple の公証なし</dd></div>
-                <div><dt>アプリの表示言語</dt><dd>英語と簡体字中国語。実行中に切り替え可能。アプリ内 UI に日本語はありません</dd></div>
-                <div><dt>サイズ</dt><dd>インストール後 約 2 MB、ディスクイメージ 1.1 MB（arm64）/ 1.2 MB（Intel）</dd></div>
-                <div><dt>ネットワーク</dt><dd>使用しません。アカウントなし、計測なし、更新確認なし</dd></div>
+                <div><dt>アプリの表示言語</dt><dd>英語、簡体字中国語、繁体字中国語、日本語。実行中に切り替え可能</dd></div>
+                <div><dt>サイズ</dt><dd>インストール後 約 2 MB、ディスクイメージはどちらのチップも約 1 MB</dd></div>
+                <div><dt>ネットワーク</dt><dd>アカウントなし、計測なし。起動時と「ヘルプ → アップデートを確認…」で GitHub の新しい正式版を確認し、選んだときだけリリースページを開きます。インストーラを自動でダウンロードすることはありません</dd></div>
                 <div><dt>書き込み先</dt><dd>自分の環境設定のみ。履歴を有効にした場合だけ、最近の動画と再生位置を記録します。⇧⌘S では PNG を選択した保存先に書き込み、元の動画は上書きしません</dd></div>
               </dl>
             </div>
@@ -827,10 +831,9 @@ PlayerView(session: session, markers: markers, language: .system)
 
           <p class="download-alt">
             リリースページにはほかにも
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-AppleSilicon-Preview.zip">Apple シリコン版 ZIP</a>、
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/NextFramePlayer-0.1.0-beta.1-Mac-Intel-Preview.zip">Intel 版 ZIP</a>、
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0-beta.1/SHA256SUMS.txt">SHA256SUMS.txt</a>、
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">リリースノート</a>があります。
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/SHA256SUMS.txt">SHA256SUMS.txt</a> と
+            <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0">リリースノート</a>があります。
+            以前のベータ（<a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">v0.1.0-beta.1</a>、ZIP 2 本付き）は、そのリリースページに残しています。
           </p>
         </div>
       </section>
@@ -859,7 +862,7 @@ PlayerView(session: session, markers: markers, language: .system)
           </details>
           <details class="faq-item" id="faq-privacy">
             <summary><h3>動画がどこかにアップロードされることはありますか？</h3></summary>
-            <p>いいえ。NextFramePlayer はネットワーク通信を行いません。アカウントもテレメトリも更新確認もなく、動画はお使いの Mac の中で再生されます。履歴は既定でオフで、オフに戻すと最近の動画と再生位置はその場で消去されます。</p>
+            <p>いいえ。動画がアップロードされることはありません。アカウントもテレメトリもなく、動画はお使いの Mac の中で再生されます。ネットワーク通信は、起動時と「ヘルプ → アップデートを確認…」で GitHub の新しい正式版を確認するときだけです。選んだときだけリリースページを開き、インストーラを自動でダウンロードすることはありません。履歴は既定でオフで、オフに戻すと最近の動画と再生位置はその場で消去されます。</p>
           </details>
           <details class="faq-item" id="faq-intel">
             <summary><h3>Intel の Mac でも使えますか？</h3></summary>
@@ -891,7 +894,7 @@ PlayerView(session: session, markers: markers, language: .system)
           </details>
           <details class="faq-item" id="faq-lightweight">
             <summary><h3>実際どのくらい軽いのですか？</h3></summary>
-            <p>インストール後は約 2 MB です。ディスクイメージは Apple シリコン版が 1.1 MB、Intel 版が 1.2 MB。再生とデコードは macOS 標準の AVFoundation に任せているため、FFmpeg の同梱も補助プロセスも実行時のダウンロードもありません。フィルムストリップはサムネイル生成器を最大 2 つしか使わず、キャッシュ上限は 24 MiB、待機時の解放は 3 段階です。</p>
+            <p>インストール後は約 2 MB、ディスクイメージはどちらのチップも約 1 MB です。再生とデコードは macOS 標準の AVFoundation に任せているため、FFmpeg の同梱も補助プロセスも実行時のダウンロードもありません。フィルムストリップはサムネイル生成器を最大 2 つしか使わず、キャッシュ上限は 24 MiB、待機時の解放は 3 段階です。</p>
           </details>
           <details class="faq-item" id="faq-native">
             <summary><h3>ネイティブな Mac アプリですか、それとも Web のラッパーですか？</h3></summary>
@@ -903,7 +906,7 @@ PlayerView(session: session, markers: markers, language: .system)
           </details>
           <details class="faq-item" id="faq-requirements">
             <summary><h3>動作環境を教えてください。</h3></summary>
-            <p>macOS 13.0 以降の Apple シリコンまたは Intel の Mac で、ディスク容量は約 2 MB、アカウントもネット接続も不要です。アプリの表示言語は英語と簡体字中国語で、実行中に切り替えられます。この日本語ページは Web サイトの翻訳で、アプリ内に日本語 UI はまだありません。</p>
+            <p>macOS 13.0 以降の Apple シリコンまたは Intel の Mac で、ディスク容量は約 2 MB、アカウントは不要です。ネット接続が必要なのはアップデートを確認するときだけです。アプリの表示言語は英語、簡体字中国語、繁体字中国語、日本語で、実行中に切り替えられます。</p>
           </details>
           </div>
         </div>
@@ -965,7 +968,7 @@ PlayerView(session: session, markers: markers, language: .system)
           </nav>
         </div>
         <p class="legal">
-          NextFramePlayer 0.1.0 (15) パブリックベータ · MIT ライセンス · MediaPlayback と Tabler Icons も MIT · © 2026
+          NextFramePlayer 0.1.0 (16) · MIT ライセンス · MediaPlayback と Tabler Icons も MIT · © 2026
           <a href="https://github.com/ixiehao">ixiehao</a>
         </p>
       </div>

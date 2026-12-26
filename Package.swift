@@ -18,7 +18,7 @@ let package = Package(
         .target(name: "NextFrameMediaPlaybackWheelTestSupport", path: "Vendor/MediaPlayback/Sources",
                 exclude: ["PlaybackSeek.swift", "PlaybackTime.swift"]),
         .target(name: "NextFramePlayerKit", dependencies: ["NextFrameMediaPlayback"],
-                resources: [.copy("Resources/Tabler"), .process("Resources/en.lproj"), .process("Resources/zh-Hans.lproj")]),
+                resources: [.copy("Resources/Tabler"), .process("Resources/en.lproj"), .process("Resources/zh-Hans.lproj"), .process("Resources/zh-Hant.lproj"), .process("Resources/ja.lproj")]),
         .target(name: "VideoLocatorBridge", dependencies: ["NextFramePlayerKit"], linkerSettings: [.linkedLibrary("sqlite3")]),
         .executableTarget(name: "NextFramePlayerApp", dependencies: ["NextFramePlayerKit", "VideoLocatorBridge"]),
         .testTarget(name: "NextFramePlayerKitTests", dependencies: ["NextFramePlayerKit", "NextFrameMediaPlaybackWheelTestSupport"]),
