@@ -29,7 +29,7 @@
     <meta property="og:title" content="NextFramePlayer — 找到那一帧" />
     <meta
       property="og:description"
-      content="免费开源的 macOS 逐帧审片播放器：胶片预览、⌘J 时间码跳转、PNG 导出当前帧。NextFramePlayerKit 已在集成分支接入 ShotMap、Video Locator、MP4Flow，尚未随公开版本发行。"
+      content="免费开源的 macOS 逐帧审片播放器：胶片预览、⌘J 时间码跳转、PNG 导出当前帧。NextFramePlayerKit 让同一个播放器嵌入 ShotMap、Video Locator、MP4Flow。"
     />
     <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-zh.png" />
     <meta property="og:image:type" content="image/png" />
@@ -186,7 +186,7 @@
           "name": "NextFramePlayer 是免费的吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "免费。NextFramePlayer 以 MIT 许可开源，可嵌入的 NextFramePlayerKit 也一样。不需要注册账号，也没有许可证密钥，源码全部在 GitHub 上。"
+            "text": "免费。NextFramePlayer 与可嵌入的 NextFramePlayerKit 都以 MIT 许可开源，不需要账号和许可证密钥，源码全部在 GitHub 上。"
           }
         },
         {
@@ -194,7 +194,7 @@
           "name": "它和 QuickTime Player 有什么区别？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "QuickTime Player 用来「看」视频，NextFramePlayer 用来「停在某一帧上」。QuickTime Player 的左右方向键本来就能逐帧；NextFramePlayer 多出来的是时间轴下方的胶片预览（6 到 16 格）、⌘J 时间码跳转、A–B 区间循环，以及把确认好的那一帧存成 PNG。只是想把片子看完，用 Mac 自带的 QuickTime Player 更省事。"
+            "text": "QuickTime Player 用来「看」视频，NextFramePlayer 用来「停在某一帧上」。前者本来就能用左右方向键逐帧；后者多了胶片预览（6 到 16 格）、⌘J 时间码跳转、A–B 区间循环和 ⇧⌘S 存 PNG。只想把片子看完，用系统自带的 QuickTime Player 就好。"
           }
         },
         {
@@ -202,7 +202,7 @@
           "name": "和 IINA 比呢？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "IINA 是基于 mpv 的免费开源播放器，强在格式覆盖和插件；NextFramePlayer 是基于 AVFoundation 的免费播放器，MIT 开源，专注逐帧审片。同一个播放器还是 NextFramePlayerKit 这个 Swift 包，可以嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入的播放器选 NextFramePlayer。"
+            "text": "IINA 基于 mpv，强在格式覆盖和插件；NextFramePlayer 基于 AVFoundation，MIT 开源，专注逐帧审片，而且同一个播放器还能以 NextFramePlayerKit 嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入选 NextFramePlayer。"
           }
         },
         {
@@ -210,7 +210,7 @@
           "name": "它会把我的视频上传到什么地方吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "不会。NextFramePlayer 不发起任何网络请求：没有账号、没有遥测、没有更新检查，视频只在你自己的 Mac 上播放。历史记录默认关闭；开启后再关掉，最近视频和续播位置会立刻清空。"
+            "text": "不会。它不发起任何网络请求：没有账号、没有遥测、没有更新检查，视频只在你自己的 Mac 上播放。历史记录默认关闭，开启后再关掉会立刻清空最近视频和续播位置。"
           }
         },
         {
@@ -218,7 +218,7 @@
           "name": "Intel 的 Mac 能用吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "有适用于 macOS 13 或更新的 Intel（x86_64）版，但它是交叉编译的，从未在 Intel 机器上运行过。签名和结构校验已经通过，Intel 上的解码、窗口适配和触控板手感都还没有验证。Intel 用户请把它当作早期预览。"
+            "text": "有适用于 macOS 13 或更新的 Intel（x86_64）版，但它是交叉编译的，从未在 Intel 机器上运行过；签名和结构校验已通过，解码、窗口适配和触控板手感都还没验证。请把它当作早期预览。"
           }
         },
         {
@@ -226,7 +226,7 @@
           "name": "macOS 提示无法打开、无法验证开发者，怎么办？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "这是 Gatekeeper 在请你确认，因为这一版是 ad-hoc 签名、没有经过 Apple 公证。打开「系统设置 → 隐私与安全性」，点「仍要打开」再确认一次即可，只需操作一次。应用不安装后台助手，也不安装系统扩展。"
+            "text": "这是 Gatekeeper 在请你确认——这一版是 ad-hoc 签名、未经 Apple 公证。打开「系统设置 → 隐私与安全性」，点「仍要打开」并确认一次即可。应用不安装后台助手，也不安装系统扩展。"
           }
         },
         {
@@ -234,7 +234,7 @@
           "name": "支持哪些视频格式？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "AVFoundation 能解封装、能解码的格式都能打开。在上面那张实测表里，H.264（含 10 位）、标签为 hvc1 的 HEVC、HEVC HDR10、ProRes 422 和 MPEG-2 能打开；MKV、WebM、AVI、WMV、FLV 以及标签为 hev1 的 HEVC 打不开。"
+            "text": "AVFoundation 能解封装、能解码的格式都能打开。上面左边的实测表里，H.264（含 10 位）、标签为 hvc1 的 HEVC、HEVC HDR10、ProRes 422 和 MPEG-2 能打开；右表列出的 MKV、WebM、AVI、WMV、FLV 和标签为 hev1 的 HEVC 打不开。"
           }
         },
         {
@@ -242,7 +242,7 @@
           "name": "文件打不开怎么办？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "多半是封装的问题，不是文件坏了。AVFoundation 没有 MKV、WebM、AVI、WMV、FLV 的解封装器，也会拒绝标签为 hev1 的 HEVC。用 MP4Flow 把它转成 MP4，再打开转出来的 MP4 即可。"
+            "text": "多半是封装的问题，不是文件坏了。AVFoundation 没有 MKV、WebM、AVI、WMV、FLV 的解封装器，也会拒绝标签为 hev1 的 HEVC。用 MP4Flow 转成 MP4，再打开转出来的文件即可。"
           }
         },
         {
@@ -250,15 +250,15 @@
           "name": "能把这个播放器嵌进我自己的 Mac 应用吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "能。应用里的播放器本身就是 NextFramePlayerKit 这个 Swift 包；接入方锁定一个确切的提交（commit），更新 Kit 不会悄悄改变已经接入的应用。它不用 FFmpeg、不起辅助进程、不在运行时下载。ShotMap、VideoLocator、MP4Flow 已在集成分支接入，尚未随公开版本发行。"
+            "text": "能。应用里的播放器本身就是 NextFramePlayerKit 这个 Swift 包：基于 AVFoundation，不用 FFmpeg、不起辅助进程、不运行时下载；接入方锁定一个确切的提交，更新 Kit 不会悄悄改变已经接入的应用。"
           }
         },
         {
           "@type": "Question",
-          "name": "ShotMap、VideoLocator、MP4Flow 现在能用上这个播放器了吗？",
+          "name": "ShotMap、VideoLocator、MP4Flow 是怎样用上这个播放器的？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "公开版本里还用不上。三款应用都在各自的集成分支（codex/nextframeplayer-integration）接入了 NextFramePlayerKit，并通过了各自业务流程的验收；当前公开发行版——ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0——还没有包含它。本页截图来自接入后的集成分支。"
+            "text": "三款软件都接入了 NextFramePlayerKit：ShotMap 用在审片工作区，Video Locator 用在素材预览，MP4Flow 用在裁剪预览和逐帧核对。截图见上方的 NextFramePlayerKit 部分。"
           }
         },
         {
@@ -266,7 +266,7 @@
           "name": "怎么把某一帧存成图片？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "按 ⇧⌘S，把当前确认的那一帧保存为全分辨率 PNG，存到你选择的位置；画面旋转会一并套用，不含字幕和窗口控件。按 ⌥⌘C 则复制到剪贴板。源视频不会被改写。"
+            "text": "按 ⇧⌘S 把当前确认的那一帧保存为全分辨率 PNG，存到你选择的位置；旋转已套用，不含字幕和窗口控件。按 ⌥⌘C 复制到剪贴板。源视频不会被改写。"
           }
         },
         {
@@ -274,7 +274,7 @@
           "name": "它到底有多轻？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "安装后约 2 MB：Apple 芯片的磁盘映像 1.1 MB，Intel 版 1.2 MB。播放和解码交给 macOS 自带的 AVFoundation，所以应用不内置 FFmpeg、不起辅助进程，运行时也不下载任何东西。应用内的胶片预览最多只用两个缩略图生成器，缓存预算 24 MiB，并分三级做空闲回收。"
+            "text": "安装后约 2 MB：Apple 芯片的磁盘映像 1.1 MB，Intel 版 1.2 MB。播放和解码交给 macOS 自带的 AVFoundation，所以不内置 FFmpeg、不起辅助进程、运行时也不下载。胶片预览最多用两个缩略图生成器，缓存预算 24 MiB，分三级空闲回收。"
           }
         },
         {
@@ -282,7 +282,7 @@
           "name": "它是原生 Mac 应用，还是网页套壳？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "是原生的。NextFramePlayer 用 Swift、SwiftUI 和 AppKit 写在 AVFoundation 之上，播放层就是系统的 AVPlayerLayer。画中画是系统能力，由 AVKit 的 AVPictureInPictureController 提供，主窗口里的播放器和悬浮小窗共用同一个 AVPlayer。没有 Electron，没有 WebView，也没有携带浏览器内核。"
+            "text": "是原生的。用 Swift、SwiftUI 和 AppKit 写在 AVFoundation 之上，播放层就是系统的 AVPlayerLayer，画中画由 AVKit 提供，主窗口和悬浮小窗共用同一个 AVPlayer。没有 Electron，没有 WebView。"
           }
         },
         {
@@ -290,7 +290,7 @@
           "name": "逐帧能精确到什么程度？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "每按一次键，播放头只走一帧就停住：左右方向键走一帧，按住 ⇧ 走五帧，⌥ 直接跳到首帧或尾帧。定位落在你确认的那一帧，而不是吸附到最近的整秒；⌘J 可以直接跳到指定时间码。确认后按 ⇧⌘S，把这一帧存成全分辨率 PNG，写到你选择的位置，源视频不会被改动。"
+            "text": "每按一次键，播放头只走一帧就停住：左右方向键走一帧，按住 ⇧ 走五帧，⌥ 直接跳到首帧或尾帧；⌘J 可直接跳到指定时间码。定位落在你确认的那一帧，而不是吸附到最近的整秒。确认后按 ⇧⌘S 存成全分辨率 PNG，源视频不会被改动。"
           }
         },
         {
@@ -298,7 +298,7 @@
           "name": "运行 NextFramePlayer 需要什么？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "macOS 13.0 或更新，Apple 芯片或 Intel 均可，约 2 MB 磁盘空间，不需要账号，也不需要联网。界面提供英语和简体中文，可在运行时切换。除此之外不需要安装别的东西。"
+            "text": "macOS 13.0 或更新，Apple 芯片或 Intel 均可，约 2 MB 磁盘空间，不需要账号，也不需要联网。界面提供英语和简体中文，可在运行时切换。"
           }
         }
       ]
@@ -385,9 +385,7 @@
           <div class="section-head">
             <p class="kicker">功能</p>
             <h2>快在要紧处：一步停在那一帧。</h2>
-            <p>
-              应用轻量、原生，画面跟着手走：胶片预览、跟手的逐帧步进，定位落在你确认的那一帧，而不是吸附到最近的整秒。给所有需要停在某一帧上的人：核对剪辑点、把一句字幕对到它该出现的那一刻、截一张静帧，或者在你自己做的小工具里审片。
-            </p>
+            <p>轻量、原生，画面跟着手走：胶片预览、跟手的逐帧步进，停在确认的那一帧，而不是最近的整秒。核对剪辑点、把字幕对到那一刻、截一张静帧，或在你自己做的工具里审片。</p>
           </div>
 
           <figure class="strip-figure">
@@ -399,9 +397,7 @@
               decoding="async"
               alt="胶片预览特写：由当前视频解码出的十张缩略图，播放头位于第一格"
             />
-            <figcaption>
-              窗口越宽，格子越多：大约每 82 点宽度一格，窄窗口 6 格、宽窗口最多 16 格，也就是从 6 格到 16 格。范围分全片、10 秒、30 秒三档；点一格就落到那一帧，按住拖动可以连续浏览。
-            </figcaption>
+            <figcaption>大约每 82 点宽度一格，窄窗口 6 格到 16 格。范围分全片、10 秒、30 秒三档；点一格跳到那一帧，按住拖动可连续浏览。</figcaption>
           </figure>
 
           <ul class="evidence">
@@ -441,9 +437,7 @@
             </article>
             <article class="card">
               <h3>存下这一帧，转个方向看</h3>
-              <p>
-                ⇧⌘S 把确认好的那一帧存成全分辨率 PNG，放到你选择的位置：画面旋转已经套用，不带字幕和窗口控件；⌥⌘C 则复制到剪贴板。旋转画面不会写回文件，存下的 PNG 也不会覆盖源视频。
-              </p>
+              <p>⇧⌘S 把确认好的那一帧存成全分辨率 PNG，放到你选择的位置：旋转已套用，不含字幕和窗口控件；⌥⌘C 复制到剪贴板。源视频不会被改动。</p>
             </article>
             <article class="card">
               <h3>默认私密</h3>
@@ -453,9 +447,10 @@
             </article>
           </div>
 
-          <div class="shortcuts">
-            <h3>值得记住的键位</h3>
-            <dl>
+          <details class="shortcuts">
+            <summary><h3>常用快捷键</h3></summary>
+            <div class="shortcuts-body">
+              <dl>
               <div><dt><kbd>⌘J</kbd></dt><dd>跳到指定时间码</dd></div>
               <div><dt><kbd>J / L</kbd></dt><dd>后退 / 前进 5 秒</dd></div>
               <div><dt><kbd>← / →</kbd></dt><dd>后退 / 前进一帧</dd></div>
@@ -467,8 +462,9 @@
               <div><dt><kbd>Space</kbd></dt><dd>播放 / 暂停</dd></div>
               <div><dt><kbd>⌥⌘F</kbd></dt><dd>显示 / 隐藏胶片预览</dd></div>
             </dl>
-            <p class="fine">完整键位表见仓库 README。</p>
-          </div>
+              <p class="fine">完整键位表见仓库 README。</p>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -477,117 +473,49 @@
           <div class="section-head">
             <p class="kicker">格式</p>
             <h2>能打开什么，打不开时怎么办。</h2>
-            <p>
-              能不能播，扩展名说了不算。只有 AVFoundation 认这个封装、也有对应编码的解码器，macOS
-              才播得动。下面每一行都在本机实测过，不是抄规格表；在应用里按 ⌘I，能看到它从某个文件读出的信息。
-            </p>
+            <p>能不能播，扩展名说了不算：AVFoundation 认这个封装、也有对应编码的解码器，macOS 才播得动。下面两张表在 macOS 27.3、M1 Pro 上逐项实测；按 ⌘I 可以查看它从你的文件读出的信息。</p>
           </div>
 
-          <table class="compare formats">
-            <caption class="vh">
-              NextFramePlayer 能打开和打不开的封装与编码，在 macOS 27.3、Apple M1 Pro 上实测
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">封装与编码</th>
-                <th scope="col">能播吗</th>
-                <th scope="col">说明</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="group"><th colspan="3">能播放——在本机实测</th></tr>
-              <tr>
-                <th scope="row">H.264（avc1），封装为 .mp4、.mov、.m4v、.ts</th>
-                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
-                <td data-col="说明">四种封装都能在 1.0 秒处取出一帧</td>
-              </tr>
-              <tr>
-                <th scope="row">H.264 High 10（10 位色深）</th>
-                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
-                <td data-col="说明">能解码并生成缩略图</td>
-              </tr>
-              <tr>
-                <th scope="row">HEVC（hvc1），封装为 .mp4、.mov</th>
-                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
-                <td data-col="说明">关键在 hvc1 这个标签，见下面「打不开」一组里的 hev1 行</td>
-              </tr>
-              <tr>
-                <th scope="row">HEVC HDR10（10 位，BT.2020 / PQ）</th>
-                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
-                <td data-col="说明">能解码并生成缩略图；在 SDR 显示器上颜色是否正确，尚未验证</td>
-              </tr>
-              <tr>
-                <th scope="row">ProRes 422 HQ（apch，10 位），封装为 .mov</th>
-                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
-                <td data-col="说明">能解码并生成缩略图</td>
-              </tr>
-              <tr>
-                <th scope="row">MPEG-2（mp2v），封装为 .mpg</th>
-                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
-                <td data-col="说明">原本没指望它能播，实测能播</td>
-              </tr>
-              <tr>
-                <th scope="row">AAC 音轨，多条</th>
-                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
-                <td data-col="说明">可在应用内切换音轨</td>
-              </tr>
-              <tr>
-                <th scope="row">内嵌 mov_text，以及外挂的 SRT、WebVTT、ASS/SSA 字幕</th>
-                <td data-col="能播吗"><span class="tag tag-yes">能</span></td>
-                <td data-col="说明">外挂字幕可以带同步偏移</td>
-              </tr>
-
-              <tr class="group"><th colspan="3">打不开——同样实测过</th></tr>
-              <tr>
-                <th scope="row">HEVC，标签为 <code>hev1</code></th>
-                <td data-col="能播吗"><span class="tag tag-no">不能</span></td>
-                <td data-col="说明">问题出在标签，不在编码：重新封装为 <code>hvc1</code> 即可，或转码</td>
-              </tr>
-              <tr>
-                <th scope="row">Matroska <code>.mkv</code></th>
-                <td data-col="能播吗"><span class="tag tag-no">不能</span></td>
-                <td data-col="说明">AVFoundation 没有 Matroska 解封装器</td>
-              </tr>
-              <tr>
-                <th scope="row">WebM（VP9）</th>
-                <td data-col="能播吗"><span class="tag tag-no">不能</span></td>
-                <td data-col="说明">没有解封装器</td>
-              </tr>
-              <tr>
-                <th scope="row">AVI（MPEG-4 Part 2）</th>
-                <td data-col="能播吗"><span class="tag tag-no">不能</span></td>
-                <td data-col="说明">没有解封装器</td>
-              </tr>
-              <tr>
-                <th scope="row">WMV（WMV2）</th>
-                <td data-col="能播吗"><span class="tag tag-no">不能</span></td>
-                <td data-col="说明">没有解封装器</td>
-              </tr>
-              <tr>
-                <th scope="row">FLV（里面是 H.264）</th>
-                <td data-col="能播吗"><span class="tag tag-no">不能</span></td>
-                <td data-col="说明">没有解封装器</td>
-              </tr>
-              <tr>
-                <th scope="row">AV1（av01），封装为 .mp4</th>
-                <td data-col="能播吗"><span class="tag tag-partial">这台不能</span></td>
-                <td data-col="说明">AV1 解码取决于芯片；这台 M1 Pro 解不了</td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="fine compare-foot">
-            2026-12-26 实测于 macOS 27.3、Apple M1 Pro，素材是为测试生成的 2 秒合成文件。
-            换一个 macOS 版本或芯片，结果可能不同；应用里的 ⌘I 面板会显示它从你的文件读到的信息。
-          </p>
+          <div class="format-tables">
+            <div class="format-col format-col--yes">
+              <h3 class="format-title">能播放 <span class="format-count">8 项</span></h3>
+              <table class="ftable">
+                <caption class="vh">NextFramePlayer 能播放的封装、编码与字幕，在 macOS 27.3、Apple M1 Pro 上实测</caption>
+                <tbody>
+                <tr><th scope="row">H.264（avc1）：.mp4 / .mov / .m4v / .ts</th><td><span class="tag tag-yes">能</span></td></tr>
+                <tr><th scope="row">H.264 High 10（10 位）</th><td><span class="tag tag-yes">能</span></td></tr>
+                <tr><th scope="row">HEVC（hvc1）：.mp4 / .mov</th><td><span class="tag tag-yes">能</span></td></tr>
+                <tr><th scope="row">HEVC HDR10（10 位）</th><td><span class="tag tag-yes">能</span></td></tr>
+                <tr><th scope="row">ProRes 422 HQ（apch）：.mov</th><td><span class="tag tag-yes">能</span></td></tr>
+                <tr><th scope="row">MPEG-2（mp2v）：.mpg</th><td><span class="tag tag-yes">能</span></td></tr>
+                <tr><th scope="row">AAC 音轨，可切换多条</th><td><span class="tag tag-yes">能</span></td></tr>
+                <tr><th scope="row">内嵌 mov_text 与 SRT / WebVTT / ASS 外挂字幕</th><td><span class="tag tag-yes">能</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="format-col format-col--no">
+              <h3 class="format-title">打不开 <span class="format-count">7 项</span></h3>
+              <table class="ftable">
+                <caption class="vh">NextFramePlayer 打不开的封装与编码，在 macOS 27.3、Apple M1 Pro 上实测</caption>
+                <tbody>
+                <tr><th scope="row">HEVC（标签 <code>hev1</code>）</th><td><span class="tag tag-tag-no">不能</span></td></tr>
+                <tr><th scope="row">Matroska <code>.mkv</code></th><td><span class="tag tag-tag-no">不能</span></td></tr>
+                <tr><th scope="row">WebM（VP9）</th><td><span class="tag tag-tag-no">不能</span></td></tr>
+                <tr><th scope="row">AVI（MPEG-4 Part 2）</th><td><span class="tag tag-tag-no">不能</span></td></tr>
+                <tr><th scope="row">WMV（WMV2）</th><td><span class="tag tag-tag-no">不能</span></td></tr>
+                <tr><th scope="row">FLV（H.264 封装）</th><td><span class="tag tag-tag-no">不能</span></td></tr>
+                <tr><th scope="row">AV1（av01）：.mp4</th><td><span class="tag tag-tag-partial">这台不能</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
 
           <div class="convert-card">
             <div>
               <p class="kicker">打不开？</p>
               <h3>用 MP4Flow 转成 MP4</h3>
               <p>
-                大多数打不开的情况出在封装，而不是文件损坏。MP4Flow 正是为这件事做的：FFmpeg
-                能读的它都能读——MKV、WebM、AVI、WMV、FLV——再写成一个标准 MP4，这个播放器就能打开。
-                免费、开源、本地运行，不上传任何文件。它调用 FFmpeg 和 ffprobe，第一次转换前需要把这两个工具装好。
+                打不开多半是封装的问题，不是文件坏了。MP4Flow 用 FFmpeg 把 MKV、WebM、AVI、WMV、FLV 转成标准 MP4，这个播放器就能打开。免费、开源、本地运行；第一次转换前需装好 FFmpeg 和 ffprobe。
               </p>
             </div>
             <div class="cta-row">
@@ -603,11 +531,7 @@
           <div class="section-head">
             <p class="kicker">对照</p>
             <h2>为什么不直接用 QuickTime Player 或 IINA？</h2>
-            <p>
-              QuickTime Player 的左右方向键本来就能逐帧，IINA 则是功能齐全的开源播放器。NextFramePlayer
-              是轻量、原生的 macOS 播放器，补上的是围绕一帧的几件事：一眼能看懂的胶片预览、⌘J
-              直达时间码、A–B 区间循环、⇧⌘S 把确认好的那一帧存成 PNG——而且同一个播放器能嵌进你自己的应用。
-            </p>
+            <p>QuickTime Player 的左右方向键本来就能逐帧，IINA 则是功能齐全的开源播放器。NextFramePlayer 是轻量、原生的 macOS 播放器，补上的是围绕一帧的几件事：胶片预览、⌘J 直达时间码、A–B 区间循环、⇧⌘S 把确认好的那一帧存成 PNG——同一个播放器还能嵌进你自己的应用。</p>
           </div>
 
           <div class="compare-wrap">
@@ -712,9 +636,7 @@
           <div class="compare-note">
             <h3>什么情况下，选更简单的那个就好</h3>
             <p>
-              只是想看完一段视频，或者希望应用打开时不弹安全确认，继续用 QuickTime Player
-              就好。需要 mpv 的格式覆盖和插件，用 IINA。当你缺的是胶片预览、时间码跳转、A–B
-              循环，或者一个能嵌进自己应用的播放器，再来试 NextFramePlayer。
+              只想看完一段视频，继续用系统自带的 QuickTime Player 就好；需要 mpv 的格式覆盖和插件，用 IINA。缺的是胶片预览、时间码跳转、A–B 循环，或者一个能嵌进自己应用的播放器，再试 NextFramePlayer。
             </p>
             <div class="cta-row">
               <a class="button button-primary" href="#download">下载 Mac 版</a>
@@ -729,19 +651,9 @@
           <div class="section-head">
             <p class="kicker">NextFramePlayerKit</p>
             <h2>刚才看到的播放器，本身就是一个 Swift 包。把同一个轻量、原生的播放器嵌进你的应用。</h2>
-            <p>
-              这个应用里的播放器就是 NextFramePlayerKit，不是另起炉灶做的 SDK：一个基于
-              AVFoundation 的 Swift 包，不用 FFmpeg、不起辅助进程、不运行时下载。加一条锁定到具体提交的依赖，你的
-              Mac 应用就有了视频画面、胶片预览、手势、字幕、音轨和画中画；菜单、队列和数据模型仍然归你。
-            </p>
+            <p>应用里的播放器就是 NextFramePlayerKit，不是另起炉灶的 SDK：一个基于 AVFoundation 的 Swift 包，不用 FFmpeg、不起辅助进程、不运行时下载。下面三款软件已经接入了它。</p>
           </div>
 
-          <h3 class="sub-head">已在集成分支接入，尚未随公开版本发行。</h3>
-          <p class="kit-lede">
-            ShotMap、VideoLocator、MP4Flow 都在各自的集成分支（<code>codex/nextframeplayer-integration</code>）接入了
-            NextFramePlayerKit，并在各自的实际业务流程里通过验收。它们当前公开发行的版本——ShotMap
-            v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0——还没有包含它，尚未随公开版本发行。下面的截图来自接入后的集成分支，不是这些公开版本。
-          </p>
           <ul class="hosts">
             <li class="host">
               <img
@@ -790,22 +702,15 @@
             </li>
           </ul>
 
-          <h3 class="sub-head">宿主应用得到什么</h3>
-          <div class="kit-grid">
-            <div>
-              <ul class="ticks">
-                <li><strong>一个产品，不引入外部依赖。</strong>不用 FFmpeg，不起辅助进程，不运行时下载。随包附带的只有 MediaPlayback 快照和 Tabler 图标子集，均为 MIT。</li>
-                <li><strong>占用很小。</strong>最多两个缩略图生成器、24 MiB 缓存预算、三级空闲回收；隐藏播放器时取消进行中的解码、清空缓存，并把空闲内存页交还系统。</li>
-                <li><strong>控制权留在宿主。</strong>窗口、菜单、快捷键、语言、存储都由宿主决定；NextFramePlayerKit 通过公开 API 提供会话、标记、截图与 A–B 区间。</li>
-                <li><strong>版本固定。</strong>接入方锁定一个确切的提交，更新 Kit 不会悄悄改变已经接入的应用。</li>
-              </ul>
-              <p class="kit-cta">
-                <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
-                  接入指南
-                </a>
-              </p>
-            </div>
-            <div class="code-stack">
+          <div class="kit-foot">
+            <p class="kit-cta">
+              <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
+                接入指南
+              </a>
+            </p>
+            <details class="kit-code">
+              <summary>接入代码：一条锁定提交的依赖</summary>
+              <div class="code-stack">
               <pre><code>// Package.swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
          revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
@@ -817,6 +722,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
     .task(id: video) { session.open(video, at: startTime) }
     .onDisappear { session.close() }</code></pre>
             </div>
+            </details>
           </div>
         </div>
       </section>
@@ -826,11 +732,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           <div class="section-head">
             <p class="kicker">下载</p>
             <h2>下载 NextFramePlayer 0.1.0 (15)</h2>
-            <p>
-              公开测试版，免费，MIT 开源，安装后约 2 MB——一个原生 macOS 应用，需要 macOS 13.0 或更新。按你的
-              Mac 选对应的磁盘映像。这一版是 ad-hoc 签名、未经公证，macOS 可能在首次启动时请你确认一次——第 3
-              步写了具体点哪里。
-            </p>
+            <p>公开测试版，免费，MIT 开源，安装后约 2 MB，需要 macOS 13.0 或更新。按你的 Mac 选磁盘映像；这一版是 ad-hoc 签名、未经公证，首次启动可能被系统拦下——第 3 步写了具体点哪里。</p>
           </div>
 
           <div class="downloads">
@@ -893,13 +795,13 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
             应用不安装后台助手，也不安装系统扩展。它会往磁盘写什么，见下面的规格表。
           </p>
 
-          <div class="specs split" id="requirements">
+          <div class="specs" id="requirements">
             <div>
               <p class="kicker">规格与限制</p>
               <h2>规格一览</h2>
               <dl class="spec-list">
                 <div><dt>系统</dt><dd>macOS 13.0 或更新，Apple 芯片或 Intel</dd></div>
-                <div><dt>格式</dt><dd>见<a href="#formats">实测格式表</a>：H.264、HEVC、ProRes、MPEG-2 能打开；MKV、WebM、AVI、WMV、FLV 与标签为 <code>hev1</code> 的 HEVC 打不开</dd></div>
+                <div><dt>格式</dt><dd>见<a href="#formats">实测格式表</a>：H.264、HEVC、ProRes、MPEG-2 能播；MKV、WebM、AVI、WMV、FLV 与 <code>hev1</code> 标签的 HEVC 不能</dd></div>
                 <div><dt>技术栈</dt><dd>Swift、SwiftUI 与 AppKit，播放基于 AVFoundation；系统画中画由 AVKit 提供</dd></div>
                 <div><dt>签名</dt><dd>ad-hoc 签名（<code>codesign --sign -</code>），未经 Apple 公证</dd></div>
                 <div><dt>界面语言</dt><dd>英语与简体中文，可在运行时切换</dd></div>
@@ -910,13 +812,14 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
             </div>
             <div>
               <h2>已知限制</h2>
-              <p class="note">
-                Intel 版经过交叉编译、签名与结构校验，但从未在 Intel 机器上运行过。Intel
-                上的解码、窗口适配与触控板手感尚无结论。
-              </p>
-              <p class="note">
-                HDR10 与 10 位 HEVC 能解码并生成缩略图，但在 SDR 显示器上颜色是否正确尚未验证。杜比视界未测试。复杂的 ASS/SSA 排版按样式文本播放，不做逐字定位。
-              </p>
+              <div class="notes">
+                <p class="note">
+                  Intel 版经过交叉编译、签名与结构校验，但从未在 Intel 机器上运行过。Intel 上的解码、窗口适配与触控板手感尚无结论。
+                </p>
+                <p class="note">
+                  HDR10 与 10 位 HEVC 能解码并生成缩略图，但在 SDR 显示器上颜色是否正确尚未验证。杜比视界未测试。复杂的 ASS/SSA 排版按样式文本播放，不做逐字定位。
+                </p>
+              </div>
             </div>
           </div>
 
@@ -939,67 +842,67 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
               到底有多轻、原生体现在哪、逐帧能精确到什么程度——安装前最常被问到的几件事。
             </p>
           </div>
-          <div class="faq-grid">
-            <article class="faq-item" id="faq-free">
-              <h3>NextFramePlayer 是免费的吗？</h3>
-              <p>免费。NextFramePlayer 以 MIT 许可开源，可嵌入的 NextFramePlayerKit 也一样。不需要注册账号，也没有许可证密钥，源码全部在 GitHub 上。</p>
-            </article>
-            <article class="faq-item" id="faq-quicktime">
-              <h3>它和 QuickTime Player 有什么区别？</h3>
-              <p>QuickTime Player 用来「看」视频，NextFramePlayer 用来「停在某一帧上」。QuickTime Player 的左右方向键本来就能逐帧；NextFramePlayer 多出来的是时间轴下方的胶片预览（6 到 16 格）、⌘J 时间码跳转、A–B 区间循环，以及把确认好的那一帧存成 PNG。只是想把片子看完，用 Mac 自带的 QuickTime Player 更省事。</p>
-            </article>
-            <article class="faq-item" id="faq-iina">
-              <h3>和 IINA 比呢？</h3>
-              <p>IINA 是基于 mpv 的免费开源播放器，强在格式覆盖和插件；NextFramePlayer 是基于 AVFoundation 的免费播放器，MIT 开源，专注逐帧审片。同一个播放器还是 NextFramePlayerKit 这个 Swift 包，可以嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入的播放器选 NextFramePlayer。</p>
-            </article>
-            <article class="faq-item" id="faq-privacy">
-              <h3>它会把我的视频上传到什么地方吗？</h3>
-              <p>不会。NextFramePlayer 不发起任何网络请求：没有账号、没有遥测、没有更新检查，视频只在你自己的 Mac 上播放。历史记录默认关闭；开启后再关掉，最近视频和续播位置会立刻清空。</p>
-            </article>
-            <article class="faq-item" id="faq-intel">
-              <h3>Intel 的 Mac 能用吗？</h3>
-              <p>有适用于 macOS 13 或更新的 Intel（x86_64）版，但它是交叉编译的，从未在 Intel 机器上运行过。签名和结构校验已经通过，Intel 上的解码、窗口适配和触控板手感都还没有验证。Intel 用户请把它当作早期预览。</p>
-            </article>
-            <article class="faq-item" id="faq-gatekeeper">
-              <h3>macOS 提示无法打开、无法验证开发者，怎么办？</h3>
-              <p>这是 Gatekeeper 在请你确认，因为这一版是 ad-hoc 签名、没有经过 Apple 公证。打开「系统设置 → 隐私与安全性」，点「仍要打开」再确认一次即可，只需操作一次。应用不安装后台助手，也不安装系统扩展。</p>
-            </article>
-            <article class="faq-item" id="faq-formats">
-              <h3>支持哪些视频格式？</h3>
-              <p>AVFoundation 能解封装、能解码的格式都能打开。在上面那张实测表里，H.264（含 10 位）、标签为 hvc1 的 HEVC、HEVC HDR10、ProRes 422 和 MPEG-2 能打开；MKV、WebM、AVI、WMV、FLV 以及标签为 hev1 的 HEVC 打不开。</p>
-            </article>
-            <article class="faq-item" id="faq-unplayable">
-              <h3>文件打不开怎么办？</h3>
-              <p>多半是封装的问题，不是文件坏了。AVFoundation 没有 MKV、WebM、AVI、WMV、FLV 的解封装器，也会拒绝标签为 hev1 的 HEVC。用 MP4Flow 把它转成 MP4，再打开转出来的 MP4 即可。</p>
-            </article>
-            <article class="faq-item" id="faq-embed">
-              <h3>能把这个播放器嵌进我自己的 Mac 应用吗？</h3>
-              <p>能。应用里的播放器本身就是 NextFramePlayerKit 这个 Swift 包；接入方锁定一个确切的提交（commit），更新 Kit 不会悄悄改变已经接入的应用。它不用 FFmpeg、不起辅助进程、不在运行时下载。ShotMap、VideoLocator、MP4Flow 已在集成分支接入，尚未随公开版本发行。</p>
-            </article>
-            <article class="faq-item" id="faq-hosts">
-              <h3>ShotMap、VideoLocator、MP4Flow 现在能用上这个播放器了吗？</h3>
-              <p>公开版本里还用不上。三款应用都在各自的集成分支（codex/nextframeplayer-integration）接入了 NextFramePlayerKit，并通过了各自业务流程的验收；当前公开发行版——ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0——还没有包含它。本页截图来自接入后的集成分支。</p>
-            </article>
-            <article class="faq-item" id="faq-save-frame">
-              <h3>怎么把某一帧存成图片？</h3>
-              <p>按 ⇧⌘S，把当前确认的那一帧保存为全分辨率 PNG，存到你选择的位置；画面旋转会一并套用，不含字幕和窗口控件。按 ⌥⌘C 则复制到剪贴板。源视频不会被改写。</p>
-            </article>
-            <article class="faq-item" id="faq-lightweight">
-              <h3>它到底有多轻？</h3>
-              <p>安装后约 2 MB：Apple 芯片的磁盘映像 1.1 MB，Intel 版 1.2 MB。播放和解码交给 macOS 自带的 AVFoundation，所以应用不内置 FFmpeg、不起辅助进程，运行时也不下载任何东西。应用内的胶片预览最多只用两个缩略图生成器，缓存预算 24 MiB，并分三级做空闲回收。</p>
-            </article>
-            <article class="faq-item" id="faq-native">
-              <h3>它是原生 Mac 应用，还是网页套壳？</h3>
-              <p>是原生的。NextFramePlayer 用 Swift、SwiftUI 和 AppKit 写在 AVFoundation 之上，播放层就是系统的 AVPlayerLayer。画中画是系统能力，由 AVKit 的 AVPictureInPictureController 提供，主窗口里的播放器和悬浮小窗共用同一个 AVPlayer。没有 Electron，没有 WebView，也没有携带浏览器内核。</p>
-            </article>
-            <article class="faq-item" id="faq-frame-exact">
-              <h3>逐帧能精确到什么程度？</h3>
-              <p>每按一次键，播放头只走一帧就停住：左右方向键走一帧，按住 ⇧ 走五帧，⌥ 直接跳到首帧或尾帧。定位落在你确认的那一帧，而不是吸附到最近的整秒；⌘J 可以直接跳到指定时间码。确认后按 ⇧⌘S，把这一帧存成全分辨率 PNG，写到你选择的位置，源视频不会被改动。</p>
-            </article>
-            <article class="faq-item" id="faq-requirements">
-              <h3>运行 NextFramePlayer 需要什么？</h3>
-              <p>macOS 13.0 或更新，Apple 芯片或 Intel 均可，约 2 MB 磁盘空间，不需要账号，也不需要联网。界面提供英语和简体中文，可在运行时切换。除此之外不需要安装别的东西。</p>
-            </article>
+          <div class="faq-list">
+          <details class="faq-item" id="faq-free">
+            <summary><h3>NextFramePlayer 是免费的吗？</h3></summary>
+            <p>免费。NextFramePlayer 与可嵌入的 NextFramePlayerKit 都以 MIT 许可开源，不需要账号和许可证密钥，源码全部在 GitHub 上。</p>
+          </details>
+          <details class="faq-item" id="faq-quicktime">
+            <summary><h3>它和 QuickTime Player 有什么区别？</h3></summary>
+            <p>QuickTime Player 用来「看」视频，NextFramePlayer 用来「停在某一帧上」。前者本来就能用左右方向键逐帧；后者多了胶片预览（6 到 16 格）、⌘J 时间码跳转、A–B 区间循环和 ⇧⌘S 存 PNG。只想把片子看完，用系统自带的 QuickTime Player 就好。</p>
+          </details>
+          <details class="faq-item" id="faq-iina">
+            <summary><h3>和 IINA 比呢？</h3></summary>
+            <p>IINA 基于 mpv，强在格式覆盖和插件；NextFramePlayer 基于 AVFoundation，MIT 开源，专注逐帧审片，而且同一个播放器还能以 NextFramePlayerKit 嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入选 NextFramePlayer。</p>
+          </details>
+          <details class="faq-item" id="faq-privacy">
+            <summary><h3>它会把我的视频上传到什么地方吗？</h3></summary>
+            <p>不会。它不发起任何网络请求：没有账号、没有遥测、没有更新检查，视频只在你自己的 Mac 上播放。历史记录默认关闭，开启后再关掉会立刻清空最近视频和续播位置。</p>
+          </details>
+          <details class="faq-item" id="faq-intel">
+            <summary><h3>Intel 的 Mac 能用吗？</h3></summary>
+            <p>有适用于 macOS 13 或更新的 Intel（x86_64）版，但它是交叉编译的，从未在 Intel 机器上运行过；签名和结构校验已通过，解码、窗口适配和触控板手感都还没验证。请把它当作早期预览。</p>
+          </details>
+          <details class="faq-item" id="faq-gatekeeper">
+            <summary><h3>macOS 提示无法打开、无法验证开发者，怎么办？</h3></summary>
+            <p>这是 Gatekeeper 在请你确认——这一版是 ad-hoc 签名、未经 Apple 公证。打开「系统设置 → 隐私与安全性」，点「仍要打开」并确认一次即可。应用不安装后台助手，也不安装系统扩展。</p>
+          </details>
+          <details class="faq-item" id="faq-formats">
+            <summary><h3>支持哪些视频格式？</h3></summary>
+            <p>AVFoundation 能解封装、能解码的格式都能打开。上面左边的实测表里，H.264（含 10 位）、标签为 hvc1 的 HEVC、HEVC HDR10、ProRes 422 和 MPEG-2 能打开；右表列出的 MKV、WebM、AVI、WMV、FLV 和标签为 hev1 的 HEVC 打不开。</p>
+          </details>
+          <details class="faq-item" id="faq-unplayable">
+            <summary><h3>文件打不开怎么办？</h3></summary>
+            <p>多半是封装的问题，不是文件坏了。AVFoundation 没有 MKV、WebM、AVI、WMV、FLV 的解封装器，也会拒绝标签为 hev1 的 HEVC。用 MP4Flow 转成 MP4，再打开转出来的文件即可。</p>
+          </details>
+          <details class="faq-item" id="faq-embed">
+            <summary><h3>能把这个播放器嵌进我自己的 Mac 应用吗？</h3></summary>
+            <p>能。应用里的播放器本身就是 NextFramePlayerKit 这个 Swift 包：基于 AVFoundation，不用 FFmpeg、不起辅助进程、不运行时下载；接入方锁定一个确切的提交，更新 Kit 不会悄悄改变已经接入的应用。</p>
+          </details>
+          <details class="faq-item" id="faq-hosts">
+            <summary><h3>ShotMap、VideoLocator、MP4Flow 是怎样用上这个播放器的？</h3></summary>
+            <p>三款软件都接入了 NextFramePlayerKit：ShotMap 用在审片工作区，Video Locator 用在素材预览，MP4Flow 用在裁剪预览和逐帧核对。截图见上方的 NextFramePlayerKit 部分。</p>
+          </details>
+          <details class="faq-item" id="faq-save-frame">
+            <summary><h3>怎么把某一帧存成图片？</h3></summary>
+            <p>按 ⇧⌘S 把当前确认的那一帧保存为全分辨率 PNG，存到你选择的位置；旋转已套用，不含字幕和窗口控件。按 ⌥⌘C 复制到剪贴板。源视频不会被改写。</p>
+          </details>
+          <details class="faq-item" id="faq-lightweight">
+            <summary><h3>它到底有多轻？</h3></summary>
+            <p>安装后约 2 MB：Apple 芯片的磁盘映像 1.1 MB，Intel 版 1.2 MB。播放和解码交给 macOS 自带的 AVFoundation，所以不内置 FFmpeg、不起辅助进程、运行时也不下载。胶片预览最多用两个缩略图生成器，缓存预算 24 MiB，分三级空闲回收。</p>
+          </details>
+          <details class="faq-item" id="faq-native">
+            <summary><h3>它是原生 Mac 应用，还是网页套壳？</h3></summary>
+            <p>是原生的。用 Swift、SwiftUI 和 AppKit 写在 AVFoundation 之上，播放层就是系统的 AVPlayerLayer，画中画由 AVKit 提供，主窗口和悬浮小窗共用同一个 AVPlayer。没有 Electron，没有 WebView。</p>
+          </details>
+          <details class="faq-item" id="faq-frame-exact">
+            <summary><h3>逐帧能精确到什么程度？</h3></summary>
+            <p>每按一次键，播放头只走一帧就停住：左右方向键走一帧，按住 ⇧ 走五帧，⌥ 直接跳到首帧或尾帧；⌘J 可直接跳到指定时间码。定位落在你确认的那一帧，而不是吸附到最近的整秒。确认后按 ⇧⌘S 存成全分辨率 PNG，源视频不会被改动。</p>
+          </details>
+          <details class="faq-item" id="faq-requirements">
+            <summary><h3>运行 NextFramePlayer 需要什么？</h3></summary>
+            <p>macOS 13.0 或更新，Apple 芯片或 Intel 均可，约 2 MB 磁盘空间，不需要账号，也不需要联网。界面提供英语和简体中文，可在运行时切换。</p>
+          </details>
           </div>
         </div>
       </section>

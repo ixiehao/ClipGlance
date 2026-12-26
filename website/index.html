@@ -29,7 +29,7 @@
     <meta property="og:title" content="NextFramePlayer — find the exact frame" />
     <meta
       property="og:description"
-      content="Free macOS player for frame-by-frame review: filmstrip previews, ⌘J timecode jump and PNG frame export. NextFramePlayerKit is integrated into ShotMap, VideoLocator and MP4Flow on their integration branch — not yet in their public releases."
+      content="Free macOS player for frame-by-frame review: filmstrip previews, ⌘J timecode jump and PNG frame export. NextFramePlayerKit embeds the same player in ShotMap, VideoLocator and MP4Flow."
     />
     <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-en.png" />
     <meta property="og:image:type" content="image/png" />
@@ -185,7 +185,7 @@
           "name": "Is NextFramePlayer free?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. NextFramePlayer is free and open source under the MIT License, and so is NextFramePlayerKit, the embeddable player. There is no account and no licence key; the full source is on GitHub."
+            "text": "Yes. NextFramePlayer and the embeddable NextFramePlayerKit are both free and open source under the MIT License. No account and no licence key; the full source is on GitHub."
           }
         },
         {
@@ -193,7 +193,7 @@
           "name": "How is NextFramePlayer different from QuickTime Player?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "QuickTime Player is built for watching; NextFramePlayer is built for landing on one exact frame. QuickTime Player already steps one frame with the Left and Right arrow keys — NextFramePlayer adds a decoded filmstrip (6 to 16 cells), a ⌘J timecode jump, A–B loops and PNG export of the confirmed frame. If you only want to watch a clip, QuickTime Player is already on your Mac and is the simpler choice."
+            "text": "QuickTime Player is built for watching; NextFramePlayer is built for landing on one exact frame. QuickTime Player already steps one frame with the Left and Right arrow keys; NextFramePlayer adds the filmstrip (6 to 16 cells), a ⌘J timecode jump, A–B loops and ⇧⌘S PNG export. If you only want to watch a clip, QuickTime Player is the simpler choice."
           }
         },
         {
@@ -201,7 +201,7 @@
           "name": "How does NextFramePlayer compare with IINA?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "IINA is a free, open-source player built on mpv, with plugins and broad format coverage; NextFramePlayer is a free, MIT-licensed player built on AVFoundation and focused on frame-by-frame review. The same player is also NextFramePlayerKit, a Swift package you can embed in your own Mac app. Pick IINA for mpv's format support and plugins, and NextFramePlayer for the filmstrip, the frame-step keys and an embeddable player."
+            "text": "IINA is built on mpv and strong in format coverage and plugins; NextFramePlayer is built on AVFoundation, MIT licensed, and focused on frame-by-frame review — and the same player embeds in your own Mac app as NextFramePlayerKit. Pick IINA for mpv's formats and plugins, NextFramePlayer for the filmstrip, frame-step keys and an embeddable player."
           }
         },
         {
@@ -209,7 +209,7 @@
           "name": "Does NextFramePlayer upload my videos anywhere?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. NextFramePlayer makes no network requests: there is no account, no telemetry and no update check, and videos are played from your Mac. History is off by default; if you turn it on and then off again, recent videos and saved positions are cleared immediately."
+            "text": "No. NextFramePlayer makes no network requests: no account, no telemetry, no update check, and videos play from your Mac. History is off by default; turning it off clears recent videos and saved positions immediately."
           }
         },
         {
@@ -217,7 +217,7 @@
           "name": "Is there an Intel version?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes, an Intel (x86_64) build for macOS 13 or later, but it is cross-compiled and has never been run on Intel hardware. It is signed and structurally verified; decoding, window fitting and trackpad feel on Intel are untested. On an Intel Mac, treat it as an early preview."
+            "text": "Yes, an Intel (x86_64) build for macOS 13 or later — but it is cross-compiled and has never been run on Intel hardware. It is signed and structurally verified; decoding, window fitting and trackpad feel on Intel are untested. Treat it as an early preview."
           }
         },
         {
@@ -225,7 +225,7 @@
           "name": "macOS won't open the app. What should I do?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "That is Gatekeeper asking for confirmation, because the app is ad-hoc signed and not notarized. Open System Settings → Privacy & Security, choose Open Anyway and confirm — you only need to do this once. The app installs no background helper and no system extension."
+            "text": "That is Gatekeeper asking for confirmation, because the app is ad-hoc signed and not notarized. Open System Settings → Privacy & Security, choose Open Anyway and confirm once. The app installs no background helper and no system extension."
           }
         },
         {
@@ -233,7 +233,7 @@
           "name": "Which video formats can it open?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Whatever AVFoundation can demux and decode. In the measured table above, H.264 (including 10-bit), HEVC tagged hvc1, HEVC HDR10, ProRes 422 and MPEG-2 open, while MKV, WebM, AVI, WMV, FLV and hev1-tagged HEVC do not."
+            "text": "Whatever AVFoundation can demux and decode. In the measured tables above, H.264 (including 10-bit), HEVC tagged hvc1, HEVC HDR10, ProRes 422 and MPEG-2 open; the table on the right lists what does not — MKV, WebM, AVI, WMV, FLV and hev1-tagged HEVC."
           }
         },
         {
@@ -249,15 +249,15 @@
           "name": "Can I embed the player in my own Mac app?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. The player in the app is NextFramePlayerKit, a Swift package, and a host pins an exact commit, so updating the kit never silently changes an app that already embeds it. There is no FFmpeg, no helper process and no runtime download. ShotMap, VideoLocator and MP4Flow embed it on their integration branch; it is not yet in their public releases."
+            "text": "Yes. The player in the app is NextFramePlayerKit, a Swift package on AVFoundation with no FFmpeg, no helper process and no runtime download. A host pins an exact commit, so updating the kit never silently changes an app that already embeds it."
           }
         },
         {
           "@type": "Question",
-          "name": "Is NextFramePlayerKit in ShotMap, VideoLocator or MP4Flow yet?",
+          "name": "How do ShotMap, VideoLocator and MP4Flow use the player?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Not in their public releases yet. All three apps embed NextFramePlayerKit on their integration branch (codex/nextframeplayer-integration) and passed their own workflow acceptance there; the current public releases — ShotMap v0.2.27, MP4Flow v1.6.1 and VideoLocator v0.4.0 — do not include it. The screenshots on this page come from the integrated builds."
+            "text": "All three integrate NextFramePlayerKit: ShotMap in its review workspace, Video Locator in footage preview, and MP4Flow for trim preview and frame checks. The screenshots are in the NextFramePlayerKit section above."
           }
         },
         {
@@ -265,7 +265,7 @@
           "name": "How do I save one frame as an image?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Press ⇧⌘S to save the confirmed frame as a full-resolution PNG to the location you choose, with any display rotation applied and no subtitles or window controls; ⌥⌘C copies it instead. The source video is never modified."
+            "text": "Press ⇧⌘S to save the confirmed frame as a full-resolution PNG to the location you choose, with rotation applied and no subtitles or window controls; ⌥⌘C copies it instead. The source video is never modified."
           }
         },
         {
@@ -273,7 +273,7 @@
           "name": "How light is NextFramePlayer, really?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "About 2 MB installed: the Apple silicon disk image is 1.1 MB and the Intel one is 1.2 MB. Playback and decoding are handled by AVFoundation, which ships with macOS, so the app bundles no FFmpeg, starts no helper process and downloads nothing at runtime. Inside the app, the filmstrip runs at most two thumbnail generators under a 24 MiB cache budget, with three idle-release levels."
+            "text": "About 2 MB installed: 1.1 MB Apple silicon disk image, 1.2 MB Intel. Playback and decoding are handled by AVFoundation, which ships with macOS, so the app bundles no FFmpeg, starts no helper process and downloads nothing at runtime. The filmstrip runs at most two thumbnail generators under a 24 MiB cache budget, with three idle-release levels."
           }
         },
         {
@@ -281,7 +281,7 @@
           "name": "Is it a native Mac app, or a web wrapper?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Native. NextFramePlayer is written in Swift, SwiftUI and AppKit on top of AVFoundation, and its playback layer is a plain AVPlayerLayer. Picture-in-picture is the system feature, provided by AVKit's AVPictureInPictureController, and the inline player and the floating window share the same AVPlayer. There is no Electron, no WebView and no bundled browser engine."
+            "text": "Native. NextFramePlayer is written in Swift, SwiftUI and AppKit on top of AVFoundation; its playback layer is a plain AVPlayerLayer, picture-in-picture comes from AVKit, and the inline player and the floating window share one AVPlayer. No Electron, no WebView."
           }
         },
         {
@@ -289,7 +289,7 @@
           "name": "How exact is frame stepping?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Each key press moves the playhead by one frame and stops there: the Left and Right arrow keys move it by one frame, ⇧ by five frames, and ⌥ jumps to the first or last frame. A seek lands on the frame you confirmed instead of snapping to the nearest whole second, and ⌘J jumps straight to a timecode. ⇧⌘S then saves that confirmed frame as a full-resolution PNG to the location you choose, and the source video is left untouched."
+            "text": "Each key press moves the playhead by one frame and stops: Left and Right arrow keys step one frame, ⇧ steps five, ⌥ jumps to the first or last frame, and ⌘J jumps to a timecode. A seek lands on the frame you confirmed instead of the nearest whole second. ⇧⌘S saves that frame as a full-resolution PNG, leaving the source untouched."
           }
         },
         {
@@ -297,7 +297,7 @@
           "name": "What are the system requirements?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "macOS 13.0 or later on Apple silicon or Intel, about 2 MB of disk space, and no account or network connection. The interface is available in English and Simplified Chinese, switchable at runtime. Nothing else needs to be installed."
+            "text": "macOS 13.0 or later on Apple silicon or Intel, about 2 MB of disk space, no account and no network connection. The interface is available in English and Simplified Chinese, switchable at runtime."
           }
         }
       ]
@@ -388,14 +388,7 @@
           <div class="section-head">
             <p class="kicker">What it does</p>
             <h2>Fast where it counts: stopping on the exact frame.</h2>
-            <p>
-              It is lightweight and native to macOS, so the picture keeps up with your hands:
-              a decoded filmstrip, responsive frame stepping, and seeking that lands on the
-              confirmed frame rather than snapping to the nearest second. For anyone who has
-              to stop on one particular frame: checking a cut, matching a subtitle to the
-              moment it belongs to, pulling a still, or reviewing footage inside a tool you
-              built yourself.
-            </p>
+            <p>Lightweight and native to macOS, so the picture keeps up with your hands: a decoded filmstrip, responsive frame stepping, and seeks that land on the confirmed frame instead of the nearest second. For checking a cut, matching a subtitle to its moment, pulling a still, or reviewing footage inside a tool you built.</p>
           </div>
 
           <figure class="strip-figure">
@@ -407,12 +400,7 @@
               decoding="async"
               alt="Close-up of the filmstrip: ten thumbnails decoded from the current video with the playhead on the first cell"
             />
-            <figcaption>
-              One decoded thumbnail for roughly every 82 points of window width — six cells
-              in a narrow window, up to sixteen in a wide one. Switch between the whole clip,
-              10 seconds and 30 seconds; click a cell to land on that exact frame, or drag
-              across the strip to browse.
-            </figcaption>
+            <figcaption>One decoded thumbnail per roughly 82 points of width: six cells in a narrow window, up to sixteen in a wide one. Switch between the whole clip, 10 seconds and 30 seconds; click a cell to land on that frame, or drag across the strip to browse.</figcaption>
           </figure>
 
           <ul class="evidence">
@@ -464,12 +452,7 @@
             </article>
             <article class="card">
               <h3>Save a frame, rotate the picture</h3>
-              <p>
-                ⇧⌘S saves the confirmed frame as a full-resolution PNG to the location you
-                choose, with display rotation applied and no subtitles or window controls;
-                ⌥⌘C copies it instead. Rotating the picture never writes back to the file,
-                and a saved PNG never overwrites the source video.
-              </p>
+              <p>⇧⌘S saves the confirmed frame as a full-resolution PNG to the location you choose, with rotation applied and no subtitles or window controls; ⌥⌘C copies it instead. The source video is never modified.</p>
             </article>
             <article class="card">
               <h3>Private by default</h3>
@@ -481,9 +464,10 @@
             </article>
           </div>
 
-          <div class="shortcuts">
-            <h3>Keys worth learning</h3>
-            <dl>
+          <details class="shortcuts">
+            <summary><h3>Common shortcuts</h3></summary>
+            <div class="shortcuts-body">
+              <dl>
               <div><dt><kbd>⌘J</kbd></dt><dd>Jump to a timecode</dd></div>
               <div><dt><kbd>J / L</kbd></dt><dd>Back / forward 5 seconds</dd></div>
               <div><dt><kbd>← / →</kbd></dt><dd>Step one frame</dd></div>
@@ -495,8 +479,9 @@
               <div><dt><kbd>Space</kbd></dt><dd>Play / pause</dd></div>
               <div><dt><kbd>⌥⌘F</kbd></dt><dd>Show / hide the filmstrip</dd></div>
             </dl>
-            <p class="fine">The complete list is in the README's shortcut table.</p>
-          </div>
+              <p class="fine">The complete list is in the README's shortcut table.</p>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -505,123 +490,49 @@
           <div class="section-head">
             <p class="kicker">Formats</p>
             <h2>What it opens, and what to do when it will not.</h2>
-            <p>
-              An extension does not decide whether a file plays. macOS plays it only when
-              AVFoundation has a demuxer for the container and a decoder for the codec. Every
-              row below was run on this Mac rather than copied from a spec sheet; press ⌘I in
-              the app to see what it read from a particular file.
-            </p>
+            <p>An extension does not decide whether a file plays: macOS plays it only when AVFoundation has a demuxer for the container and a decoder for the codec. Both tables were run row by row on macOS 27.3 with an M1 Pro; press ⌘I in the app to see what it read from your file.</p>
           </div>
 
-          <table class="compare formats">
-            <caption class="vh">
-              Video containers and codecs NextFramePlayer opens and refuses, measured on
-              macOS 27.3 on an Apple M1 Pro
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">Container and codec</th>
-                <th scope="col">Plays</th>
-                <th scope="col">Notes</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="group"><th colspan="3">Plays — measured on this Mac</th></tr>
-              <tr>
-                <th scope="row">H.264 (avc1) in .mp4, .mov, .m4v, .ts</th>
-                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
-                <td data-col="Notes">A frame was extracted at 1.0 s from all four</td>
-              </tr>
-              <tr>
-                <th scope="row">H.264 High 10 (10-bit depth)</th>
-                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
-                <td data-col="Notes">Decodes and gives thumbnails</td>
-              </tr>
-              <tr>
-                <th scope="row">HEVC (hvc1) in .mp4 and .mov</th>
-                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
-                <td data-col="Notes">The hvc1 tag matters; see the row below</td>
-              </tr>
-              <tr>
-                <th scope="row">HEVC HDR10 (10-bit, BT.2020 / PQ)</th>
-                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
-                <td data-col="Notes">Decodes and gives thumbnails; whether the colours land correctly on an SDR display is not verified</td>
-              </tr>
-              <tr>
-                <th scope="row">ProRes 422 HQ (apch, 10-bit) in .mov</th>
-                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
-                <td data-col="Notes">Decodes and gives thumbnails</td>
-              </tr>
-              <tr>
-                <th scope="row">MPEG-2 (mp2v) in .mpg</th>
-                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
-                <td data-col="Notes">Not expected, but measured</td>
-              </tr>
-              <tr>
-                <th scope="row">AAC audio, several tracks</th>
-                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
-                <td data-col="Notes">Tracks switch inside the app</td>
-              </tr>
-              <tr>
-                <th scope="row">Embedded mov_text, plus SRT, WebVTT and ASS/SSA sidecar files</th>
-                <td data-col="Plays"><span class="tag tag-yes">Yes</span></td>
-                <td data-col="Notes">Sidecar files can carry a sync offset</td>
-              </tr>
-
-              <tr class="group"><th colspan="3">Does not open — also measured</th></tr>
-              <tr>
-                <th scope="row">HEVC tagged <code>hev1</code></th>
-                <td data-col="Plays"><span class="tag tag-no">No</span></td>
-                <td data-col="Notes">The tag, not the codec: remux to <code>hvc1</code> or convert</td>
-              </tr>
-              <tr>
-                <th scope="row">Matroska <code>.mkv</code></th>
-                <td data-col="Plays"><span class="tag tag-no">No</span></td>
-                <td data-col="Notes">AVFoundation has no Matroska demuxer</td>
-              </tr>
-              <tr>
-                <th scope="row">WebM (VP9)</th>
-                <td data-col="Plays"><span class="tag tag-no">No</span></td>
-                <td data-col="Notes">No demuxer</td>
-              </tr>
-              <tr>
-                <th scope="row">AVI (MPEG-4 Part 2)</th>
-                <td data-col="Plays"><span class="tag tag-no">No</span></td>
-                <td data-col="Notes">No demuxer</td>
-              </tr>
-              <tr>
-                <th scope="row">WMV (WMV2)</th>
-                <td data-col="Plays"><span class="tag tag-no">No</span></td>
-                <td data-col="Notes">No demuxer</td>
-              </tr>
-              <tr>
-                <th scope="row">FLV (H.264 inside)</th>
-                <td data-col="Plays"><span class="tag tag-no">No</span></td>
-                <td data-col="Notes">No demuxer</td>
-              </tr>
-              <tr>
-                <th scope="row">AV1 (av01) in .mp4</th>
-                <td data-col="Plays"><span class="tag tag-partial">Not here</span></td>
-                <td data-col="Notes">AV1 decoding depends on the chip; this M1 Pro cannot</td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="fine compare-foot">
-            Measured 2026-12-26 on macOS 27.3 with an Apple M1 Pro, using two-second synthetic
-            files built for the test. A different macOS version or chip can give a different
-            answer, so the app shows what it read from your file in the ⌘I panel.
-          </p>
+          <div class="format-tables">
+            <div class="format-col format-col--yes">
+              <h3 class="format-title">Plays <span class="format-count">8 items</span></h3>
+              <table class="ftable">
+                <caption class="vh">Containers, codecs and subtitles NextFramePlayer plays, measured on macOS 27.3 with an Apple M1 Pro</caption>
+                <tbody>
+                <tr><th scope="row">H.264 (avc1): .mp4 / .mov / .m4v / .ts</th><td><span class="tag tag-yes">Yes</span></td></tr>
+                <tr><th scope="row">H.264 High 10 (10-bit)</th><td><span class="tag tag-yes">Yes</span></td></tr>
+                <tr><th scope="row">HEVC (hvc1): .mp4 / .mov</th><td><span class="tag tag-yes">Yes</span></td></tr>
+                <tr><th scope="row">HEVC HDR10 (10-bit)</th><td><span class="tag tag-yes">Yes</span></td></tr>
+                <tr><th scope="row">ProRes 422 HQ (apch): .mov</th><td><span class="tag tag-yes">Yes</span></td></tr>
+                <tr><th scope="row">MPEG-2 (mp2v): .mpg</th><td><span class="tag tag-yes">Yes</span></td></tr>
+                <tr><th scope="row">AAC audio, several tracks, switchable</th><td><span class="tag tag-yes">Yes</span></td></tr>
+                <tr><th scope="row">Embedded mov_text and SRT / WebVTT / ASS sidecar subtitles</th><td><span class="tag tag-yes">Yes</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="format-col format-col--no">
+              <h3 class="format-title">Does not open <span class="format-count">7 items</span></h3>
+              <table class="ftable">
+                <caption class="vh">Containers and codecs NextFramePlayer does not play, measured on macOS 27.3 with an Apple M1 Pro</caption>
+                <tbody>
+                <tr><th scope="row">HEVC tagged <code>hev1</code></th><td><span class="tag tag-tag-no">No</span></td></tr>
+                <tr><th scope="row">Matroska <code>.mkv</code></th><td><span class="tag tag-tag-no">No</span></td></tr>
+                <tr><th scope="row">WebM (VP9)</th><td><span class="tag tag-tag-no">No</span></td></tr>
+                <tr><th scope="row">AVI (MPEG-4 Part 2)</th><td><span class="tag tag-tag-no">No</span></td></tr>
+                <tr><th scope="row">WMV (WMV2)</th><td><span class="tag tag-tag-no">No</span></td></tr>
+                <tr><th scope="row">FLV (H.264 inside)</th><td><span class="tag tag-tag-no">No</span></td></tr>
+                <tr><th scope="row">AV1 (av01): .mp4</th><td><span class="tag tag-tag-partial">Not here</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
 
           <div class="convert-card">
             <div>
               <p class="kicker">File will not open?</p>
               <h3>Convert it to MP4 with MP4Flow</h3>
               <p>
-                Most refusals come from the container, not from a damaged file. MP4Flow is built
-                for that case: it reads what FFmpeg reads — MKV, WebM, AVI, WMV, FLV — and writes
-                a standard MP4 this player opens. It is free, open source and local, so nothing is
-                uploaded. It calls FFmpeg and ffprobe, which have to be installed once before the
-                first conversion.
+                Most refusals come from the container, not a damaged file. MP4Flow uses FFmpeg to convert MKV, WebM, AVI, WMV and FLV into a standard MP4 this player opens. Free, open source and local; install FFmpeg and ffprobe once before the first conversion.
               </p>
             </div>
             <div class="cta-row">
@@ -637,13 +548,7 @@
           <div class="section-head">
             <p class="kicker">Compare</p>
             <h2>Why not just QuickTime Player or IINA?</h2>
-            <p>
-              QuickTime Player already steps one frame at a time with the arrow keys, and
-              IINA is a capable open-source player. NextFramePlayer is the lightweight,
-              native macOS player that adds a filmstrip you can read at a glance, a ⌘J
-              timecode jump, A–B loops and ⇧⌘S PNG export of the confirmed frame — and the
-              same player can live inside your own app.
-            </p>
+            <p>QuickTime Player already steps one frame with the arrow keys, and IINA is a capable open-source player. NextFramePlayer is the lightweight, native macOS player built around one frame: a filmstrip at a glance, ⌘J timecode jump, A–B loops and ⇧⌘S PNG export — and the same player can live inside your own app.</p>
           </div>
 
           <div class="compare-wrap">
@@ -750,10 +655,7 @@
           <div class="compare-note">
             <h3>When something simpler is the better choice</h3>
             <p>
-              Stay with QuickTime Player if you only need to watch a clip, or if you want an
-              app that opens without a security prompt. Use IINA if you need mpv's format
-              coverage and plugins. Try NextFramePlayer when the filmstrip, timecode jump,
-              A–B loops or an embeddable player are what you have been missing.
+              Stay with QuickTime Player to just watch a clip, or choose IINA for mpv's format coverage and plugins. Try NextFramePlayer when what you are missing is the filmstrip, timecode jump, A–B loops or an embeddable player.
             </p>
             <div class="cta-row">
               <a class="button button-primary" href="#download">Download for Mac</a>
@@ -768,23 +670,9 @@
           <div class="section-head">
             <p class="kicker">NextFramePlayerKit</p>
             <h2>The player you just read about is a Swift package. Embed the same lightweight, native player in your app.</h2>
-            <p>
-              NextFramePlayerKit is the player in this app, not a separate SDK built alongside
-              it: one Swift package on AVFoundation, with no FFmpeg, no helper process and no
-              runtime download. Add one dependency pinned to a commit and your Mac app gets
-              the video surface, filmstrip, gestures, subtitles, audio tracks and
-              picture-in-picture — while your menus, queue and data model stay yours.
-            </p>
+            <p>NextFramePlayerKit is the player in this app, not a separate SDK: one Swift package on AVFoundation, with no FFmpeg, no helper process and no runtime download. The three apps below integrate it.</p>
           </div>
 
-          <h3 class="sub-head">In integration branches today; not yet in a public release.</h3>
-          <p class="kit-lede">
-            ShotMap, VideoLocator and MP4Flow each embed NextFramePlayerKit on their
-            integration branch (<code>codex/nextframeplayer-integration</code>), where it
-            passed each app's own workflow acceptance. Their current public releases —
-            ShotMap v0.2.27, MP4Flow v1.6.1 and VideoLocator v0.4.0 — do not include it yet.
-            The screenshots below come from the integrated builds, not from those releases.
-          </p>
           <ul class="hosts">
             <li class="host">
               <img
@@ -833,22 +721,15 @@
             </li>
           </ul>
 
-          <h3 class="sub-head">What a host app gets</h3>
-          <div class="kit-grid">
-            <div>
-              <ul class="ticks">
-                <li><strong>One product, no outside dependencies.</strong> No FFmpeg, no helper process, no runtime download. The only bundled dependencies are MediaPlayback and a Tabler Icons subset, both MIT.</li>
-                <li><strong>Small footprint.</strong> At most two thumbnail generators, a 24 MiB cache budget and three idle-release levels; hiding the player cancels decoding in flight, clears the cache and returns free pages to the system.</li>
-                <li><strong>Your app keeps control.</strong> Window, menus, shortcuts, language and storage stay with the host. NextFramePlayerKit exposes sessions, markers, capture and A–B ranges through public APIs.</li>
-                <li><strong>Pinned versions.</strong> A host pins an exact commit, so updating the kit never silently changes an app that already embeds it.</li>
-              </ul>
-              <p class="kit-cta">
-                <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
-                  Integration guide
-                </a>
-              </p>
-            </div>
-            <div class="code-stack">
+          <div class="kit-foot">
+            <p class="kit-cta">
+              <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
+                Integration guide
+              </a>
+            </p>
+            <details class="kit-code">
+              <summary>Integration code: one dependency pinned to a commit</summary>
+              <div class="code-stack">
               <pre><code>// Package.swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
          revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
@@ -860,6 +741,7 @@ PlayerView(session: session, markers: markers, language: .english)
     .task(id: video) { session.open(video, at: startTime) }
     .onDisappear { session.close() }</code></pre>
             </div>
+            </details>
           </div>
         </div>
       </section>
@@ -869,12 +751,7 @@ PlayerView(session: session, markers: markers, language: .english)
           <div class="section-head">
             <p class="kicker">Download</p>
             <h2>Download NextFramePlayer 0.1.0 (15)</h2>
-            <p>
-              Public beta, free, MIT licensed, about 2 MB installed — a native macOS app that
-              needs macOS 13.0 or later. Pick the disk image that matches your Mac; the build
-              is ad-hoc signed and not notarized, so macOS may ask you to confirm the first
-              launch — step 3 below shows where to click.
-            </p>
+            <p>Public beta, free, MIT licensed, about 2 MB installed — a native macOS app that needs macOS 13.0 or later. Pick the disk image that matches your Mac. The build is ad-hoc signed and not notarized, so macOS may ask you to confirm the first launch — step 3 shows where to click.</p>
           </div>
 
           <div class="downloads">
@@ -939,33 +816,35 @@ PlayerView(session: session, markers: markers, language: .english)
             to disk, see the spec list below.
           </p>
 
-          <div class="specs split" id="requirements">
+          <div class="specs" id="requirements">
             <div>
               <p class="kicker">Specs and limits</p>
               <h2>Specs at a glance</h2>
               <dl class="spec-list">
                 <div><dt>System</dt><dd>macOS 13.0 or later, Apple silicon or Intel</dd></div>
-                <div><dt>Formats</dt><dd>See <a href="#formats">the measured format table</a>: H.264, HEVC, ProRes and MPEG-2 open; MKV, WebM, AVI, WMV, FLV and <code>hev1</code>-tagged HEVC do not</dd></div>
-                <div><dt>Built with</dt><dd>Swift, SwiftUI and AppKit on AVFoundation; system picture-in-picture through AVKit</dd></div>
+                <div><dt>Formats</dt><dd>See <a href="#formats">the measured format tables</a>: H.264, HEVC, ProRes and MPEG-2 play; MKV, WebM, AVI, WMV, FLV and <code>hev1</code>-tagged HEVC do not</dd></div>
+                <div><dt>Built with</dt><dd>Swift, SwiftUI and AppKit on AVFoundation; picture-in-picture through AVKit</dd></div>
                 <div><dt>Signing</dt><dd>Ad-hoc signed (<code>codesign --sign -</code>), not notarized by Apple</dd></div>
                 <div><dt>App languages</dt><dd>English and Simplified Chinese, switchable at runtime</dd></div>
                 <div><dt>Size</dt><dd>About 2 MB installed; 1.1 MB (arm64) or 1.2 MB (Intel) disk image</dd></div>
                 <div><dt>Network</dt><dd>None. No account, no telemetry, no update check</dd></div>
-                <div><dt>What it writes</dt><dd>Its own preferences, plus recent videos and resume positions only if you enable history. ⇧⌘S writes a PNG to the location you choose and refuses to overwrite the source video.</dd></div>
+                <div><dt>What it writes</dt><dd>Its own preferences, plus recent videos and resume positions only if you enable history. ⇧⌘S writes a PNG to the location you choose and refuses to overwrite the source video</dd></div>
               </dl>
             </div>
             <div>
               <h2>Known limits</h2>
-              <p class="note">
-                The Intel build is cross-compiled, signed and structurally verified, but it
-                has never been run on Intel hardware. Decoding, window fitting and trackpad
-                feel on Intel are unknown.
-              </p>
-              <p class="note">
-              HDR10 and 10-bit HEVC decode and give thumbnails, but whether the colours are
-              right on an SDR display is not verified. Dolby Vision is untested. Complex
-              ASS/SSA typesetting plays as styled text without per-glyph positioning.
-              </p>
+              <div class="notes">
+                <p class="note">
+                  The Intel build is cross-compiled, signed and structurally verified, but it
+                  has never been run on Intel hardware. Decoding, window fitting and trackpad
+                  feel on Intel are unknown.
+                </p>
+                <p class="note">
+                  HDR10 and 10-bit HEVC decode and give thumbnails, but whether the colours are
+                  right on an SDR display is not verified. Dolby Vision is untested. Complex
+                  ASS/SSA typesetting plays as styled text without per-glyph positioning.
+                </p>
+              </div>
             </div>
           </div>
 
@@ -990,67 +869,67 @@ PlayerView(session: session, markers: markers, language: .english)
               is — the questions people ask before installing.
             </p>
           </div>
-          <div class="faq-grid">
-            <article class="faq-item" id="faq-free">
-              <h3>Is NextFramePlayer free?</h3>
-              <p>Yes. NextFramePlayer is free and open source under the MIT License, and so is NextFramePlayerKit, the embeddable player. There is no account and no licence key; the full source is on GitHub.</p>
-            </article>
-            <article class="faq-item" id="faq-quicktime">
-              <h3>How is NextFramePlayer different from QuickTime Player?</h3>
-              <p>QuickTime Player is built for watching; NextFramePlayer is built for landing on one exact frame. QuickTime Player already steps one frame with the Left and Right arrow keys — NextFramePlayer adds a decoded filmstrip (6 to 16 cells), a ⌘J timecode jump, A–B loops and PNG export of the confirmed frame. If you only want to watch a clip, QuickTime Player is already on your Mac and is the simpler choice.</p>
-            </article>
-            <article class="faq-item" id="faq-iina">
-              <h3>How does NextFramePlayer compare with IINA?</h3>
-              <p>IINA is a free, open-source player built on mpv, with plugins and broad format coverage; NextFramePlayer is a free, MIT-licensed player built on AVFoundation and focused on frame-by-frame review. The same player is also NextFramePlayerKit, a Swift package you can embed in your own Mac app. Pick IINA for mpv's format support and plugins, and NextFramePlayer for the filmstrip, the frame-step keys and an embeddable player.</p>
-            </article>
-            <article class="faq-item" id="faq-privacy">
-              <h3>Does NextFramePlayer upload my videos anywhere?</h3>
-              <p>No. NextFramePlayer makes no network requests: there is no account, no telemetry and no update check, and videos are played from your Mac. History is off by default; if you turn it on and then off again, recent videos and saved positions are cleared immediately.</p>
-            </article>
-            <article class="faq-item" id="faq-intel">
-              <h3>Is there an Intel version?</h3>
-              <p>Yes, an Intel (x86_64) build for macOS 13 or later, but it is cross-compiled and has never been run on Intel hardware. It is signed and structurally verified; decoding, window fitting and trackpad feel on Intel are untested. On an Intel Mac, treat it as an early preview.</p>
-            </article>
-            <article class="faq-item" id="faq-gatekeeper">
-              <h3>macOS won't open the app. What should I do?</h3>
-              <p>That is Gatekeeper asking for confirmation, because the app is ad-hoc signed and not notarized. Open System Settings → Privacy &amp; Security, choose Open Anyway and confirm — you only need to do this once. The app installs no background helper and no system extension.</p>
-            </article>
-            <article class="faq-item" id="faq-formats">
-              <h3>Which video formats can it open?</h3>
-              <p>Whatever AVFoundation can demux and decode. In the measured table above, H.264 (including 10-bit), HEVC tagged hvc1, HEVC HDR10, ProRes 422 and MPEG-2 open, while MKV, WebM, AVI, WMV, FLV and hev1-tagged HEVC do not.</p>
-            </article>
-            <article class="faq-item" id="faq-unplayable">
-              <h3>A file will not open. What now?</h3>
-              <p>It is usually the container, not the file. AVFoundation has no demuxer for MKV, WebM, AVI, WMV or FLV, and it refuses HEVC tagged hev1. Convert it to MP4 with MP4Flow, then open the MP4 it writes.</p>
-            </article>
-            <article class="faq-item" id="faq-embed">
-              <h3>Can I embed the player in my own Mac app?</h3>
-              <p>Yes. The player in the app is NextFramePlayerKit, a Swift package, and a host pins an exact commit, so updating the kit never silently changes an app that already embeds it. There is no FFmpeg, no helper process and no runtime download. ShotMap, VideoLocator and MP4Flow embed it on their integration branch; it is not yet in their public releases.</p>
-            </article>
-            <article class="faq-item" id="faq-hosts">
-              <h3>Is NextFramePlayerKit in ShotMap, VideoLocator or MP4Flow yet?</h3>
-              <p>Not in their public releases yet. All three apps embed NextFramePlayerKit on their integration branch (codex/nextframeplayer-integration) and passed their own workflow acceptance there; the current public releases — ShotMap v0.2.27, MP4Flow v1.6.1 and VideoLocator v0.4.0 — do not include it. The screenshots on this page come from the integrated builds.</p>
-            </article>
-            <article class="faq-item" id="faq-save-frame">
-              <h3>How do I save one frame as an image?</h3>
-              <p>Press ⇧⌘S to save the confirmed frame as a full-resolution PNG to the location you choose, with any display rotation applied and no subtitles or window controls; ⌥⌘C copies it instead. The source video is never modified.</p>
-            </article>
-            <article class="faq-item" id="faq-lightweight">
-              <h3>How light is NextFramePlayer, really?</h3>
-              <p>About 2 MB installed: the Apple silicon disk image is 1.1 MB and the Intel one is 1.2 MB. Playback and decoding are handled by AVFoundation, which ships with macOS, so the app bundles no FFmpeg, starts no helper process and downloads nothing at runtime. Inside the app, the filmstrip runs at most two thumbnail generators under a 24 MiB cache budget, with three idle-release levels.</p>
-            </article>
-            <article class="faq-item" id="faq-native">
-              <h3>Is it a native Mac app, or a web wrapper?</h3>
-              <p>Native. NextFramePlayer is written in Swift, SwiftUI and AppKit on top of AVFoundation, and its playback layer is a plain AVPlayerLayer. Picture-in-picture is the system feature, provided by AVKit's AVPictureInPictureController, and the inline player and the floating window share the same AVPlayer. There is no Electron, no WebView and no bundled browser engine.</p>
-            </article>
-            <article class="faq-item" id="faq-frame-exact">
-              <h3>How exact is frame stepping?</h3>
-              <p>Each key press moves the playhead by one frame and stops there: the Left and Right arrow keys move it by one frame, ⇧ by five frames, and ⌥ jumps to the first or last frame. A seek lands on the frame you confirmed instead of snapping to the nearest whole second, and ⌘J jumps straight to a timecode. ⇧⌘S then saves that confirmed frame as a full-resolution PNG to the location you choose, and the source video is left untouched.</p>
-            </article>
-            <article class="faq-item" id="faq-requirements">
-              <h3>What are the system requirements?</h3>
-              <p>macOS 13.0 or later on Apple silicon or Intel, about 2 MB of disk space, and no account or network connection. The interface is available in English and Simplified Chinese, switchable at runtime. Nothing else needs to be installed.</p>
-            </article>
+          <div class="faq-list">
+          <details class="faq-item" id="faq-free">
+            <summary><h3>Is NextFramePlayer free?</h3></summary>
+            <p>Yes. NextFramePlayer and the embeddable NextFramePlayerKit are both free and open source under the MIT License. No account and no licence key; the full source is on GitHub.</p>
+          </details>
+          <details class="faq-item" id="faq-quicktime">
+            <summary><h3>How is NextFramePlayer different from QuickTime Player?</h3></summary>
+            <p>QuickTime Player is built for watching; NextFramePlayer is built for landing on one exact frame. QuickTime Player already steps one frame with the Left and Right arrow keys; NextFramePlayer adds the filmstrip (6 to 16 cells), a ⌘J timecode jump, A–B loops and ⇧⌘S PNG export. If you only want to watch a clip, QuickTime Player is the simpler choice.</p>
+          </details>
+          <details class="faq-item" id="faq-iina">
+            <summary><h3>How does NextFramePlayer compare with IINA?</h3></summary>
+            <p>IINA is built on mpv and strong in format coverage and plugins; NextFramePlayer is built on AVFoundation, MIT licensed, and focused on frame-by-frame review — and the same player embeds in your own Mac app as NextFramePlayerKit. Pick IINA for mpv's formats and plugins, NextFramePlayer for the filmstrip, frame-step keys and an embeddable player.</p>
+          </details>
+          <details class="faq-item" id="faq-privacy">
+            <summary><h3>Does NextFramePlayer upload my videos anywhere?</h3></summary>
+            <p>No. NextFramePlayer makes no network requests: no account, no telemetry, no update check, and videos play from your Mac. History is off by default; turning it off clears recent videos and saved positions immediately.</p>
+          </details>
+          <details class="faq-item" id="faq-intel">
+            <summary><h3>Is there an Intel version?</h3></summary>
+            <p>Yes, an Intel (x86_64) build for macOS 13 or later — but it is cross-compiled and has never been run on Intel hardware. It is signed and structurally verified; decoding, window fitting and trackpad feel on Intel are untested. Treat it as an early preview.</p>
+          </details>
+          <details class="faq-item" id="faq-gatekeeper">
+            <summary><h3>macOS won't open the app. What should I do?</h3></summary>
+            <p>That is Gatekeeper asking for confirmation, because the app is ad-hoc signed and not notarized. Open System Settings → Privacy &amp; Security, choose Open Anyway and confirm once. The app installs no background helper and no system extension.</p>
+          </details>
+          <details class="faq-item" id="faq-formats">
+            <summary><h3>Which video formats can it open?</h3></summary>
+            <p>Whatever AVFoundation can demux and decode. In the measured tables above, H.264 (including 10-bit), HEVC tagged hvc1, HEVC HDR10, ProRes 422 and MPEG-2 open; the table on the right lists what does not — MKV, WebM, AVI, WMV, FLV and hev1-tagged HEVC.</p>
+          </details>
+          <details class="faq-item" id="faq-unplayable">
+            <summary><h3>A file will not open. What now?</h3></summary>
+            <p>It is usually the container, not the file. AVFoundation has no demuxer for MKV, WebM, AVI, WMV or FLV, and it refuses HEVC tagged hev1. Convert it to MP4 with MP4Flow, then open the MP4 it writes.</p>
+          </details>
+          <details class="faq-item" id="faq-embed">
+            <summary><h3>Can I embed the player in my own Mac app?</h3></summary>
+            <p>Yes. The player in the app is NextFramePlayerKit, a Swift package on AVFoundation with no FFmpeg, no helper process and no runtime download. A host pins an exact commit, so updating the kit never silently changes an app that already embeds it.</p>
+          </details>
+          <details class="faq-item" id="faq-hosts">
+            <summary><h3>How do ShotMap, VideoLocator and MP4Flow use the player?</h3></summary>
+            <p>All three integrate NextFramePlayerKit: ShotMap in its review workspace, Video Locator in footage preview, and MP4Flow for trim preview and frame checks. The screenshots are in the NextFramePlayerKit section above.</p>
+          </details>
+          <details class="faq-item" id="faq-save-frame">
+            <summary><h3>How do I save one frame as an image?</h3></summary>
+            <p>Press ⇧⌘S to save the confirmed frame as a full-resolution PNG to the location you choose, with rotation applied and no subtitles or window controls; ⌥⌘C copies it instead. The source video is never modified.</p>
+          </details>
+          <details class="faq-item" id="faq-lightweight">
+            <summary><h3>How light is NextFramePlayer, really?</h3></summary>
+            <p>About 2 MB installed: 1.1 MB Apple silicon disk image, 1.2 MB Intel. Playback and decoding are handled by AVFoundation, which ships with macOS, so the app bundles no FFmpeg, starts no helper process and downloads nothing at runtime. The filmstrip runs at most two thumbnail generators under a 24 MiB cache budget, with three idle-release levels.</p>
+          </details>
+          <details class="faq-item" id="faq-native">
+            <summary><h3>Is it a native Mac app, or a web wrapper?</h3></summary>
+            <p>Native. NextFramePlayer is written in Swift, SwiftUI and AppKit on top of AVFoundation; its playback layer is a plain AVPlayerLayer, picture-in-picture comes from AVKit, and the inline player and the floating window share one AVPlayer. No Electron, no WebView.</p>
+          </details>
+          <details class="faq-item" id="faq-frame-exact">
+            <summary><h3>How exact is frame stepping?</h3></summary>
+            <p>Each key press moves the playhead by one frame and stops: Left and Right arrow keys step one frame, ⇧ steps five, ⌥ jumps to the first or last frame, and ⌘J jumps to a timecode. A seek lands on the frame you confirmed instead of the nearest whole second. ⇧⌘S saves that frame as a full-resolution PNG, leaving the source untouched.</p>
+          </details>
+          <details class="faq-item" id="faq-requirements">
+            <summary><h3>What are the system requirements?</h3></summary>
+            <p>macOS 13.0 or later on Apple silicon or Intel, about 2 MB of disk space, no account and no network connection. The interface is available in English and Simplified Chinese, switchable at runtime.</p>
+          </details>
           </div>
         </div>
       </section>

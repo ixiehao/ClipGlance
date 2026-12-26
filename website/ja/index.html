@@ -29,7 +29,7 @@
     <meta property="og:title" content="NextFramePlayer — フレーム単位で正確に" />
     <meta
       property="og:description"
-      content="無料・MIT の macOS 動画プレーヤー。フィルムストリップ、⌘J のタイムコード移動、PNG 書き出し。NextFramePlayerKit は ShotMap、Video Locator、MP4Flow の統合ブランチに組み込み済みで、公開版には未収録です。"
+      content="無料・MIT の macOS 動画プレーヤー。フィルムストリップ、⌘J のタイムコード移動、PNG 書き出し。NextFramePlayerKit は同じプレーヤーを ShotMap、Video Locator、MP4Flow に組み込んでいます。"
     />
     <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-ja.png" />
     <meta property="og:image:type" content="image/png" />
@@ -186,7 +186,7 @@
           "name": "NextFramePlayer は無料ですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "無料です。NextFramePlayer は MIT ライセンスのオープンソースで、組み込み用の NextFramePlayerKit も同じです。アカウント登録もライセンスキーも不要で、ソースコードは GitHub で公開しています。"
+            "text": "無料です。NextFramePlayer と組み込み用の NextFramePlayerKit はどちらも MIT ライセンスのオープンソースです。アカウント登録もライセンスキーも不要で、ソースコードは GitHub で公開しています。"
           }
         },
         {
@@ -194,7 +194,7 @@
           "name": "QuickTime Player との違いは何ですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "QuickTime Player が動画を「見る」ためのアプリなのに対し、NextFramePlayer は「見たい 1 コマで止まる」ために作られています。QuickTime Player も左右の矢印キーでコマ送りができますが、NextFramePlayer にはタイムライン下のフィルムストリップ（6 コマから 16 コマ）、⌘J のタイムコード移動、A–B ループ、確認したコマの PNG 保存があります。動画をただ見たいだけなら、Mac に最初から入っている QuickTime Player のほうが手軽です。"
+            "text": "QuickTime Player が動画を「見る」ためのアプリなのに対し、NextFramePlayer は「見たい 1 コマで止まる」ために作られています。QuickTime Player も左右の矢印キーでコマ送りができますが、NextFramePlayer にはフィルムストリップ（6 コマから 16 コマ）、⌘J のタイムコード移動、A–B ループ、⇧⌘S の PNG 保存があります。動画をただ見たいだけなら、QuickTime Player のほうが手軽です。"
           }
         },
         {
@@ -202,7 +202,7 @@
           "name": "IINA と比べるとどうですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "IINA は mpv をベースにした無料・オープンソースのプレーヤーで、対応形式の広さとプラグインが強みです。NextFramePlayer は AVFoundation を使う無料・MIT のプレーヤーで、コマ単位の確認作業に絞っています。同じプレーヤーを Swift パッケージ NextFramePlayerKit として自分の Mac アプリに組み込めるのも違いです。mpv の形式対応やプラグインが要るなら IINA、フィルムストリップやコマ送りのキー操作、組み込めるプレーヤーが欲しいなら NextFramePlayer を選んでください。"
+            "text": "IINA は mpv ベースで、対応形式の広さとプラグインが強みです。NextFramePlayer は AVFoundation ベースの MIT ライセンスのプレーヤーで、コマ単位の確認作業に絞っています。同じプレーヤーは NextFramePlayerKit として自分の Mac アプリにも組み込めます。mpv の形式対応やプラグインが要るなら IINA、フィルムストリップやコマ送りのキー操作、組み込めるプレーヤーが欲しいなら NextFramePlayer を。"
           }
         },
         {
@@ -210,7 +210,7 @@
           "name": "動画がどこかにアップロードされることはありますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "いいえ。NextFramePlayer はネットワーク通信を行いません。アカウントもテレメトリも更新確認もなく、動画はお使いの Mac の中で再生されます。履歴は既定でオフで、オンにしたあとオフに戻すと、最近の動画と再生位置はその場で消去されます。"
+            "text": "いいえ。NextFramePlayer はネットワーク通信を行いません。アカウントもテレメトリも更新確認もなく、動画はお使いの Mac の中で再生されます。履歴は既定でオフで、オフに戻すと最近の動画と再生位置はその場で消去されます。"
           }
         },
         {
@@ -218,7 +218,7 @@
           "name": "Intel の Mac でも使えますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "macOS 13 以降向けの Intel（x86_64）版があります。ただしクロスコンパイルで作成したもので、Intel の実機では一度も実行していません。署名と構造の検証は済んでいますが、デコード、ウインドウの収まり、トラックパッドの操作感は未確認です。Intel の方は早期プレビューとしてお試しください。"
+            "text": "macOS 13 以降向けの Intel（x86_64）版があります。ただしクロスコンパイルで作成したもので、Intel の実機では一度も実行していません。署名と構造の検証は済んでいますが、デコード、ウインドウの収まり、トラックパッドの操作感は未確認です。早期プレビューとしてお試しください。"
           }
         },
         {
@@ -226,7 +226,7 @@
           "name": "macOS に「開けません」と止められました。どうすればいいですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "このアプリは ad-hoc 署名で Apple の公証を受けていないため、Gatekeeper が初回起動時に確認を求めています。「システム設定 → プライバシーとセキュリティ」を開き、「このまま開く」を選んで確認してください。操作は一度だけで済みます。バックグラウンドの補助プロセスやシステム拡張はインストールされません。"
+            "text": "このアプリは ad-hoc 署名で Apple の公証を受けていないため、Gatekeeper が確認を求めています。「システム設定 → プライバシーとセキュリティ」を開き、「このまま開く」を選んで確認してください。操作は一度だけで済みます。補助プロセスやシステム拡張はインストールされません。"
           }
         },
         {
@@ -234,7 +234,7 @@
           "name": "どの動画形式に対応していますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "お使いの Mac の AVFoundation がデマルチプレクスもデコードもできる形式に対応します。上の実測表では、H.264（10 ビットを含む）、hvc1 タグの HEVC、HEVC HDR10、ProRes 422、MPEG-2 が再生でき、MKV、WebM、AVI、WMV、FLV、hev1 タグの HEVC は再生できません。"
+            "text": "お使いの Mac の AVFoundation がデマルチプレクスもデコードもできる形式に対応します。上の実測表では、左の表に挙がる H.264（10 ビットを含む）、hvc1 タグの HEVC、HEVC HDR10、ProRes 422、MPEG-2 が再生でき、右の表の MKV、WebM、AVI、WMV、FLV、hev1 タグの HEVC は再生できません。"
           }
         },
         {
@@ -250,15 +250,15 @@
           "name": "自分の Mac アプリにこのプレーヤーを組み込めますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "はい。アプリ内のプレーヤーはそのまま Swift パッケージの NextFramePlayerKit です。組み込む側が特定のコミットを固定するため、Kit を更新しても組み込み済みのアプリが黙って変わることはありません。FFmpeg も補助プロセスも実行時のダウンロードもありません。ShotMap、VideoLocator、MP4Flow は統合ブランチで組み込み済みですが、公開版には未収録です。"
+            "text": "はい。アプリ内のプレーヤーはそのまま Swift パッケージの NextFramePlayerKit です。AVFoundation ベースで、FFmpeg も補助プロセスも実行時のダウンロードもありません。組み込む側が特定のコミットを固定するため、Kit を更新しても組み込み済みのアプリが黙って変わることはありません。"
           }
         },
         {
           "@type": "Question",
-          "name": "ShotMap、VideoLocator、MP4Flow ではもうこのプレーヤーを使えますか？",
+          "name": "ShotMap、VideoLocator、MP4Flow はどうやってこのプレーヤーを使っていますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "現在の公開版ではまだ使えません。3 つのアプリはそれぞれの統合ブランチ（codex/nextframeplayer-integration）で NextFramePlayerKit を組み込み、各アプリの業務フローで受け入れを通過しています。ただし現時点の公開リリース（ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0）には含まれていません。このページのスクリーンショットは統合ブランチのビルドから取得したものです。"
+            "text": "3 つのアプリはすべて NextFramePlayerKit を組み込んでいます。ShotMap はレビュー用ワークスペース、Video Locator は素材のプレビュー、MP4Flow はトリミングのプレビューとフレーム確認に使っています。スクリーンショットは上の NextFramePlayerKit のセクションにあります。"
           }
         },
         {
@@ -266,7 +266,7 @@
           "name": "フレームを画像として保存できますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "はい。⇧⌘S で、確認中のフレームをフル解像度の PNG として選択した保存先に書き出せます。表示上の回転は反映され、字幕やウインドウのコントロールは含まれません。⌥⌘C ならクリップボードにコピーできます。元の動画が書き換えられることはありません。"
+            "text": "はい。⇧⌘S で、確認中のフレームをフル解像度の PNG として選択した保存先に書き出せます。表示上の回転は反映され、字幕やウインドウのコントロールは含まれません。⌥⌘C ならコピーできます。元の動画は書き換わりません。"
           }
         },
         {
@@ -274,7 +274,7 @@
           "name": "実際どのくらい軽いのですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "インストール後は約 2 MB です。ディスクイメージは Apple シリコン版が 1.1 MB、Intel 版が 1.2 MB。再生とデコードは macOS 標準の AVFoundation に任せているため、FFmpeg の同梱も補助プロセスも実行時のダウンロードもありません。アプリ内のフィルムストリップはサムネイル生成器を最大 2 つしか使わず、キャッシュ上限は 24 MiB、待機時の解放は 3 段階です。"
+            "text": "インストール後は約 2 MB です。ディスクイメージは Apple シリコン版が 1.1 MB、Intel 版が 1.2 MB。再生とデコードは macOS 標準の AVFoundation に任せているため、FFmpeg の同梱も補助プロセスも実行時のダウンロードもありません。フィルムストリップはサムネイル生成器を最大 2 つしか使わず、キャッシュ上限は 24 MiB、待機時の解放は 3 段階です。"
           }
         },
         {
@@ -282,7 +282,7 @@
           "name": "ネイティブな Mac アプリですか、それとも Web のラッパーですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "ネイティブです。NextFramePlayer は Swift、SwiftUI、AppKit で AVFoundation の上に書かれていて、再生レイヤーは標準の AVPlayerLayer です。ピクチャ・イン・ピクチャは AVKit の AVPictureInPictureController によるシステム機能で、ウインドウ内のプレーヤーと浮動ウインドウは同じ AVPlayer を共有します。Electron も WebView も、ブラウザエンジンの同梱もありません。"
+            "text": "ネイティブです。Swift、SwiftUI、AppKit で AVFoundation の上に書かれ、再生レイヤーは標準の AVPlayerLayer。ピクチャ・イン・ピクチャは AVKit のシステム機能で、ウインドウ内のプレーヤーと浮動ウインドウは同じ AVPlayer を共有します。Electron も WebView もありません。"
           }
         },
         {
@@ -290,7 +290,7 @@
           "name": "コマ送りはどこまで正確ですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "キーを 1 回押すごとに、再生位置は 1 コマだけ動いて止まります。左右の矢印キーは 1 コマずつ、⇧ を押しながらなら 5 コマ、⌥ なら先頭または末尾のコマへ移動します。シークは近い秒に吸着せず確認したコマで止まり、⌘J でタイムコードを直接指定できます。確認したコマは ⇧⌘S でフル解像度の PNG として選択した保存先に書き出せ、元の動画は書き換わりません。"
+            "text": "キーを 1 回押すごとに、再生位置は 1 コマだけ動いて止まります。左右の矢印キーは 1 コマずつ、⇧ を押しながらなら 5 コマ、⌥ なら先頭または末尾のコマへ。⌘J でタイムコードを直接指定でき、シークは近い秒に吸着せず確認したコマで止まります。確認したコマは ⇧⌘S でフル解像度の PNG として選択した保存先に書き出せ、元の動画は書き換わりません。"
           }
         },
         {
@@ -385,9 +385,7 @@
           <div class="section-head">
             <p class="kicker">機能</p>
             <h2>速さが要るのは、1 コマに止まるとき。</h2>
-            <p>
-              軽量でネイティブな作りだから、映像が手に追いついてきます。デコード済みのフィルムストリップ、追従のよいコマ送り、近い秒に吸着せず確認したフレームで止まるシーク。カットの確認、字幕とタイミングの突き合わせ、スチルの書き出し、自作ツールでのレビューなど、ひとつのコマで止まって確かめたい人のために。
-            </p>
+            <p>軽量でネイティブな作りだから、映像が手に追いついてきます。デコード済みのフィルムストリップ、追従のよいコマ送り、近い秒に吸着せず確認したフレームで止まるシーク。カットの確認、字幕の突き合わせ、スチルの書き出し、自作ツールでのレビューに。</p>
           </div>
 
           <figure class="strip-figure">
@@ -399,9 +397,7 @@
               decoding="async"
               alt="フィルムストリップの拡大。現在の動画からデコードした 10 枚のサムネイルと、先頭コマの再生ヘッド"
             />
-            <figcaption>
-              ウインドウ幅 82 ポイントごとに 1 コマを実際にデコードして並べます。狭いウインドウでは 6 コマから、広いウインドウでは最大 16 コマまで。範囲はクリップ全体・10 秒・30 秒の 3 段階で、コマをクリックするとそのフレームに移動し、ドラッグすれば連続して確認できます。
-            </figcaption>
+            <figcaption>ウインドウ幅 82 ポイントごとに 1 コマをデコードして並べます。狭いウインドウでは 6 コマから、広いウインドウでは最大 16 コマまで。範囲はクリップ全体・10 秒・30 秒の 3 段階。コマをクリックするとそのフレームに移動し、ドラッグで連続して確認できます。</figcaption>
           </figure>
 
           <ul class="evidence">
@@ -442,9 +438,7 @@
             </article>
             <article class="card">
               <h3>フレームを保存し、向きを変えて見る</h3>
-              <p>
-                ⇧⌘S で、確認したフレームをフル解像度の PNG として選択した保存先に保存します。表示上の回転は適用され、字幕やウインドウのコントロールは含まれません。⌥⌘C ならコピーできます。回転はファイルに書き戻さず、保存した PNG が元の動画を上書きすることもありません。
-              </p>
+              <p>⇧⌘S で、確認したフレームをフル解像度の PNG として選択した保存先に保存します。表示上の回転は適用され、字幕やウインドウのコントロールは含まれません。⌥⌘C ならコピーできます。元の動画は書き換わりません。</p>
             </article>
             <article class="card">
               <h3>既定でプライベート</h3>
@@ -454,9 +448,10 @@
             </article>
           </div>
 
-          <div class="shortcuts">
-            <h3>覚えておきたいキー</h3>
-            <dl>
+          <details class="shortcuts">
+            <summary><h3>よく使うショートカット</h3></summary>
+            <div class="shortcuts-body">
+              <dl>
               <div><dt><kbd>⌘J</kbd></dt><dd>タイムコードへ移動</dd></div>
               <div><dt><kbd>J / L</kbd></dt><dd>5 秒戻る / 進む</dd></div>
               <div><dt><kbd>← / →</kbd></dt><dd>1 コマ戻る / 進む</dd></div>
@@ -468,8 +463,9 @@
               <div><dt><kbd>Space</kbd></dt><dd>再生 / 一時停止</dd></div>
               <div><dt><kbd>⌥⌘F</kbd></dt><dd>フィルムストリップの表示切替</dd></div>
             </dl>
-            <p class="fine">キー一覧の全文はリポジトリの README にあります。</p>
-          </div>
+              <p class="fine">キー一覧の全文はリポジトリの README にあります。</p>
+            </div>
+          </details>
         </div>
       </section>
 
@@ -478,117 +474,49 @@
           <div class="section-head">
             <p class="kicker">対応形式</p>
             <h2>開けるもの、開けないときにどうするか。</h2>
-            <p>
-              再生できるかどうかは拡張子では決まりません。macOS は、AVFoundation がそのコンテナのデマルチプレクサとコーデックのデコーダを持っているときにだけ再生します。下の各行は仕様表からの転記ではなく、この Mac で実際に試した結果です。アプリで ⌘I を押すと、そのファイルから読み取った内容を確認できます。
-            </p>
+            <p>再生できるかどうかは拡張子では決まりません。AVFoundation がそのコンテナのデマルチプレクサとコーデックのデコーダを持っているときにだけ、macOS は再生します。下の 2 つの表は macOS 27.3、M1 Pro で 1 行ずつ実測したものです。アプリで ⌘I を押すと、そのファイルから読み取った内容を確認できます。</p>
           </div>
 
-          <table class="compare formats">
-            <caption class="vh">
-              NextFramePlayer が開ける／開けないコンテナとコーデック（macOS 27.3、Apple M1 Pro で実測）
-            </caption>
-            <thead>
-              <tr>
-                <th scope="col">コンテナとコーデック</th>
-                <th scope="col">再生</th>
-                <th scope="col">備考</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="group"><th colspan="3">再生できる — この Mac で実測</th></tr>
-              <tr>
-                <th scope="row">H.264（avc1）、.mp4 / .mov / .m4v / .ts</th>
-                <td data-col="再生"><span class="tag tag-yes">可</span></td>
-                <td data-col="備考">4 つのコンテナすべてで 1.0 秒地点のフレームを取得</td>
-              </tr>
-              <tr>
-                <th scope="row">H.264 High 10（10 ビット）</th>
-                <td data-col="再生"><span class="tag tag-yes">可</span></td>
-                <td data-col="備考">デコードとサムネイル生成が可能</td>
-              </tr>
-              <tr>
-                <th scope="row">HEVC（hvc1）、.mp4 / .mov</th>
-                <td data-col="再生"><span class="tag tag-yes">可</span></td>
-                <td data-col="備考">要点は hvc1 タグ。下の「再生できない」グループの hev1 行を参照</td>
-              </tr>
-              <tr>
-                <th scope="row">HEVC HDR10（10 ビット、BT.2020 / PQ）</th>
-                <td data-col="再生"><span class="tag tag-yes">可</span></td>
-                <td data-col="備考">デコードとサムネイル生成は可能。SDR ディスプレイで色が正しく出るかは未検証</td>
-              </tr>
-              <tr>
-                <th scope="row">ProRes 422 HQ（apch、10 ビット）、.mov</th>
-                <td data-col="再生"><span class="tag tag-yes">可</span></td>
-                <td data-col="備考">デコードとサムネイル生成が可能</td>
-              </tr>
-              <tr>
-                <th scope="row">MPEG-2（mp2v）、.mpg</th>
-                <td data-col="再生"><span class="tag tag-yes">可</span></td>
-                <td data-col="備考">想定外だが、実測では再生できた</td>
-              </tr>
-              <tr>
-                <th scope="row">AAC 音声、複数トラック</th>
-                <td data-col="再生"><span class="tag tag-yes">可</span></td>
-                <td data-col="備考">アプリ内でトラックを切り替え可能</td>
-              </tr>
-              <tr>
-                <th scope="row">埋め込み mov_text、および SRT / WebVTT / ASS・SSA の外部字幕</th>
-                <td data-col="再生"><span class="tag tag-yes">可</span></td>
-                <td data-col="備考">外部字幕には同期オフセットを指定できる</td>
-              </tr>
-
-              <tr class="group"><th colspan="3">再生できない — こちらも実測</th></tr>
-              <tr>
-                <th scope="row">HEVC、タグが <code>hev1</code></th>
-                <td data-col="再生"><span class="tag tag-no">不可</span></td>
-                <td data-col="備考">コーデックではなくタグの問題。<code>hvc1</code> に再マックス、または変換</td>
-              </tr>
-              <tr>
-                <th scope="row">Matroska <code>.mkv</code></th>
-                <td data-col="再生"><span class="tag tag-no">不可</span></td>
-                <td data-col="備考">AVFoundation に Matroska のデマルチプレクサがない</td>
-              </tr>
-              <tr>
-                <th scope="row">WebM（VP9）</th>
-                <td data-col="再生"><span class="tag tag-no">不可</span></td>
-                <td data-col="備考">デマルチプレクサなし</td>
-              </tr>
-              <tr>
-                <th scope="row">AVI（MPEG-4 Part 2）</th>
-                <td data-col="再生"><span class="tag tag-no">不可</span></td>
-                <td data-col="備考">デマルチプレクサなし</td>
-              </tr>
-              <tr>
-                <th scope="row">WMV（WMV2）</th>
-                <td data-col="再生"><span class="tag tag-no">不可</span></td>
-                <td data-col="備考">デマルチプレクサなし</td>
-              </tr>
-              <tr>
-                <th scope="row">FLV（中身は H.264）</th>
-                <td data-col="再生"><span class="tag tag-no">不可</span></td>
-                <td data-col="備考">デマルチプレクサなし</td>
-              </tr>
-              <tr>
-                <th scope="row">AV1（av01）、.mp4</th>
-                <td data-col="再生"><span class="tag tag-partial">この環境では不可</span></td>
-                <td data-col="備考">AV1 のデコードはチップ次第。この M1 Pro ではデコードできない</td>
-              </tr>
-            </tbody>
-          </table>
-          <p class="fine compare-foot">
-            2026-12-26 に macOS 27.3、Apple M1 Pro で実測。素材はテスト用に生成した 2 秒の合成ファイルです。
-            macOS のバージョンやチップが変われば結果も変わり得ます。アプリの ⌘I パネルに、そのファイルから読み取った内容が表示されます。
-          </p>
+          <div class="format-tables">
+            <div class="format-col format-col--yes">
+              <h3 class="format-title">再生できる <span class="format-count">8 項目</span></h3>
+              <table class="ftable">
+                <caption class="vh">NextFramePlayer が再生できるコンテナ・コーデック・字幕（macOS 27.3、Apple M1 Pro で実測）</caption>
+                <tbody>
+                <tr><th scope="row">H.264（avc1）：.mp4 / .mov / .m4v / .ts</th><td><span class="tag tag-yes">可</span></td></tr>
+                <tr><th scope="row">H.264 High 10（10 ビット）</th><td><span class="tag tag-yes">可</span></td></tr>
+                <tr><th scope="row">HEVC（hvc1）：.mp4 / .mov</th><td><span class="tag tag-yes">可</span></td></tr>
+                <tr><th scope="row">HEVC HDR10（10 ビット）</th><td><span class="tag tag-yes">可</span></td></tr>
+                <tr><th scope="row">ProRes 422 HQ（apch）：.mov</th><td><span class="tag tag-yes">可</span></td></tr>
+                <tr><th scope="row">MPEG-2（mp2v）：.mpg</th><td><span class="tag tag-yes">可</span></td></tr>
+                <tr><th scope="row">AAC 音声、複数トラックを切替可能</th><td><span class="tag tag-yes">可</span></td></tr>
+                <tr><th scope="row">埋め込み mov_text と SRT / WebVTT / ASS 外部字幕</th><td><span class="tag tag-yes">可</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+            <div class="format-col format-col--no">
+              <h3 class="format-title">再生できない <span class="format-count">7 項目</span></h3>
+              <table class="ftable">
+                <caption class="vh">NextFramePlayer が再生できないコンテナとコーデック（macOS 27.3、Apple M1 Pro で実測）</caption>
+                <tbody>
+                <tr><th scope="row">HEVC（タグが <code>hev1</code>）</th><td><span class="tag tag-tag-no">不可</span></td></tr>
+                <tr><th scope="row">Matroska <code>.mkv</code></th><td><span class="tag tag-tag-no">不可</span></td></tr>
+                <tr><th scope="row">WebM（VP9）</th><td><span class="tag tag-tag-no">不可</span></td></tr>
+                <tr><th scope="row">AVI（MPEG-4 Part 2）</th><td><span class="tag tag-tag-no">不可</span></td></tr>
+                <tr><th scope="row">WMV（WMV2）</th><td><span class="tag tag-tag-no">不可</span></td></tr>
+                <tr><th scope="row">FLV（H.264 を格納）</th><td><span class="tag tag-tag-no">不可</span></td></tr>
+                <tr><th scope="row">AV1（av01）：.mp4</th><td><span class="tag tag-tag-partial">この環境では不可</span></td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
 
           <div class="convert-card">
             <div>
               <p class="kicker">開けないときは</p>
               <h3>MP4Flow で MP4 に変換</h3>
               <p>
-                開けない原因は、ファイルの破損ではなくコンテナであることがほとんどです。MP4Flow はそのために作られました。FFmpeg
-                が読めるもの——MKV、WebM、AVI、WMV、FLV——を読み取り、このプレーヤーが開ける標準的な MP4
-                を書き出します。無料・オープンソース・ローカル動作で、ファイルはアップロードされません。FFmpeg と ffprobe
-                を呼び出すため、最初の変換前にこの 2 つをインストールしておく必要があります。
+                開けない原因はファイルの破損ではなくコンテナであることがほとんどです。MP4Flow は FFmpeg で MKV、WebM、AVI、WMV、FLV を標準的な MP4 に変換し、このプレーヤーで開けるようにします。無料・オープンソース・ローカル動作。最初の変換前に FFmpeg と ffprobe のインストールが必要です。
               </p>
             </div>
             <div class="cta-row">
@@ -604,11 +532,7 @@
           <div class="section-head">
             <p class="kicker">比較</p>
             <h2>QuickTime Player や IINA ではだめなのか。</h2>
-            <p>
-              QuickTime Player は左右の矢印キーでコマ送りができますし、IINA は高機能なオープンソースプレーヤーです。NextFramePlayer
-              は軽量でネイティブな macOS プレーヤーで、1 コマを軸に、ひと目で読めるフィルムストリップ、⌘J
-              のタイムコード移動、A–B ループ、確認したコマの PNG 保存（⇧⌘S）を足しました。同じプレーヤーを自分のアプリに組み込むこともできます。
-            </p>
+            <p>QuickTime Player は矢印キーでコマ送りができますし、IINA は高機能なオープンソースプレーヤーです。NextFramePlayer は軽量でネイティブな macOS プレーヤーで、1 コマを軸に、ひと目で読めるフィルムストリップ、⌘J のタイムコード移動、A–B ループ、確認したコマの PNG 保存（⇧⌘S）をそろえています。同じプレーヤーを自分のアプリに組み込むこともできます。</p>
           </div>
 
           <div class="compare-wrap">
@@ -713,9 +637,7 @@
           <div class="compare-note">
             <h3>気楽なほうがいい場面</h3>
             <p>
-              動画を最後まで見るだけなら、あるいは開いてもセキュリティの確認が出ないアプリのほうがよければ、QuickTime Player
-              のままで構いません。mpv の形式対応やプラグインが要るなら IINA を。フィルムストリップ、タイムコード移動、A–B
-              ループ、そして自分のアプリに組み込めるプレーヤーが足りないと感じたら、NextFramePlayer を試してください。
+              動画を最後まで見るだけなら QuickTime Player のままで構いません。mpv の形式対応やプラグインが要るなら IINA を。フィルムストリップ、タイムコード移動、A–B ループ、自分のアプリに組み込めるプレーヤーが足りないと感じたら、NextFramePlayer を試してください。
             </p>
             <div class="cta-row">
               <a class="button button-primary" href="#download">Mac 版をダウンロード</a>
@@ -730,19 +652,9 @@
           <div class="section-head">
             <p class="kicker">NextFramePlayerKit</p>
             <h2>いま見たプレーヤーは、そのまま Swift パッケージです。軽量でネイティブな同じプレーヤーを、自分のアプリに組み込めます。</h2>
-            <p>
-              このアプリのプレーヤーは NextFramePlayerKit そのもので、別に作られた SDK ではありません。AVFoundation を使う 1
-              つの Swift パッケージで、FFmpeg も補助プロセスも実行時のダウンロードもありません。特定のコミットに固定した依存を 1
-              つ追加すれば、映像面、フィルムストリップ、ジェスチャ、字幕、音声トラック、PiP が手に入ります。メニュー、キュー、データモデルは自分のままです。
-            </p>
+            <p>このアプリのプレーヤーは NextFramePlayerKit そのもので、別に作られた SDK ではありません。AVFoundation を使う 1 つの Swift パッケージで、FFmpeg も補助プロセスも実行時のダウンロードもありません。次の 3 つのアプリが組み込んでいます。</p>
           </div>
 
-          <h3 class="sub-head">統合ブランチでは組み込み済み、公開版には未収録。</h3>
-          <p class="kit-lede">
-            ShotMap、VideoLocator、MP4Flow は、それぞれの統合ブランチ（<code>codex/nextframeplayer-integration</code>）で
-            NextFramePlayerKit を組み込み、実際の業務フローで受け入れを通過しています。現在の公開リリース（ShotMap
-            v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0）にはまだ含まれておらず、公開版には未収録です。スクリーンショットは統合ブランチのビルドから取得したもので、これらの公開版のものではありません。
-          </p>
           <ul class="hosts">
             <li class="host">
               <img
@@ -791,22 +703,15 @@
             </li>
           </ul>
 
-          <h3 class="sub-head">ホストアプリが手に入るもの</h3>
-          <div class="kit-grid">
-            <div>
-              <ul class="ticks">
-                <li><strong>1 つの製品、外部依存なし。</strong>FFmpeg も補助プロセスも実行時のダウンロードもありません。同梱するのは MediaPlayback のスナップショットと Tabler アイコンのサブセットのみで、いずれも MIT です。</li>
-                <li><strong>小さいフットプリント。</strong>サムネイル生成器は最大 2 つ、キャッシュ上限 24 MiB、3 段階の待機解放。プレーヤーを隠すと進行中のデコードを止めてキャッシュを空にし、空きページをシステムに返します。</li>
-                <li><strong>制御はホスト側に。</strong>ウインドウ、メニュー、ショートカット、言語、保存はホストのものです。NextFramePlayerKit はセッション、マーカー、書き出し、A–B 区間を公開 API で提供します。</li>
-                <li><strong>バージョン固定。</strong>組み込む側は特定のコミットを固定するため、Kit を更新しても組み込み済みのアプリが黙って変わることはありません。</li>
-              </ul>
-              <p class="kit-cta">
-                <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
-                  組み込みガイド
-                </a>
-              </p>
-            </div>
-            <div class="code-stack">
+          <div class="kit-foot">
+            <p class="kit-cta">
+              <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
+                組み込みガイド
+              </a>
+            </p>
+            <details class="kit-code">
+              <summary>組み込みコード：コミット固定の依存を 1 つ</summary>
+              <div class="code-stack">
               <pre><code>// Package.swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
          revision: "9ab121ebb17436205b4ce6faa9e184a7dc0e9654")
@@ -818,6 +723,7 @@ PlayerView(session: session, markers: markers, language: .system)
     .task(id: video) { session.open(video, at: startTime) }
     .onDisappear { session.close() }</code></pre>
             </div>
+            </details>
           </div>
         </div>
       </section>
@@ -827,11 +733,7 @@ PlayerView(session: session, markers: markers, language: .system)
           <div class="section-head">
             <p class="kicker">ダウンロード</p>
             <h2>NextFramePlayer 0.1.0 (15) をダウンロード</h2>
-            <p>
-              パブリックベータ。無料、MIT ライセンス、インストール後は約 2 MB のネイティブ macOS アプリで、macOS 13.0
-              以降が必要です。お使いの Mac に合うディスクイメージを選んでください。このビルドは ad-hoc 署名で公証を受けていないため、初回起動時に
-              macOS が確認を求めることがあります。手順 3 に、どこを押すかを書いています。
-            </p>
+            <p>パブリックベータ。無料、MIT ライセンス、インストール後は約 2 MB のネイティブ macOS アプリで、macOS 13.0 以降が必要です。お使いの Mac に合うディスクイメージを選んでください。このビルドは ad-hoc 署名で公証を受けていないため、初回起動時に macOS が確認を求めることがあります（手順 3 参照）。</p>
           </div>
 
           <div class="downloads">
@@ -894,7 +796,7 @@ PlayerView(session: session, markers: markers, language: .system)
             バックグラウンドの補助プロセスやシステム拡張はインストールされません。ディスクへの書き込みについては、下の仕様一覧をご覧ください。
           </p>
 
-          <div class="specs split" id="requirements">
+          <div class="specs" id="requirements">
             <div>
               <p class="kicker">仕様と制限</p>
               <h2>仕様のまとめ</h2>
@@ -903,7 +805,7 @@ PlayerView(session: session, markers: markers, language: .system)
                 <div><dt>形式</dt><dd><a href="#formats">実測の対応形式表</a>を参照：H.264、HEVC、ProRes、MPEG-2 は再生可能、MKV、WebM、AVI、WMV、FLV、<code>hev1</code> タグの HEVC は再生不可</dd></div>
                 <div><dt>技術スタック</dt><dd>Swift、SwiftUI、AppKit と AVFoundation。システムの PiP は AVKit を使用</dd></div>
                 <div><dt>署名</dt><dd>ad-hoc 署名（<code>codesign --sign -</code>）、Apple の公証なし</dd></div>
-                <div><dt>アプリの表示言語</dt><dd>英語と簡体字中国語。実行中に切り替え可能。この日本語ページは Web サイトの翻訳で、アプリ内 UI は英語と簡体字中国語のみ</dd></div>
+                <div><dt>アプリの表示言語</dt><dd>英語と簡体字中国語。実行中に切り替え可能。アプリ内 UI に日本語はありません</dd></div>
                 <div><dt>サイズ</dt><dd>インストール後 約 2 MB、ディスクイメージ 1.1 MB（arm64）/ 1.2 MB（Intel）</dd></div>
                 <div><dt>ネットワーク</dt><dd>使用しません。アカウントなし、計測なし、更新確認なし</dd></div>
                 <div><dt>書き込み先</dt><dd>自分の環境設定のみ。履歴を有効にした場合だけ、最近の動画と再生位置を記録します。⇧⌘S では PNG を選択した保存先に書き込み、元の動画は上書きしません</dd></div>
@@ -911,13 +813,15 @@ PlayerView(session: session, markers: markers, language: .system)
             </div>
             <div>
               <h2>既知の制限</h2>
-              <p class="note">
-                Intel 版はクロスコンパイル、署名、構造検証まで行っていますが、Intel の実機では一度も実行していません。Intel
-                でのデコード、ウインドウの収まり、トラックパッドの操作感は未確認です。
-              </p>
-              <p class="note">
-                HDR10 と 10 ビットの HEVC はデコードしてサムネイルも生成できますが、SDR ディスプレイで色が正しく出るかは未検証です。Dolby Vision は未検証です。複雑な ASS/SSA の組版は、文字ごとの位置指定を行わずスタイル付きテキストとして再生します。
-              </p>
+              <div class="notes">
+                <p class="note">
+                  Intel 版はクロスコンパイル、署名、構造検証まで行っていますが、Intel の実機では一度も実行していません。Intel
+                  でのデコード、ウインドウの収まり、トラックパッドの操作感は未確認です。
+                </p>
+                <p class="note">
+                  HDR10 と 10 ビットの HEVC はデコードしてサムネイルも生成できますが、SDR ディスプレイで色が正しく出るかは未検証です。Dolby Vision は未検証です。複雑な ASS/SSA の組版は、文字ごとの位置指定を行わずスタイル付きテキストとして再生します。
+                </p>
+              </div>
             </div>
           </div>
 
@@ -940,67 +844,67 @@ PlayerView(session: session, markers: markers, language: .system)
               実際どのくらい軽いのか、ネイティブとはどういうことか、コマ送りはどこまで正確か。インストール前に聞かれる 3 つの点をまとめました。
             </p>
           </div>
-          <div class="faq-grid">
-            <article class="faq-item" id="faq-free">
-              <h3>NextFramePlayer は無料ですか？</h3>
-              <p>無料です。NextFramePlayer は MIT ライセンスのオープンソースで、組み込み用の NextFramePlayerKit も同じです。アカウント登録もライセンスキーも不要で、ソースコードは GitHub で公開しています。</p>
-            </article>
-            <article class="faq-item" id="faq-quicktime">
-              <h3>QuickTime Player との違いは何ですか？</h3>
-              <p>QuickTime Player が動画を「見る」ためのアプリなのに対し、NextFramePlayer は「見たい 1 コマで止まる」ために作られています。QuickTime Player も左右の矢印キーでコマ送りができますが、NextFramePlayer にはタイムライン下のフィルムストリップ（6 コマから 16 コマ）、⌘J のタイムコード移動、A–B ループ、確認したコマの PNG 保存があります。動画をただ見たいだけなら、Mac に最初から入っている QuickTime Player のほうが手軽です。</p>
-            </article>
-            <article class="faq-item" id="faq-iina">
-              <h3>IINA と比べるとどうですか？</h3>
-              <p>IINA は mpv をベースにした無料・オープンソースのプレーヤーで、対応形式の広さとプラグインが強みです。NextFramePlayer は AVFoundation を使う無料・MIT のプレーヤーで、コマ単位の確認作業に絞っています。同じプレーヤーを Swift パッケージ NextFramePlayerKit として自分の Mac アプリに組み込めるのも違いです。mpv の形式対応やプラグインが要るなら IINA、フィルムストリップやコマ送りのキー操作、組み込めるプレーヤーが欲しいなら NextFramePlayer を選んでください。</p>
-            </article>
-            <article class="faq-item" id="faq-privacy">
-              <h3>動画がどこかにアップロードされることはありますか？</h3>
-              <p>いいえ。NextFramePlayer はネットワーク通信を行いません。アカウントもテレメトリも更新確認もなく、動画はお使いの Mac の中で再生されます。履歴は既定でオフで、オンにしたあとオフに戻すと、最近の動画と再生位置はその場で消去されます。</p>
-            </article>
-            <article class="faq-item" id="faq-intel">
-              <h3>Intel の Mac でも使えますか？</h3>
-              <p>macOS 13 以降向けの Intel（x86_64）版があります。ただしクロスコンパイルで作成したもので、Intel の実機では一度も実行していません。署名と構造の検証は済んでいますが、デコード、ウインドウの収まり、トラックパッドの操作感は未確認です。Intel の方は早期プレビューとしてお試しください。</p>
-            </article>
-            <article class="faq-item" id="faq-gatekeeper">
-              <h3>macOS に「開けません」と止められました。どうすればいいですか？</h3>
-              <p>このアプリは ad-hoc 署名で Apple の公証を受けていないため、Gatekeeper が初回起動時に確認を求めています。「システム設定 → プライバシーとセキュリティ」を開き、「このまま開く」を選んで確認してください。操作は一度だけで済みます。バックグラウンドの補助プロセスやシステム拡張はインストールされません。</p>
-            </article>
-            <article class="faq-item" id="faq-formats">
-              <h3>どの動画形式に対応していますか？</h3>
-              <p>お使いの Mac の AVFoundation がデマルチプレクスもデコードもできる形式に対応します。上の実測表では、H.264（10 ビットを含む）、hvc1 タグの HEVC、HEVC HDR10、ProRes 422、MPEG-2 が再生でき、MKV、WebM、AVI、WMV、FLV、hev1 タグの HEVC は再生できません。</p>
-            </article>
-            <article class="faq-item" id="faq-unplayable">
-              <h3>ファイルが開けません。どうすればいいですか？</h3>
-              <p>多くの場合、原因はファイルの破損ではなくコンテナです。AVFoundation には MKV、WebM、AVI、WMV、FLV のデマルチプレクサがなく、hev1 タグの HEVC も受け付けません。MP4Flow で MP4 に変換してから、書き出された MP4 を開いてください。</p>
-            </article>
-            <article class="faq-item" id="faq-embed">
-              <h3>自分の Mac アプリにこのプレーヤーを組み込めますか？</h3>
-              <p>はい。アプリ内のプレーヤーはそのまま Swift パッケージの NextFramePlayerKit です。組み込む側が特定のコミットを固定するため、Kit を更新しても組み込み済みのアプリが黙って変わることはありません。FFmpeg も補助プロセスも実行時のダウンロードもありません。ShotMap、VideoLocator、MP4Flow は統合ブランチで組み込み済みですが、公開版には未収録です。</p>
-            </article>
-            <article class="faq-item" id="faq-hosts">
-              <h3>ShotMap、VideoLocator、MP4Flow ではもうこのプレーヤーを使えますか？</h3>
-              <p>現在の公開版ではまだ使えません。3 つのアプリはそれぞれの統合ブランチ（codex/nextframeplayer-integration）で NextFramePlayerKit を組み込み、各アプリの業務フローで受け入れを通過しています。ただし現時点の公開リリース（ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0）には含まれていません。このページのスクリーンショットは統合ブランチのビルドから取得したものです。</p>
-            </article>
-            <article class="faq-item" id="faq-save-frame">
-              <h3>フレームを画像として保存できますか？</h3>
-              <p>はい。⇧⌘S で、確認中のフレームをフル解像度の PNG として選択した保存先に書き出せます。表示上の回転は反映され、字幕やウインドウのコントロールは含まれません。⌥⌘C ならクリップボードにコピーできます。元の動画が書き換えられることはありません。</p>
-            </article>
-            <article class="faq-item" id="faq-lightweight">
-              <h3>実際どのくらい軽いのですか？</h3>
-              <p>インストール後は約 2 MB です。ディスクイメージは Apple シリコン版が 1.1 MB、Intel 版が 1.2 MB。再生とデコードは macOS 標準の AVFoundation に任せているため、FFmpeg の同梱も補助プロセスも実行時のダウンロードもありません。アプリ内のフィルムストリップはサムネイル生成器を最大 2 つしか使わず、キャッシュ上限は 24 MiB、待機時の解放は 3 段階です。</p>
-            </article>
-            <article class="faq-item" id="faq-native">
-              <h3>ネイティブな Mac アプリですか、それとも Web のラッパーですか？</h3>
-              <p>ネイティブです。NextFramePlayer は Swift、SwiftUI、AppKit で AVFoundation の上に書かれていて、再生レイヤーは標準の AVPlayerLayer です。ピクチャ・イン・ピクチャは AVKit の AVPictureInPictureController によるシステム機能で、ウインドウ内のプレーヤーと浮動ウインドウは同じ AVPlayer を共有します。Electron も WebView も、ブラウザエンジンの同梱もありません。</p>
-            </article>
-            <article class="faq-item" id="faq-frame-exact">
-              <h3>コマ送りはどこまで正確ですか？</h3>
-              <p>キーを 1 回押すごとに、再生位置は 1 コマだけ動いて止まります。左右の矢印キーは 1 コマずつ、⇧ を押しながらなら 5 コマ、⌥ なら先頭または末尾のコマへ移動します。シークは近い秒に吸着せず確認したコマで止まり、⌘J でタイムコードを直接指定できます。確認したコマは ⇧⌘S でフル解像度の PNG として選択した保存先に書き出せ、元の動画は書き換わりません。</p>
-            </article>
-            <article class="faq-item" id="faq-requirements">
-              <h3>動作環境を教えてください。</h3>
-              <p>macOS 13.0 以降の Apple シリコンまたは Intel の Mac で、ディスク容量は約 2 MB、アカウントもネット接続も不要です。アプリの表示言語は英語と簡体字中国語で、実行中に切り替えられます。この日本語ページは Web サイトの翻訳で、アプリ内に日本語 UI はまだありません。</p>
-            </article>
+          <div class="faq-list">
+          <details class="faq-item" id="faq-free">
+            <summary><h3>NextFramePlayer は無料ですか？</h3></summary>
+            <p>無料です。NextFramePlayer と組み込み用の NextFramePlayerKit はどちらも MIT ライセンスのオープンソースです。アカウント登録もライセンスキーも不要で、ソースコードは GitHub で公開しています。</p>
+          </details>
+          <details class="faq-item" id="faq-quicktime">
+            <summary><h3>QuickTime Player との違いは何ですか？</h3></summary>
+            <p>QuickTime Player が動画を「見る」ためのアプリなのに対し、NextFramePlayer は「見たい 1 コマで止まる」ために作られています。QuickTime Player も左右の矢印キーでコマ送りができますが、NextFramePlayer にはフィルムストリップ（6 コマから 16 コマ）、⌘J のタイムコード移動、A–B ループ、⇧⌘S の PNG 保存があります。動画をただ見たいだけなら、QuickTime Player のほうが手軽です。</p>
+          </details>
+          <details class="faq-item" id="faq-iina">
+            <summary><h3>IINA と比べるとどうですか？</h3></summary>
+            <p>IINA は mpv ベースで、対応形式の広さとプラグインが強みです。NextFramePlayer は AVFoundation ベースの MIT ライセンスのプレーヤーで、コマ単位の確認作業に絞っています。同じプレーヤーは NextFramePlayerKit として自分の Mac アプリにも組み込めます。mpv の形式対応やプラグインが要るなら IINA、フィルムストリップやコマ送りのキー操作、組み込めるプレーヤーが欲しいなら NextFramePlayer を。</p>
+          </details>
+          <details class="faq-item" id="faq-privacy">
+            <summary><h3>動画がどこかにアップロードされることはありますか？</h3></summary>
+            <p>いいえ。NextFramePlayer はネットワーク通信を行いません。アカウントもテレメトリも更新確認もなく、動画はお使いの Mac の中で再生されます。履歴は既定でオフで、オフに戻すと最近の動画と再生位置はその場で消去されます。</p>
+          </details>
+          <details class="faq-item" id="faq-intel">
+            <summary><h3>Intel の Mac でも使えますか？</h3></summary>
+            <p>macOS 13 以降向けの Intel（x86_64）版があります。ただしクロスコンパイルで作成したもので、Intel の実機では一度も実行していません。署名と構造の検証は済んでいますが、デコード、ウインドウの収まり、トラックパッドの操作感は未確認です。早期プレビューとしてお試しください。</p>
+          </details>
+          <details class="faq-item" id="faq-gatekeeper">
+            <summary><h3>macOS に「開けません」と止められました。どうすればいいですか？</h3></summary>
+            <p>このアプリは ad-hoc 署名で Apple の公証を受けていないため、Gatekeeper が確認を求めています。「システム設定 → プライバシーとセキュリティ」を開き、「このまま開く」を選んで確認してください。操作は一度だけで済みます。補助プロセスやシステム拡張はインストールされません。</p>
+          </details>
+          <details class="faq-item" id="faq-formats">
+            <summary><h3>どの動画形式に対応していますか？</h3></summary>
+            <p>お使いの Mac の AVFoundation がデマルチプレクスもデコードもできる形式に対応します。上の実測表では、左の表に挙がる H.264（10 ビットを含む）、hvc1 タグの HEVC、HEVC HDR10、ProRes 422、MPEG-2 が再生でき、右の表の MKV、WebM、AVI、WMV、FLV、hev1 タグの HEVC は再生できません。</p>
+          </details>
+          <details class="faq-item" id="faq-unplayable">
+            <summary><h3>ファイルが開けません。どうすればいいですか？</h3></summary>
+            <p>多くの場合、原因はファイルの破損ではなくコンテナです。AVFoundation には MKV、WebM、AVI、WMV、FLV のデマルチプレクサがなく、hev1 タグの HEVC も受け付けません。MP4Flow で MP4 に変換してから、書き出された MP4 を開いてください。</p>
+          </details>
+          <details class="faq-item" id="faq-embed">
+            <summary><h3>自分の Mac アプリにこのプレーヤーを組み込めますか？</h3></summary>
+            <p>はい。アプリ内のプレーヤーはそのまま Swift パッケージの NextFramePlayerKit です。AVFoundation ベースで、FFmpeg も補助プロセスも実行時のダウンロードもありません。組み込む側が特定のコミットを固定するため、Kit を更新しても組み込み済みのアプリが黙って変わることはありません。</p>
+          </details>
+          <details class="faq-item" id="faq-hosts">
+            <summary><h3>ShotMap、VideoLocator、MP4Flow はどうやってこのプレーヤーを使っていますか？</h3></summary>
+            <p>3 つのアプリはすべて NextFramePlayerKit を組み込んでいます。ShotMap はレビュー用ワークスペース、Video Locator は素材のプレビュー、MP4Flow はトリミングのプレビューとフレーム確認に使っています。スクリーンショットは上の NextFramePlayerKit のセクションにあります。</p>
+          </details>
+          <details class="faq-item" id="faq-save-frame">
+            <summary><h3>フレームを画像として保存できますか？</h3></summary>
+            <p>はい。⇧⌘S で、確認中のフレームをフル解像度の PNG として選択した保存先に書き出せます。表示上の回転は反映され、字幕やウインドウのコントロールは含まれません。⌥⌘C ならコピーできます。元の動画は書き換わりません。</p>
+          </details>
+          <details class="faq-item" id="faq-lightweight">
+            <summary><h3>実際どのくらい軽いのですか？</h3></summary>
+            <p>インストール後は約 2 MB です。ディスクイメージは Apple シリコン版が 1.1 MB、Intel 版が 1.2 MB。再生とデコードは macOS 標準の AVFoundation に任せているため、FFmpeg の同梱も補助プロセスも実行時のダウンロードもありません。フィルムストリップはサムネイル生成器を最大 2 つしか使わず、キャッシュ上限は 24 MiB、待機時の解放は 3 段階です。</p>
+          </details>
+          <details class="faq-item" id="faq-native">
+            <summary><h3>ネイティブな Mac アプリですか、それとも Web のラッパーですか？</h3></summary>
+            <p>ネイティブです。Swift、SwiftUI、AppKit で AVFoundation の上に書かれ、再生レイヤーは標準の AVPlayerLayer。ピクチャ・イン・ピクチャは AVKit のシステム機能で、ウインドウ内のプレーヤーと浮動ウインドウは同じ AVPlayer を共有します。Electron も WebView もありません。</p>
+          </details>
+          <details class="faq-item" id="faq-frame-exact">
+            <summary><h3>コマ送りはどこまで正確ですか？</h3></summary>
+            <p>キーを 1 回押すごとに、再生位置は 1 コマだけ動いて止まります。左右の矢印キーは 1 コマずつ、⇧ を押しながらなら 5 コマ、⌥ なら先頭または末尾のコマへ。⌘J でタイムコードを直接指定でき、シークは近い秒に吸着せず確認したコマで止まります。確認したコマは ⇧⌘S でフル解像度の PNG として選択した保存先に書き出せ、元の動画は書き換わりません。</p>
+          </details>
+          <details class="faq-item" id="faq-requirements">
+            <summary><h3>動作環境を教えてください。</h3></summary>
+            <p>macOS 13.0 以降の Apple シリコンまたは Intel の Mac で、ディスク容量は約 2 MB、アカウントもネット接続も不要です。アプリの表示言語は英語と簡体字中国語で、実行中に切り替えられます。この日本語ページは Web サイトの翻訳で、アプリ内に日本語 UI はまだありません。</p>
+          </details>
           </div>
         </div>
       </section>

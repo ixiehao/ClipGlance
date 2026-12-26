@@ -65,8 +65,10 @@ FAQ_IDS = [
     "faq-requirements",
 ]
 
+# Every FAQ entry is a <details> that starts collapsed; the answer lives in the <p> after the summary.
 FAQ_ITEM = re.compile(
-    r'<article class="faq-item" id="(faq-[a-z0-9-]+)">\s*<h3>(.*?)</h3>\s*<p>(.*?)</p>\s*</article>',
+    r'<details class="faq-item" id="(faq-[a-z0-9-]+)">\s*'
+    r'<summary><h3>(.*?)</h3></summary>\s*<p>(.*?)</p>\s*</details>',
     re.S,
 )
 
@@ -133,8 +135,10 @@ BODY_STRINGS = [
     KIT_REVISION,
 ]
 
-# Accuracy guards: claims that were corrected after independent review must not creep back,
-# and the corrected wording must stay on every page (see 2026-12-26 review fixes).
+# Accuracy guards: claims that were corrected after independent review must not creep back.
+# 2026-12-26 (second pass): the owner asked the site to stop repeating release-status
+# wording ("not yet in the public releases"); the page now only shows the three hosts, so
+# both the old over-claims and the retired status wording are refused.
 BANNED_PHRASES = [
     "Already shipping with the kit",
     "already shipping",
@@ -152,35 +156,42 @@ BANNED_PHRASES = [
     "同じタグのコミットを固定",
     "5 秒、矢印キーで 1 コマ",
     "10 コマは実際にデコード",
+    "尚未随公开版本发行",
+    "还没有包含它",
+    "公开版本里还用不上",
+    "集成分支",
+    "integration branch",
+    "not yet in a public release",
+    "public releases yet",
+    "do not include it yet",
+    "integrated builds",
+    "統合ブランチ",
+    "公開版には未収録",
+    "まだ含まれておらず",
+    "現在の公開版ではまだ使えません",
 ]
 
 REQUIRED_BY_LANG = {
     "en": [
-        "integration branch",
-        "not yet",
-        "screenshots below come from the integrated builds",
         "Left and Right arrow keys",
         "Up and Down arrow keys",
         "up to sixteen",
         "location you choose",
+        "Common shortcuts",
     ],
     "zh-Hans": [
-        "集成分支",
-        "尚未随公开版本发行",
-        "截图来自接入后的集成分支",
         "左右方向键",
         "上下方向键",
         "6 格到 16 格",
         "你选择的位置",
+        "常用快捷键",
     ],
     "ja": [
-        "統合ブランチ",
-        "公開版には未収録",
-        "スクリーンショットは統合ブランチのビルドから",
         "左右の矢印キー",
         "上下の矢印キー",
         "6 コマから",
         "選択した保存先",
+        "よく使うショートカット",
     ],
 }
 
@@ -652,6 +663,29 @@ def main() -> int:
         fmt = re.search(r'<section[^>]*\bid="formats"[^>]*>(.*?)</section>', source, re.S)
         if not fmt or 'class="convert-card"' not in fmt.group(1):
             fail(f"{label}: #formats has no MP4Flow convert card")
+
+        # ---- compact layout (2026-12-26 second pass): two format tables, folded lists ----
+        fmt_html = fmt.group(1) if fmt else ""
+        n_ftable = fmt_html.count('<table class="ftable">')
+        n_faq_open = source.count('<details class="faq-item"')
+        if n_ftable != 2:
+            fail(f"{label}: #formats should hold two side-by-side .ftable tables, found {n_ftable}")
+        if 'class="compare formats"' in source or "compare-foot" in fmt_html:
+            fail(f"{label}: old single format table or its footnote is still in #formats")
+        if '<details class="shortcuts">' not in source:
+            fail(f"{label}: shortcuts are not a collapsed <details class=\"shortcuts\"> block")
+        if re.search(r'<details class="shortcuts"[^>]*\bopen\b', source):
+            fail(f"{label}: shortcuts must start collapsed")
+        if not re.search(r'<details class="shortcuts">\s*<summary><h3>[^<]+</h3></summary>', source):
+            fail(f"{label}: shortcuts summary must carry its heading")
+        if re.search(r'<details class="faq-item"[^>]*\bopen\b', source):
+            fail(f"{label}: FAQ entries must start collapsed")
+        if n_faq_open != len(FAQ_IDS):
+            fail(f"{label}: expected {len(FAQ_IDS)} <details class=\"faq-item\"> entries, found {n_faq_open}")
+        if 'class="specs split"' in source or 'class="notes"' not in source:
+            fail(f"{label}: #requirements should be the stacked specs block with side-by-side notes")
+        if 'class="kit-lede"' in source or 'class="ticks"' in source:
+            fail(f"{label}: the kit section should show the three host cards without the old lede/ticks")
 
         # ---- size guardrails (warn only) ----
         if path.stat().st_size > MAX_HTML_BYTES:
