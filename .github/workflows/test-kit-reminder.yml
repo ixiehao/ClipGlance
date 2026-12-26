@@ -1,0 +1,20 @@
+name: Test Kit issue notification
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  issues: write
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - name: Send a clearly marked test issue using the host notifier
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KIT_REMINDER_TEST: '1'
+        run: |
+          set -euo pipefail
+          python3 -c 'import json,sys; print(json.dumps({"kitVersion":"0.2.1","kitCommit":"9ab121ebb17436205b4ce6faa9e184a7dc0e9654"}))' > "$RUNNER_TEMP/test-lock.json"
+          python3 Scripts/check-kit-host-update.py --manifest KitVersion.json --lock "$RUNNER_TEMP/test-lock.json" | python3 Scripts/notify-kit-host-update.py

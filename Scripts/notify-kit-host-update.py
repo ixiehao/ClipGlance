@@ -17,6 +17,9 @@ def main():
         return
     repo = os.environ["GITHUB_REPOSITORY"]
     title = f"NextFramePlayerKit update available: {data['latest']}"
+    is_test = os.environ.get("KIT_REMINDER_TEST") == "1"
+    if is_test:
+        title = f"[TEST] {title}"
     issues = json.loads(gh("issue", "list", "--repo", repo, "--state", "all", "--limit", "100",
                            "--search", f'"{title}" in:title', "--json", "title,url,state"))
     for issue in issues:
@@ -32,6 +35,8 @@ def main():
         "This reminder does not change the dependency. If the versions are equal but commits differ, "
         "investigate the mismatch before upgrading."
     )
+    if is_test:
+        body = "This is a manually triggered notification test; no host upgrade is requested.\n\n" + body
     print(gh("issue", "create", "--repo", repo, "--title", title, "--body", body))
 
 
