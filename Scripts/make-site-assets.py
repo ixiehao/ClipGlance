@@ -9,8 +9,10 @@ without this script being re-run.
 
     python3 Scripts/make-site-assets.py --shot <capture.png>
 
-Design source for the share cards is this script; the layout constants below
-(ink #12161C, paper #F3F4F6, amber #E6A64E) are the project VI.
+The share cards use the unified template (Scripts/unified_social_card.py) shared
+with the other products: brand row, two-line headline, description, footer and
+the framed screenshot on the right. Only the palette and copy in this script are
+project specific; the layout is not.
 """
 from __future__ import annotations
 
@@ -21,7 +23,7 @@ import subprocess
 import sys
 from pathlib import Path
 
-from PIL import Image, ImageDraw, ImageFilter, ImageFont
+from PIL import Image
 
 REPO = Path(__file__).resolve().parent.parent
 ASSETS = REPO / "website" / "assets"
@@ -29,198 +31,77 @@ SOCIAL = ASSETS / "social"
 HOSTS = ASSETS / "hosts"
 WORKSPACE = REPO.parent
 
-INK = (18, 22, 28)
-PAPER = (243, 244, 246)
-AMBER = (230, 166, 78)
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from unified_social_card import render as render_card  # noqa: E402
 
-FONT_LATIN = "/System/Library/Fonts/SFNS.ttf"
-FONT_CJK = "/System/Library/Fonts/Hiragino Sans GB.ttc"
+INK = (18, 22, 28)  # host-screenshot letterbox fill
 
-CARDS = {
+# Unified social card copy. The layout itself lives in Scripts/unified_social_card.py,
+# shared with the other products; only the palette and copy below are project specific.
+# Palette: the project VI ink #12161C, warmed towards the icon's amber in the corner,
+# with #E6A64E as the headline accent and #CBD0D6 for supporting text.
+PRODUCT = {
+    "name": "NextFramePlayer",
+    "icon": ASSETS / "icon-512.png",
+    "screen": ASSETS / "player-full.webp",
+    "palette": {
+        "bg": "#12161c", "end": "#332b22", "ink": "#ffffff",
+        "accent": "#e6a64e", "muted": "#cbd0d6",
+    },
     "en": {
-        "name": "NextFramePlayer",
-        "headline": ["Find the", "exact frame."],
-        "sub": "Native macOS playback with filmstrip previews",
-        "sub2": "and an embeddable player kit.",
-        "meta": "macOS 13+  ·  Apple silicon & Intel  ·  MIT",
-        "font": FONT_LATIN,
+        "lines": ["Find the", "exact frame."],
+        "desc": "Filmstrip previews, frame-exact seeking and an embeddable Swift player kit.",
+        "label": "Frame-accurate playback",
+        "detail": "Filmstrip · Frame step · Kit",
     },
-    "zh": {
-        "name": "NextFramePlayer",
-        "headline": ["快速浏览，", "精确到帧。"],
-        "sub": "原生 macOS 播放器，胶片预览与精准寻帧，",
-        "sub2": "另附可嵌入其他 App 的播放器模块。",
-        "meta": "macOS 13+  ·  Apple 芯片与 Intel  ·  MIT",
-        "font": FONT_CJK,
+    "copy": {
+        "zh": {
+            "lines": ["快速浏览，", "精确到帧。"],
+            "desc": "原生 macOS 播放，胶片预览与精准寻帧，另附可嵌入的播放器模块。",
+            "label": "精准到帧的播放",
+            "detail": "胶片预览 · 逐帧 · 组件",
+        },
+        "ja": {
+            "lines": ["速く見て、", "フレーム単位で正確に。"],
+            "desc": "macOS ネイティブ再生。フィルムストリップと組み込み可能なプレーヤー Kit。",
+            "label": "フレーム単位の再生",
+            "detail": "フィルムストリップ · コマ送り · Kit",
+        },
     },
-    "ja": {
-        "name": "NextFramePlayer",
-        "headline": ["速く見て、", "フレーム単位で正確に。"],
-        "sub": "macOS ネイティブ再生。フィルムストリップと",
-        "sub2": "組み込み可能なプレーヤー Kit。",
-        "meta": "macOS 13+  ·  Apple Silicon / Intel  ·  MIT",
-        "font": FONT_CJK,
+    "footer": {
+        "en": "Free & open source for macOS",
+        "zh": "免费开源 · 适用于 macOS",
+        "ja": "macOS 向け · 無料・オープンソース",
     },
 }
 
 
-def font(path: str, size: int, index: int = 0) -> ImageFont.FreeTypeFont:
-    return ImageFont.truetype(path, size, index=index)
+def guard_card(path: Path, github: bool) -> dict:
+    """Pixel guard on a rendered card: the copy column must stay inside its box
+    (461 px on the 1200x630 card, 495 px on the 1280x640 one) and the gutter
+    between the copy column and the screenshot frame must carry no ink."""
+    copy_right = (74 if github else 66) + (495 if github else 461)
+    frame_left = 595 if github else 548
+    flat = Image.open(path).convert("RGB")
+    height = flat.height
+    pixels = flat.load()
 
+    def ink(x: int, y: int) -> bool:
+        r, g, b = pixels[x, y]
+        return max(r, g, b) > 200 and r + g + b > 430
 
-def measure(draw: ImageDraw.ImageDraw, text: str, f: ImageFont.FreeTypeFont) -> tuple[int, int]:
-    box = draw.textbbox((0, 0), text, font=f)
-    return box[2] - box[0], box[3] - box[1]
-
-
-def grad_fade(canvas: Image.Image, top: int, bottom: int) -> None:
-    """Fade a bottom image band into the ink background from the top edge."""
-    overlay = Image.new("RGBA", (canvas.width, bottom - top), INK + (255,))
-    mask = Image.new("L", (1, bottom - top))
-    for y in range(bottom - top):
-        mask.putpixel((0, y), int(255 * max(0.0, 1 - y / 90)))
-    overlay.putalpha(mask.resize(overlay.size))
-    canvas.alpha_composite(overlay, (0, top))
-
-
-def bloom(canvas: Image.Image, center: tuple[int, int], radius: int, color: tuple[int, int, int], alpha: int) -> None:
-    layer = Image.new("RGBA", canvas.size, (0, 0, 0, 0))
-    draw = ImageDraw.Draw(layer)
-    draw.ellipse(
-        (center[0] - radius, center[1] - radius, center[0] + radius, center[1] + radius),
-        fill=color + (alpha,),
-    )
-    layer = layer.filter(ImageFilter.GaussianBlur(radius // 2))
-    canvas.alpha_composite(layer)
-
-
-def build_card(lang: str, strip: Image.Image, icon: Image.Image, size: tuple[int, int], out: Path) -> dict:
-    spec = CARDS[lang]
-    width, height = size
-    canvas = Image.new("RGBA", size, INK + (255,))
-    bloom(canvas, (width - 120, 80), 420, AMBER, 26)
-    bloom(canvas, (140, height + 40), 380, (72, 96, 148), 34)
-
-    band_top = height - 150
-    strip_h = 150
-    crop = strip.resize((width, int(strip.height * width / strip.width)), Image.LANCZOS)
-    if crop.height < strip_h:
-        crop = strip.resize((int(strip.width * strip_h / strip.height), strip_h), Image.LANCZOS)
-        left = max(0, (crop.width - width) // 2)
-        crop = crop.crop((left, 0, left + width, strip_h))
-    else:
-        crop = crop.crop((0, 0, width, strip_h))
-    canvas.alpha_composite(crop.convert("RGBA"), (0, band_top))
-    grad_fade(canvas, band_top, height)
-
-    draw = ImageDraw.Draw(canvas)
-    draw.rectangle((0, band_top - 2, width, band_top), fill=AMBER + (255,))
-
-    margin = 96
-    icon_size = 84
-    canvas.alpha_composite(icon.resize((icon_size, icon_size), Image.LANCZOS).convert("RGBA"), (margin, 68))
-    name_font = font(FONT_LATIN, 32)
-    name_y = 68 + (icon_size - 32) // 2 - 4
-    draw.text((margin + icon_size + 22, name_y), spec["name"], font=name_font, fill=PAPER + (255,))
-
-    # Text block is anchored from the bottom up so the compatibility line always
-    # sits a fixed distance above the filmstrip rule. Anchoring it to a constant
-    # y instead let the two-line Chinese and Japanese subtitles run into it.
-    head_size = {"en": 56, "zh": 54, "ja": 50}[lang]
-    head_font = font(spec["font"], head_size)
-    head_leading = round(head_size * 0.22)
-    sub_font = font(spec["font"], 23)
-    sub_leading = 11
-    meta_font = font(FONT_LATIN, 19)
-
-    TEXT_TOP = 176
-    RULE_Y = band_top - 2
-    MIN_HEAD_TO_SUB = 28
-    GAP_SUB_TO_META = 26
-    GAP_META_TO_RULE = 24
-
-    def block_bottom(lines: list[str], f: ImageFont.FreeTypeFont, leading: int,
-                     stroke: int = 0) -> tuple[int, list[int]]:
-        """Ink height of a stacked line block, measured without drawing on the card.
-
-        The stroke width must match the draw call: a 1 px outline adds 1 px of ink
-        on every side, which is exactly the kind of pixel the gap check looks for.
-        """
-        scratch = ImageDraw.Draw(Image.new("L", (8, 8)))
-        y = 0
-        boxes = []
-        for line in lines:
-            box = scratch.textbbox((0, y), line, font=f, stroke_width=stroke)
-            boxes.append(box)
-            y = box[3] + leading
-        return boxes[-1][3], boxes
-
-    meta_h, _ = block_bottom([spec["meta"]], meta_font, 0)
-    sub_h, _ = block_bottom([spec["sub"], spec["sub2"]], sub_font, sub_leading)
-    head_h, _ = block_bottom(spec["headline"], head_font, head_leading, stroke=1)
-
-    meta_top = RULE_Y - GAP_META_TO_RULE - meta_h
-    sub_bottom = meta_top - GAP_SUB_TO_META
-    sub_top = sub_bottom - sub_h
-    head_bottom = TEXT_TOP + head_h
-
-    meta_bottom = meta_top + meta_h
-    checks = {
-        "headline_max_px": max(measure(draw, line, head_font)[0] for line in spec["headline"]),
-        "sub_max_px": max(measure(draw, line, sub_font)[0] for line in (spec["sub"], spec["sub2"])),
-        "available_px": width - margin * 2,
-        "text_top": TEXT_TOP,
-        "headline_bottom": head_bottom,
-        "sub_top": sub_top,
-        "sub_bottom": sub_bottom,
-        "meta_top": meta_top,
-        "meta_bottom": meta_bottom,
-        "rule_y": RULE_Y,
-        "gap_head_to_sub": sub_top - head_bottom,
-        "gap_sub_to_meta": meta_top - sub_bottom,
-        "gap_meta_to_rule": RULE_Y - meta_bottom,
+    xs = [x for x in range(50, copy_right) for y in range(140, 600, 2) if ink(x, y)]
+    ys = [y for y in range(140, 600) for x in range(50, copy_right, 2) if ink(x, y)]
+    gutter = sum(1 for x in range(copy_right + 3, frame_left) for y in range(150, 600) if ink(x, y))
+    assert xs and max(xs) <= copy_right + 3, f"{path.name}: copy overflows to x={max(xs)} > {copy_right}"
+    assert ys and max(ys) <= height - 55, f"{path.name}: copy runs into the footer band (y={max(ys)})"
+    assert gutter == 0, f"{path.name}: {gutter} ink pixels inside the copy/frame gutter"
+    return {
+        "copy_ink_x": [min(xs), max(xs)],
+        "copy_ink_y": [min(ys), max(ys)],
+        "copy_box_right": copy_right,
+        "gutter_ink_px": gutter,
     }
-    assert checks["headline_max_px"] <= checks["available_px"], checks
-    assert checks["sub_max_px"] <= checks["available_px"], checks
-    assert checks["gap_head_to_sub"] >= MIN_HEAD_TO_SUB, checks
-    assert checks["gap_sub_to_meta"] >= GAP_SUB_TO_META, checks
-    assert checks["gap_meta_to_rule"] >= GAP_META_TO_RULE, checks
-    assert checks["text_top"] >= 168, checks
-
-    y = TEXT_TOP
-    for line in spec["headline"]:
-        draw.text((margin, y), line, font=head_font, fill=PAPER + (255,),
-                  stroke_width=1, stroke_fill=PAPER + (255,))
-        y = draw.textbbox((margin, y), line, font=head_font, stroke_width=1)[3] + head_leading
-
-    y = sub_top
-    for line in (spec["sub"], spec["sub2"]):
-        draw.text((margin, y), line, font=sub_font, fill=(243, 244, 246, 168))
-        y = draw.textbbox((margin, y), line, font=sub_font)[3] + sub_leading
-
-    draw.text((margin, meta_top), spec["meta"], font=meta_font, fill=AMBER + (255,))
-
-    out.parent.mkdir(parents=True, exist_ok=True)
-    canvas.convert("RGB").save(out, "PNG", optimize=True)
-
-    # Post-render guard: the three gaps must be genuinely free of ink, which is a
-    # stronger statement than the box math above (strokes and descenders count).
-    flat = Image.open(out).convert("RGB")
-    for name, top, bottom in (
-        ("head_to_sub", head_bottom, sub_top),
-        ("sub_to_meta", sub_bottom, meta_top),
-        ("meta_to_rule", meta_bottom, RULE_Y),
-    ):
-        ink_rows = 0
-        for row in range(max(0, top), min(height, bottom)):
-            for x in range(margin, width - margin, 3):
-                r, g, b = flat.getpixel((x, row))
-                if max(r, g, b) > 110:
-                    ink_rows += 1
-                    break
-        assert ink_rows == 0, f"{lang}: {ink_rows} ink rows inside the {name} gap"
-        checks[f"empty_rows_{name}"] = bottom - top
-    return checks
 
 
 def save_webp(image: Image.Image, out: Path, quality: int = 88) -> int:
@@ -284,12 +165,14 @@ def main() -> int:
     cards = {}
     for lang in ("en", "zh", "ja"):
         out = SOCIAL / f"og-{lang}.png"
-        cards[lang] = build_card(lang, band, icon, (1200, 630), out)
+        render_card(PRODUCT, lang, out)
+        cards[lang] = guard_card(out, github=False)
         cards[lang]["bytes"] = out.stat().st_size
 
     gh_out = SOCIAL / "github-preview.png"
-    build_card("en", band, icon, (1280, 640), gh_out)
-    cards["github"] = {"bytes": gh_out.stat().st_size}
+    render_card(PRODUCT, "en", gh_out, github=True)
+    cards["github"] = guard_card(gh_out, github=True)
+    cards["github"]["bytes"] = gh_out.stat().st_size
 
     def sha(path: Path) -> str:
         return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -304,7 +187,7 @@ def main() -> int:
         },
         "hosts": host_records,
         "cards": {k: {"bytes": v["bytes"]} for k, v in cards.items()},
-        "readability": {k: v for k, v in cards.items() if k != "github"},
+        "layout_guard": {k: {g: v[g] for g in ("copy_ink_x", "copy_ink_y", "copy_box_right", "gutter_ink_px")} for k, v in cards.items()},
     }
     print(json.dumps(manifest, indent=2, ensure_ascii=False))
 
@@ -312,8 +195,9 @@ def main() -> int:
         "# 官网与分享图导出记录",
         "",
         "全部位图由 `python3 Scripts/make-site-assets.py --shot <capture>` 生成，脚本即设计源。",
-        "参数：VI 墨 `#12161C`、纸白 `#F3F4F6`、琥珀 `#E6A64E`；分享卡 1200×630 PNG，GitHub 预览 1280×640。",
-        "字体：SF Pro（拉丁）/ Hiragino Sans GB（中日文），仅系统字体，无外部下载。",
+        "分享卡采用十个产品共用的统一模板（`Scripts/unified_social_card.py`，与 Sing Your Way Up 等同一份文件）：左侧品牌区、51px 两行标题（第二行琥珀）、25px 描述、底部说明，右侧 414px 截图框；仅配色与文案因产品而异。",
+        "参数：底色 `#12161C` → 右下 `#332B22` 的 125° 渐变、纸白 `#FFFFFF`、琥珀 `#E6A64E`、辅文 `#CBD0D6`；分享卡 1200×630 PNG，GitHub 预览 1280×640。",
+        "字体：SF Pro（拉丁）/ Hiragino Sans GB（中日文），仅系统字体，无外部下载；渲染为无头 Chrome（与 2026-12-25 七款同源模板）。",
         "",
         f"来源截图：`{shot_path.name}`（{shot.size[0]}×{shot.size[1]}，0.1.0 (15) 实包）",
         "",
@@ -330,7 +214,7 @@ def main() -> int:
     lines.append(f"| `social/github-preview.png` | 1280×640 | {cards['github']['bytes']:,} | `{sha(gh_out)[:16]}` |")
     lines += [
         "",
-        "可读性守卫（脚本内断言）：标题与副标题各自不超出左右各 96 px 的版心；排版自下而上锚定，标题末行到副标题 ≥ 28 px、副标题到兼容性说明 ≥ 26 px、兼容性说明到琥珀分隔线 ≥ 24 px（标题按 1 px 描边计入墨迹高度）；保存后再按像素复查，三个间隙带内不得有任何墨迹行（max(r,g,b) > 110）。`Scripts/check-site.py` 另行校验卡片尺寸。",
+        "可读性守卫（脚本内断言）：标题超宽时由 51px 逐级缩到不低于 34px；保存后按像素复查，文案墨迹不得越出版心右界（1200 卡 x≤530、1280 卡 x≤572），不得压到底部说明带（y≤575），文案列与截图框之间的留白带（x 530–547 / 572–594）不得有任何亮色墨迹。`Scripts/check-site.py` 另行校验卡片尺寸。",
     ]
     (ASSETS / "EXPORTS.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
     return 0

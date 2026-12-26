@@ -1,8 +1,9 @@
 # 官网与分享图导出记录
 
 全部位图由 `python3 Scripts/make-site-assets.py --shot <capture>` 生成，脚本即设计源。
-参数：VI 墨 `#12161C`、纸白 `#F3F4F6`、琥珀 `#E6A64E`；分享卡 1200×630 PNG，GitHub 预览 1280×640。
-字体：SF Pro（拉丁）/ Hiragino Sans GB（中日文），仅系统字体，无外部下载。
+分享卡采用十个产品共用的统一模板（`Scripts/unified_social_card.py`，与 Sing Your Way Up 同一份文件）：左侧品牌区、51px 两行标题（第二行琥珀）、25px 描述、底部说明，右侧 414px 截图框；仅配色与文案因产品而异。
+参数：底色 `#12161C` → 右下 `#332B22` 的 125° 渐变、纸白 `#FFFFFF`、琥珀 `#E6A64E`、辅文 `#CBD0D6`；分享卡 1200×630 PNG，GitHub 预览 1280×640。
+字体：SF Pro（拉丁）/ Hiragino Sans GB（中日文），仅系统字体，无外部下载；渲染为无头 Chrome（与 2026-12-25 七款同源模板）。
 
 来源截图：`player-0.1.0-paused-full.png`（2160×1216，0.1.0 (15) 实包）
 
@@ -15,9 +16,9 @@
 | `hosts/shotmap-zh.webp` | 800×502 | 41,536 | — |
 | `hosts/mp4flow.webp` | 800×554 | 20,686 | — |
 | `hosts/videolocator.webp` | 800×488 | 26,984 | — |
-| `social/og-en.png` | 1200×630 | 142,921 | `24406483b835f3fd` |
-| `social/og-zh.png` | 1200×630 | 160,135 | `e8ad6782b7903685` |
-| `social/og-ja.png` | 1200×630 | 155,436 | `8835ddd8c020c368` |
-| `social/github-preview.png` | 1280×640 | 149,608 | `581d9d861be626bb` |
+| `social/og-en.png` | 1200×630 | 335,752 | `9de9afa0276cfed6` |
+| `social/og-zh.png` | 1200×630 | 340,247 | `4b9370eafbe27a6d` |
+| `social/og-ja.png` | 1200×630 | 337,520 | `0c09d8665ed64483` |
+| `social/github-preview.png` | 1280×640 | 334,256 | `dc86717b5afd8701` |
 
-可读性守卫（脚本内断言）：标题与副标题各自不超出左右各 96 px 的版心；排版自下而上锚定，标题末行到副标题 ≥ 28 px、副标题到兼容性说明 ≥ 26 px、兼容性说明到琥珀分隔线 ≥ 24 px（标题按 1 px 描边计入墨迹高度）；保存后再按像素复查，三个间隙带内不得有任何墨迹行（max(r,g,b) > 110）。`Scripts/check-site.py` 另行校验卡片尺寸。
+可读性守卫（脚本内断言）：标题超宽时由 51px 逐级缩到不低于 34px；保存后按像素复查，文案墨迹不得越出版心右界（1200 卡 x≤530、1280 卡 x≤572），不得压到底部说明带（y≤575），文案列与截图框之间的留白带（x 530–547 / 572–594）不得有任何亮色墨迹。`Scripts/check-site.py` 另行校验卡片尺寸。
