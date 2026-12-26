@@ -1,10 +1,10 @@
 {
   "kit": "NextFramePlayerKit",
-  "version": "0.2.1",
-  "tag": "Kit-v0.2.1",
-  "baselineCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654",
+  "version": "0.2.2",
+  "tag": "Kit-v0.2.2",
+  "baselineCommit": "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed",
   "baselineDate": "2026-12-26",
-  "description": "NextFramePlayerKit 0.2.1 兼容修订：修复胶片预览条空闲回收后大面积空白。空闲回收改为按最后一次呈现的轴与格数保留屏幕上每一格的缩略图，只清理不可见缓存；应用隐藏/视图拆除时 suspend() 取消在途解码并清空缓存，重新显示时 resume() 触发一次自动重载，旧任务回写由请求代次、媒体身份与挂起标志拦截；空闲判定收敛为 PlayerIdleSnapshot（播放、定位、拖动、跳时弹窗、音量弹层、菜单跟踪与媒体、范围、锚点、胶片可见性）；缓存改为单一 cachedBytes 发布信号。0.x 契约只增不改不删，宿主适配层无需改动。",
+  "description": "NextFramePlayerKit 0.2.2 本地冻结的兼容修订：修复取消在途 seek 后，同目标开始 scrub 时预览未实际定位的问题。提交与标签尚未公开；已登记宿主仍锁定 0.2.1。",
   "products": [
     "NextFramePlayerKit"
   ],

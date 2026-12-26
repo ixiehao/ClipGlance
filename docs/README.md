@@ -39,6 +39,8 @@
 
 宿主首次接入后保留其业务适配层，日常更新通过切换 Kit 依赖到明确的源码提交或版本后重新构建、回归验证。公开源码仓为 [ixiehao/NextFramePlayer](https://github.com/ixiehao/NextFramePlayer)，当前模块冻结在 `Kit-v0.2.1`（`9ab121ebb17436205b4ce6faa9e184a7dc0e9654`）。三款现有宿主继续使用已经验收的本地路径与版本锁。新宿主可按下文固定该公开提交。
 
+兼容修订 `Kit-v0.2.2` 已在本地冻结于 `07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed`，尚未推送；现有宿主的版本锁仍指向 `Kit-v0.2.1`。
+
 Kit 的版本管理、宿主锁文件、统一升级脚本与回归验收要求见公用规范 [Kit接入与更新规范](Kit接入与更新规范.md)；版本清单在仓库根目录 `KitVersion.json`，状态自查用 `Scripts/kit-status.sh`，宿主升级用 `Scripts/kit-host-upgrade.sh`。
 
 宿主应用加入本项目路径依赖，目标依赖选取 `NextFramePlayerKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。假设工作区项目目录相邻，例如在现有 Package.swift 的对应数组中加入：
