@@ -4,7 +4,7 @@
   "tag": "Kit-v0.2.2",
   "baselineCommit": "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed",
   "baselineDate": "2026-12-26",
-  "description": "NextFramePlayerKit 0.2.2 兼容修订：修复取消在途 seek 后，同目标开始 scrub 时预览未实际定位的问题。已登记宿主仍锁定 0.2.1。",
+  "description": "NextFramePlayerKit 0.2.2 兼容修订：修复取消在途 seek 后，同目标开始 scrub 时预览未实际定位的问题。各已登记宿主的锁定状态见 integratedHosts。",
   "products": [
     "NextFramePlayerKit"
   ],
@@ -38,11 +38,11 @@
   "integratedHosts": [
     {
       "host": "ShotMap",
-      "branch": "codex/nextframeplayer-integration",
-      "commit": "5e4f6ecfd8ebcd6ce8a0706e1f9bf6571ce48fae",
-      "lockCommit": "5e4f6ecfd8ebcd6ce8a0706e1f9bf6571ce48fae",
+      "branch": "main",
+      "commit": "149170041453b0d7e0f2aae8ec03be7cfbebe324",
+      "lockCommit": "b5fb59c49dc68f4d52e78eaae60ae172bae77665",
       "env": "SHOTMAP_NEXTFRAMEPLAYER_PATH",
-      "kitCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654",
+      "kitCommit": "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed",
       "publicReleaseContainsKit": false,
       "publicRelease": "v0.2.27"
     },
@@ -67,7 +67,7 @@
       "publicRelease": "v0.4.0"
     }
   ],
-  "hostReleaseStatus": "integratedHosts 记录的都是集成分支 codex/nextframeplayer-integration 上的提交与版本锁；三个宿主当前公开发行的版本（ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0）尚未包含 NextFramePlayerKit（publicReleaseContainsKit 为 false）。",
+  "hostReleaseStatus": "integratedHosts 记录各宿主登记分支上的验收提交与版本锁（ShotMap 为 main）。三个宿主当前公开发行的版本（ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0）尚未包含 NextFramePlayerKit（publicReleaseContainsKit 为 false）。",
   "compatibilityContract": "Kit 0.x 阶段仅做向后兼容的增量修改；破坏性变更必须升主版本号并同步通知全部宿主。规范详见 docs/Kit接入与更新规范.md。",
   "spec": "docs/Kit接入与更新规范.md"
 }
