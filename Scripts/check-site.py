@@ -103,6 +103,7 @@ LD_BANNED = ("aggregateRating", '"review"', '"ratingValue"')
 
 AI_CRAWLERS = [
     "GPTBot", "OAI-SearchBot", "ChatGPT-User", "ClaudeBot",
+    "Claude-SearchBot", "Claude-User",
     "PerplexityBot", "Google-Extended", "Applebot-Extended", "CCBot",
 ]
 
