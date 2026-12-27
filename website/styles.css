@@ -431,6 +431,9 @@ pre code { font-size: inherit; }
 .foot-grid a { display: block; padding: var(--sp-1) 0; color: var(--c-on-band); text-decoration: none; }
 .site-foot a:hover { text-decoration: underline; }
 .legal { margin: var(--sp-8) 0 0; color: var(--c-on-band-dim); }
+.star-ask { margin-top: var(--sp-7); }
+.star-ask a { display: inline-flex; gap: var(--sp-1); color: var(--c-accent); text-decoration: none; }
+.star-ask svg { width: 1em; height: 1em; flex: none; fill: currentColor; }
 
 /* ---------- breakpoints ---------- */
 
