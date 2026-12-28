@@ -76,6 +76,44 @@ final class VideoWindowLayoutTests: XCTestCase {
         let resized = try await checkFit("window resized", expectedAspect: 16.0 / 9)
         XCTAssertEqual(resized.width, restored.width - 160, accuracy: 2)
 
+        let largeFrame = window.frame
+        model.showSidebar = true
+        model.filmstripRange = .tenSeconds
+        let compact = delegate.windowWillResize(window, to: CGSize(width: 392, height: window.frame.height))
+        window.setFrame(NSRect(origin: window.frame.origin, size: compact), display: true)
+        delegate.windowDidEndLiveResize(Notification(name: NSWindow.didEndLiveResizeNotification, object: window))
+        let compactVideo = try await checkFit("compact video", expectedAspect: 16.0 / 9)
+        for _ in 0..<60 where window.standardWindowButton(.closeButton)?.isHidden != true { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertTrue(window.standardWindowButton(.closeButton)?.isHidden == true)
+        let compactContent = try XCTUnwrap(window.contentView)
+        let compactPointer = try XCTUnwrap(videoPointer(in: compactContent))
+        for point in [NSPoint(x: compactVideo.width / 2, y: 55),
+                      NSPoint(x: compactVideo.width / 2, y: compactVideo.height - 45),
+                      NSPoint(x: compactVideo.width - 40, y: compactVideo.height / 2)] {
+            let hit = compactContent.hitTest(compactContent.superview?.convert(point, from: nil) ?? point)
+            XCTAssertTrue(hit === compactPointer, "Compact mode should expose the video wherever full chrome would have covered it")
+        }
+        let progressPoint = NSPoint(x: compactVideo.width / 2, y: 12)
+        let progressHit = compactContent.hitTest(compactContent.superview?.convert(progressPoint, from: nil) ?? progressPoint)
+        XCTAssertFalse(progressHit === compactPointer, "The compact progress bar retains its own input")
+        XCTAssertTrue(model.showSidebar)
+        XCTAssertTrue(model.showFilmstrip)
+        XCTAssertEqual(model.filmstripRange, .tenSeconds)
+        let expanded = delegate.windowWillResize(window, to: largeFrame.size)
+        window.setFrame(NSRect(origin: largeFrame.origin, size: expanded), display: true)
+        delegate.windowDidEndLiveResize(Notification(name: NSWindow.didEndLiveResizeNotification, object: window))
+        _ = try await checkFit("restored from compact", expectedAspect: 16.0 / 9)
+        for _ in 0..<60 where window.standardWindowButton(.closeButton)?.isHidden == true { try await Task.sleep(for: .milliseconds(20)) }
+        XCTAssertTrue(window.standardWindowButton(.closeButton)?.isHidden == false)
+        let restoredContent = try XCTUnwrap(window.contentView)
+        let restoredPointer = try XCTUnwrap(videoPointer(in: restoredContent))
+        let restoredSidebarPoint = NSPoint(x: resized.width - 80, y: resized.height / 2)
+        XCTAssertFalse(restoredContent.hitTest(restoredContent.superview?.convert(restoredSidebarPoint, from: nil) ?? restoredSidebarPoint) === restoredPointer,
+                       "Expanding restores the user's visible sidebar")
+        model.showSidebar = false
+        model.filmstripRange = .whole
+        _ = try await checkFit("restored controls", expectedAspect: 16.0 / 9)
+
         let pointer = try XCTUnwrap(videoPointer(in: window.contentView))
         let start = NSPoint(x: resized.width / 2, y: resized.height / 2)
         let content = try XCTUnwrap(window.contentView)

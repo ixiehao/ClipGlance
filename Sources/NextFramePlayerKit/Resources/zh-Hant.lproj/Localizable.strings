@@ -13,7 +13,7 @@
 "Video" = "影片畫面";
 "Video timeline" = "影片時間軸";
 "Click, drag or scroll to seek. Hold Option for finer movement." = "按一下、拖曳或滑動定位，按住 Option 微調。";
-"Click a thumbnail to seek to its frame. Drag or scroll to browse." = "按一下縮圖定位該畫面，拖曳或滑動瀏覽。";
+"Click at the white line to seek. Drag or scroll to browse." = "點擊白線所在位置跳轉，拖曳或滑動瀏覽。";
 "Scroll to browse, Option to fine-tune" = "滾輪或觸控板滑動瀏覽，按住 Option 微調";
 "Previous video" = "上一個影片";
 "Next video" = "下一個影片";
@@ -253,7 +253,7 @@
 "Play / Pause" = "播放 / 暫停";
 "Hide %@" = "隱藏 %@";
 "Quit %@" = "結束 %@";
-"Scroll horizontally or vertically over the video, filmstrip or timeline. Hold Option for finer movement. Click a thumbnail to jump to that frame." = "在影片、膠片條或時間軸上橫向或縱向滑動。按住 Option 可微調，按一下縮圖可跳到對應畫面。";
+"Scroll horizontally or vertically over the video, filmstrip or timeline. Hold Option for finer movement. Click at the white line in the filmstrip to jump to that time." = "在影片、膠片條或時間軸上橫向或縱向滑動。按住 Option 可微調，點擊膠片條中的白線所在位置可跳至對應時間。";
 "Double-click the video to toggle full screen. Move the pointer to show controls while playing." = "連按兩下畫面可切換全螢幕，播放時移動滑鼠可顯示控制欄。";
 "History is off by default. Turn it on in Settings if you want to save recently opened videos and playback positions on this Mac." = "歷史記錄預設關閉。需要在本機儲存最近打開和播放位置時，可在設定中開啟。";
 

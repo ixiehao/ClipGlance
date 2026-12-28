@@ -17,15 +17,15 @@
 
 界面提供英语、简体中文、繁體中文和日语。跟随系统按完整的语言偏好列表匹配，找不到受支持的语言时回退英语；Kit 宿主可为各个视图显式选择语言，不改变其他实例或应用偏好。
 
-正常播放与胶片预览通过系统框架实现。窗口宽度决定缩略图数量，通常为 6–16 张。独立播放器最多用两个生成器，单独嵌入的 `EmbeddedFilmstrip` 用一个。每个生成器优先返回离播放头最近的一张，再批量提交其余时刻。按请求时间匹配乱序结果，逐张显示。单张请求上限为 224×144，采样容差取格宽对应时长的四分之一与 0.15 秒中的较小值。单击缩略图始终提交该图的实际采样时间。
+正常播放与胶片预览通过系统框架实现。胶片高度上限为 62pt。按视频实际显示宽高比和可用宽度向上取整格数，再用可用宽度均分给所有格并等比计算实际高度，使整条胶片由完整画面紧密铺满。极窄画面最多同时解码 96 张代表帧，额外细格复用对应时段的代表帧。独立播放器最多用两个生成器，单独嵌入的 `EmbeddedFilmstrip` 用一个。每个生成器优先返回离播放头最近的一张，再批量提交其余时刻。按统一的 60,000 时间刻度匹配乱序结果，逐张显示；批量取帧个别缺失时有界重试。先取各格中心帧，利用亮度、对比度与细节评分识别低质量画面，再按需在格内 20% 与 80% 的时刻补选，只有明显改善才替换中心帧。候选帧实际时刻须在该格内，缓存只保留最终选中的缩略图。单张请求上限为 224×144，采样容差取格宽对应时长的四分之一与 0.15 秒中的较小值。每格按视频显示比例完整呈现，上下贴合且格间无空隙，最右一格也完整显示。全部格子共用等分的时间轴。悬停弹窗同样完整显示。单击胶片始终提交白色悬停线对应的时间，与悬停取帧共用时间轴。
 
-缩略图缓存按素材 UUID 和请求时刻索引，预算 24 MiB。素材、范围、格数和缓存都不变时复用最近一次布局。换片取消解码并清空缓存，旧请求无法写入新媒体。悬停期间复用独立生成器，普通移动与拖动分别以 80 ms 和 120 ms 为取帧起点的最短间隔。悬停采用零容差，最大 480×270，解码超过 200 ms 时可降至 240×135。指针移到末端时取总时长前一个时间刻度，移出后释放生成器。
+缩略图缓存按素材 UUID 和请求时刻索引，预算 24 MiB。素材、范围、格数和缓存都不变时复用最近一次布局。窗口实时缩放时立即更新整格数量和比例高度，旧布局同素材的缓存帧按新格位置稳定复用，直到对应的新缩略图返回；同一时间范围的格数变化合并等待 120ms 再启动解码。换片取消解码并清空缓存，旧请求无法写入新媒体。悬停期间复用独立生成器，普通移动与拖动分别以 80 ms 和 120 ms 为取帧起点的最短间隔。悬停采用零容差，最大 480×270，解码超过 200 ms 时可降至 240×135。指针移到末端时取总时长前一个时间刻度，移出后释放生成器。
 
 三种预览范围（全片、当前时间附近 10/30s）由共同的 `TimeAxis` 映射到胶片、标记带与细进度轨，独立应用通过「视图 → 胶片预览范围」切换，嵌入宿主可提供 Binding 或通过更多菜单切换。局部范围保持稳定，手势到边缘时以四分之一窗平移，非手势以半窗平移；标记带只显示当前范围内的标签。隐藏胶片条时进度轨可浏览全片。Kit 的滚轮路由按当前范围调整位移、锁定主轴、限制惯性并将重叠区域的滚轮优先交给胶片或进度轨。MediaPlayback 供应商快照保持原样。
 
-播放会话提供可观察的 `presentationSize`（AVFoundation 实际显示尺寸，包含旋转等显示信息），关闭或换片时清空。独立 App 按画面显示比例拟合窗口，暂停与播放都使用覆盖式控制栏、标题及侧栏，控制栏向下滑出及唤醒时保持画面和外框稳定。原生窗口不设置文件代理 URL，避免沉浸时残留代理图标。宿主可按自身布局消费 `presentationSize`，`PlayerView` 保持等比完整显示，也可通过可选 `onWindowedControlHeightChange` 接收实际控制栏高度；`immersivePlayback` 可选开启覆盖式沉浸控件，`onChromeVisibilityChange` 将显隐同步给宿主窗口。`allowsWindowDrag` 可选允许从视频画面拖动窗口，宿主通过 `windowDragExclusion` 排除额外交互区域，胶片、进度轨与侧栏保留各自的输入。
+播放会话提供可观察的 `presentationSize`（AVFoundation 实际显示尺寸，包含旋转等显示信息），关闭或换片时清空。独立 App 按画面显示比例拟合窗口，暂停与播放都使用覆盖式控制栏、标题及侧栏，控制栏向下滑出及唤醒时保持画面和外框稳定。窗口空间不足时自动进入紧凑模式，只保留底部 24pt 的全片进度条，隐藏标题、胶片、标记、控制行和侧栏，视频点击及快捷键仍可操作；扩大窗口跨过带 24pt 回差的阈值后恢复原有控件及用户偏好。原生窗口不设置文件代理 URL，避免沉浸时残留代理图标。宿主可按自身布局消费 `presentationSize`，`PlayerView` 保持等比完整显示，也可通过可选 `onWindowedControlHeightChange` 接收实际控制栏高度；`immersivePlayback` 可选开启覆盖式沉浸控件，`onChromeVisibilityChange` 将显隐同步给宿主窗口。`allowsWindowDrag` 可选允许从视频画面拖动窗口，宿主通过 `windowDragExclusion` 排除额外交互区域，胶片、进度轨与侧栏保留各自的输入。
 
-`PlaybackSession.rotateVideo(by:)` 以四分之一圈为单位改变显示方向，`displaySize` 为旋转后的窗口布局尺寸。使用 AVPlayerLayer 显示变换，胶片及悬停预览对已缓存图像应用相同方向，不重新解码或提交 seek。换片复位。独立 App 的视频信息面板随 `displaySize` 刷新「显示分辨率」与宽高比（640×360 右转 90° 后显示 360×640、9:16），「编码分辨率」始终为素材原始值，复制纯文本与面板使用同一份数据源。`loadSubtitleFile(_:)` 支持当前影片的 SRT、WebVTT、ASS/SSA 文本，按原生 `confirmedTime`、外置字幕偏移读取活动 cue；原生 AVMediaSelectionGroup 提供内嵌轨选择。具体内嵌格式由系统支持，ASS/SSA 外置轨使用纯文本统一样式。本地精确同名字幕默认自动匹配，手动选择优先，异步结果通过素材及请求身份防串片。自有 AVPlayerLayer 的嵌入宿主可使用 `PlaybackSession(automaticallyLoadsExternalSubtitles: false)` 禁止自动同名字幕匹配，仍可显式选择字幕轨或加载字幕文件。
+`PlaybackSession.rotateVideo(by:)` 以四分之一圈为单位改变显示方向，`displaySize` 为旋转后的窗口布局尺寸。使用 AVPlayerLayer 显示变换，胶片及悬停预览对已缓存图像应用相同方向，胶片随新宽高比重排并按需补齐新的采样时刻，无需提交 seek。换片复位。独立 App 的视频信息面板随 `displaySize` 刷新「显示分辨率」与宽高比（640×360 右转 90° 后显示 360×640、9:16），「编码分辨率」始终为素材原始值，复制纯文本与面板使用同一份数据源。`loadSubtitleFile(_:)` 支持当前影片的 SRT、WebVTT、ASS/SSA 文本，按原生 `confirmedTime`、外置字幕偏移读取活动 cue；原生 AVMediaSelectionGroup 提供内嵌轨选择。具体内嵌格式由系统支持，ASS/SSA 外置轨使用纯文本统一样式。本地精确同名字幕默认自动匹配，手动选择优先，异步结果通过素材及请求身份防串片。自有 AVPlayerLayer 的嵌入宿主可使用 `PlaybackSession(automaticallyLoadsExternalSubtitles: false)` 禁止自动同名字幕匹配，仍可显式选择字幕轨或加载字幕文件。
 
 `PlaybackSession.captureCurrentFrame()` 使用独立零容差解码器返回 `CapturedVideoFrame`（含真实采样时刻、全分辨率图像及 `pngData()`），可由宿主自行保存或复制；播放器叠加的字幕与窗口控件不参与图像。独立应用通过本地播放位置记录恢复影片，宿主可继续显式使用 `open(_:at:)`。`audioTracks` 和 `selectedAudioTrackID` 提供原生音轨可观察状态，`selectAudioTrack(_:)` 切换当前媒体的音轨。画中画由宿主持有 `PlaybackPictureInPicture(session:)`，可将其作为 `PlayerView` 的可选参数 `pictureInPicture` 传入；实际视频层提供 AVKit 内容源，系统播放控制同步至同一会话，关闭时调用 `stop()`。手动旋转须先恢复方向才能进入画中画，系统画中画不包含外置字幕。
 
@@ -39,7 +39,7 @@
 
 开始拖动时，即使目标与刚取消的 seek 已公布的位置相同，也会重新提交预览定位，避免显示位置与原生播放时钟不一致。连续手势中的重复目标仍会合并。
 
-已经拥有播放区域和控制栏的宿主可单独嵌入 `EmbeddedFilmstrip(session:markers:range:)`，使用同一会话的时间范围、增量取帧缓存、实际帧点击、标记带和无 seek 悬停预览。宿主可以传入本地化标签、活动通知和标记点击回调。`seekAndWait(to:resumePlayback:tolerance:)` 直接等待本次原生定位结果，默认零容差。成功时返回对应的 `PlaybackMoment`。调用方取消等待、切换媒体或后续请求取代本次定位时返回 `nil`。取消仅中止仍属于该请求的传输，避免误恢复播放或取消更新的定位。`pauseAndCancelPendingTransport()` 供宿主取消选择或关闭预览时退役未完成手势。
+已经拥有播放区域和控制栏的宿主可单独嵌入 `EmbeddedFilmstrip(session:markers:range:)`，使用同一会话的时间范围、增量取帧缓存、精确指针定位、标记带和无 seek 悬停预览。宿主可以传入本地化标签、活动通知和标记点击回调。`seekAndWait(to:resumePlayback:tolerance:)` 直接等待本次原生定位结果，默认零容差。成功时返回对应的 `PlaybackMoment`。调用方取消等待、切换媒体或后续请求取代本次定位时返回 `nil`。取消仅中止仍属于该请求的传输，避免误恢复播放或取消更新的定位。`pauseAndCancelPendingTransport()` 供宿主取消选择或关闭预览时退役未完成手势。
 
 宿主首次接入后保留其业务适配层，日常更新通过切换 Kit 依赖到明确的源码提交或版本后重新构建、回归验证。公开源码仓为 [ixiehao/NextFramePlayer](https://github.com/ixiehao/NextFramePlayer)，当前模块冻结在 `Kit-v0.2.2`（`07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed`）。三款现有宿主继续使用已经验收的本地路径与 `Kit-v0.2.1` 版本锁。新宿主可按下文固定该公开提交。
 
@@ -112,6 +112,7 @@ struct HostPreview: View {
 
 ```sh
 bash Scripts/make-fixtures.sh
+bash Scripts/make-fixtures.sh quality
 bash Scripts/make-fixtures.sh --out .build/seek-fixtures flash
 bash Scripts/make-fixtures.sh --out .build/subtitle-fixtures subtitles
 bash Scripts/make-audio-fixture.sh

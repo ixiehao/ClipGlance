@@ -5,6 +5,20 @@ import XCTest
 @testable import NextFrameMediaPlaybackWheelTestSupport
 
 final class PlayerTests: XCTestCase {
+    func testCompactControlsProtectSmallVideoAndRestoreWithHysteresis() {
+        func compact(_ width: CGFloat, _ height: CGFloat, wasCompact: Bool = false) -> Bool {
+            PlayerControlPresentation.usesCompact(size: CGSize(width: width, height: height),
+                                                  showsFilmstrip: true, hasMarkers: false, overlays: true,
+                                                  wasCompact: wasCompact)
+        }
+        XCTAssertTrue(compact(392, 220))
+        XCTAssertFalse(compact(920, 518))
+        XCTAssertFalse(compact(320, 600))
+        XCTAssertFalse(compact(800, 405))
+        XCTAssertTrue(compact(800, 405, wasCompact: true))
+        XCTAssertFalse(compact(800, 440, wasCompact: true))
+    }
+
     func testTimelineBoundsAndTimeParser() {
         XCTAssertEqual(PlayerTime.time(at: -20, width: 100, duration: 12), 0)
         XCTAssertEqual(PlayerTime.time(at: 50, width: 100, duration: 12), 6)

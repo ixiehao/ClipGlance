@@ -1,6 +1,99 @@
 import AppKit
 import SwiftUI
 
+struct FilmstripGeometry: Equatable {
+    static let maximumHeight: CGFloat = 62
+    let width: CGFloat
+    let height: CGFloat
+    let tileWidth: CGFloat
+    let tileCount: Int
+    let sampleCount: Int
+
+    init(width: CGFloat, displaySize: CGSize?, displayScale: CGFloat = 2) {
+        self.width = width
+        let size = displaySize ?? CGSize(width: 16, height: 9)
+        let ratio = size.width / size.height
+        let aspect = ratio.isFinite && ratio > 0 ? ratio : 16.0 / 9
+        // A video narrower than a physical pixel cannot be drawn more finely.
+        let widest = max(1 / max(1, displayScale), Self.maximumHeight * aspect)
+        // Round the tile count up, then shrink every frame proportionally so
+        // the right edge lands on a full frame and the height never exceeds 62.
+        tileCount = max(1, Int(ceil(width / widest - 0.000_000_001)))
+        tileWidth = width / CGFloat(tileCount)
+        height = min(Self.maximumHeight, tileWidth / aspect)
+        // Bound only decoding, not the natural size of a tile. On an
+        // exceptionally narrow source, several tiles can reuse a representative.
+        sampleCount = min(tileCount, 96)
+    }
+
+    func rect(for index: Int) -> CGRect {
+        let start = width * CGFloat(index) / CGFloat(tileCount)
+        let end = width * CGFloat(index + 1) / CGFloat(tileCount)
+        return CGRect(x: start, y: 0, width: end - start, height: height)
+    }
+
+    func sampleIndex(for index: Int) -> Int {
+        guard tileCount > sampleCount else { return index }
+        let fraction = (Double(index) + 0.5) / Double(tileCount)
+        return min(sampleCount - 1, Int(fraction * Double(sampleCount)))
+    }
+}
+
+/// Resolve the height from the width offered by the parent in the same layout
+/// pass, including after a resize or a change in the video's display aspect.
+struct FilmstripHeightLayout: Layout {
+    let displaySize: CGSize?
+    let displayScale: CGFloat
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = max(1, proposal.width.flatMap { $0.isFinite ? $0 : nil } ?? 10)
+        let geometry = FilmstripGeometry(width: width, displaySize: displaySize, displayScale: displayScale)
+        return CGSize(width: width, height: geometry.height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        subviews.first?.place(at: bounds.origin, anchor: .topLeading,
+                              proposal: ProposedViewSize(width: bounds.width, height: bounds.height))
+    }
+}
+
+/// Every natural-aspect tile fits completely on the common drawing surface.
+struct FilmstripImages: View, Equatable {
+    let geometry: FilmstripGeometry
+    let images: [CGImage?]
+    let rotation: Int
+    let ready: Bool
+
+    nonisolated static func == (lhs: FilmstripImages, rhs: FilmstripImages) -> Bool {
+        lhs.geometry == rhs.geometry && lhs.rotation == rhs.rotation && lhs.ready == rhs.ready
+            && lhs.images.count == rhs.images.count && zip(lhs.images, rhs.images).allSatisfy { $0.0 === $0.1 }
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            let bounds = CGRect(origin: .zero, size: size)
+            context.fill(Path(bounds), with: .color(PlayerPalette.raised))
+            if ready { context.fill(Path(bounds), with: .color(.secondary.opacity(0.1))) }
+            let odd = !rotation.isMultiple(of: 2)
+            for index in 0..<geometry.tileCount {
+                let sampleIndex = geometry.sampleIndex(for: index)
+                guard images.indices.contains(sampleIndex), let image = images[sampleIndex] else { continue }
+                let tile = geometry.rect(for: index)
+                let sourceWidth = odd ? tile.height : tile.width
+                let sourceHeight = odd ? tile.width : tile.height
+                var tileContext = context
+                tileContext.translateBy(x: tile.midX, y: tile.midY)
+                tileContext.rotate(by: .degrees(Double(rotation) * 90))
+                tileContext.draw(Image(decorative: image, scale: 1),
+                                 in: CGRect(x: -sourceWidth / 2, y: -sourceHeight / 2,
+                                            width: sourceWidth, height: sourceHeight))
+            }
+        }
+        .frame(width: geometry.width, height: geometry.height)
+        .clipped()
+    }
+}
+
 @MainActor
 struct FilmstripView: View {
     @ObservedObject var session: PlaybackSession
@@ -17,6 +110,7 @@ struct FilmstripView: View {
     @State private var dragging = false
     @GestureState private var tracking = false
     @Environment(\.playerLanguage) private var language
+    @Environment(\.displayScale) private var displayScale
 
     private struct Request: Hashable {
         let media: UUID
@@ -29,146 +123,141 @@ struct FilmstripView: View {
     }
 
     var body: some View {
-        GeometryReader { geometry in
-            let width = max(1, geometry.size.width)
-            let height = geometry.size.height
-            let count = min(16, max(6, Int(width / 82)))
-            let cellWidth = max(1, (width - CGFloat(count - 1)) / CGFloat(count))
-            let request = Request(media: session.mediaID, axis: axis, count: count,
-                                  ready: session.isReady && isEnabled, reload: sampler.reloadToken)
-            let displayed = sampler.displayedSamples(mediaID: session.mediaID, axis: axis, count: count)
-            ZStack(alignment: .leading) {
-                HStack(spacing: 1) {
-                    ForEach(0..<count, id: \.self) { index in
-                        ZStack {
-                            Rectangle().fill(PlayerPalette.raised)
-                            if displayed.indices.contains(index), let sample = displayed[index] {
-                                thumbnail(sample.image, width: cellWidth, height: height)
-                            } else if session.isReady {
-                                Rectangle().fill(.secondary.opacity(0.1))
+        FilmstripHeightLayout(displaySize: session.displaySize, displayScale: displayScale) {
+            GeometryReader { geometry in
+                let width = max(1, geometry.size.width)
+                let strip = FilmstripGeometry(width: width, displaySize: session.displaySize, displayScale: displayScale)
+                let height = strip.height
+                let request = Request(media: session.mediaID, axis: axis, count: strip.sampleCount,
+                                      ready: session.isReady && isEnabled, reload: sampler.reloadToken)
+                let displayed = sampler.displayedSamples(mediaID: session.mediaID, axis: axis, count: strip.sampleCount)
+                ZStack(alignment: .leading) {
+                    FilmstripImages(geometry: strip, images: displayed.map { $0?.image },
+                                    rotation: session.rotationQuarterTurns, ready: session.isReady)
+                        .equatable()
+                    if session.isReady {
+                        let offset = width * CGFloat(axis.fraction(for: session.position))
+                        Rectangle().fill(Color.accentColor).frame(width: 2)
+                            .shadow(color: .black.opacity(0.5), radius: 1)
+                            .offset(x: max(0, min(width - 2, offset - 1)))
+                            .allowsHitTesting(false)
+                        if let hover {
+                            let browsing = dragging || session.activeScrub != nil
+                            let guide = browsing ? offset : hover
+                            Rectangle().fill(.white.opacity(0.7)).frame(width: 1)
+                                .offset(x: max(0, min(width - 1, guide))).allowsHitTesting(false)
+                            if height >= 22 {
+                                Text(PlayerTime.code(browsing ? session.position : axis.time(at: hover, width: width)))
+                                    .font(.system(.caption2, design: .monospaced).weight(.medium))
+                                    .padding(.horizontal, 5).padding(.vertical, 3)
+                                    .foregroundStyle(.white)
+                                    .background(.black.opacity(0.83), in: RoundedRectangle(cornerRadius: 4))
+                                    .position(x: min(width - 50, max(50, guide)), y: height - 11)
+                                    .allowsHitTesting(false)
                             }
                         }
-                        .frame(width: cellWidth, height: height)
-                        .clipped()
                     }
                 }
-                if session.isReady {
-                    let offset = width * CGFloat(axis.fraction(for: session.position))
-                    Rectangle().fill(Color.accentColor).frame(width: 2)
-                        .shadow(color: .black.opacity(0.5), radius: 1)
-                        .offset(x: max(0, min(width - 2, offset - 1)))
-                        .allowsHitTesting(false)
-                    if let hover {
-                        let browsing = dragging || session.activeScrub != nil
-                        let guide = browsing ? offset : hover
-                        Rectangle().fill(.white.opacity(0.7)).frame(width: 1)
-                            .offset(x: max(0, min(width - 1, guide))).allowsHitTesting(false)
-                        Text(PlayerTime.code(browsing ? session.position : axis.time(at: hover, width: width)))
-                            .font(.system(.caption2, design: .monospaced).weight(.medium))
-                            .padding(.horizontal, 5).padding(.vertical, 3)
-                            .foregroundStyle(.white)
-                            .background(.black.opacity(0.83), in: RoundedRectangle(cornerRadius: 4))
-                            .position(x: min(width - 50, max(50, guide)), y: height - 11)
-                            .allowsHitTesting(false)
-                    }
-                }
-            }
-            .clipShape(RoundedRectangle(cornerRadius: 4))
-            .contentShape(Rectangle())
-            .gesture(DragGesture(minimumDistance: 0)
-                .updating($tracking) { _, tracking, _ in tracking = true }
-                .onChanged { value in
-                    guard session.isReady, isEnabled else { return }
-                    let x = value.location.x
-                    let translation = value.translation.width
-                    if lastDragTranslation == nil {
-                        clickTarget = FilmstripSampler.clickTime(at: x, width: width, axis: axis, displayed: displayed)
-                    }
-                    if dragging || abs(translation) >= 3 {
-                        let fine = NSEvent.modifierFlags.contains(.option)
-                        let target: Double
-                        if dragging, let previous = lastDragTranslation {
-                            target = axis.dragTime(from: session.position, delta: translation - previous, width: width, fine: fine)
-                        } else if fine {
-                            target = axis.dragTime(from: session.position, delta: translation, width: width, fine: true)
-                        } else {
-                            target = axis.time(at: x, width: width)
+                .clipped()
+                .contentShape(Rectangle())
+                .gesture(DragGesture(minimumDistance: 0)
+                    .updating($tracking) { _, tracking, _ in tracking = true }
+                    .onChanged { value in
+                        guard session.isReady, isEnabled else { return }
+                        let x = value.location.x
+                        let translation = value.translation.width
+                        if lastDragTranslation == nil {
+                            // Use the same continuous time axis as the hover guide.
+                            // Cache reflows and thumbnail sampling must not move a click.
+                            clickTarget = axis.time(at: value.startLocation.x, width: width)
                         }
-                        dragging = true
-                        onActivate()
-                        session.scrub(to: target, surface: .filmstripDrag)
-                        requestPreview(at: x, width: width, dragging: true)
+                        if dragging || abs(translation) >= 3 {
+                            let fine = NSEvent.modifierFlags.contains(.option)
+                            let target: Double
+                            if dragging, let previous = lastDragTranslation {
+                                target = axis.dragTime(from: session.position, delta: translation - previous, width: width, fine: fine)
+                            } else if fine {
+                                target = axis.dragTime(from: session.position, delta: translation, width: width, fine: true)
+                            } else {
+                                target = axis.time(at: x, width: width)
+                            }
+                            dragging = true
+                            onActivate()
+                            session.scrub(to: target, surface: .filmstripDrag)
+                            requestPreview(at: x, width: width, dragging: true)
+                        }
+                        lastDragTranslation = translation
                     }
-                    lastDragTranslation = translation
+                    .onEnded { _ in
+                        if !dragging, let clickTarget, session.isReady, isEnabled {
+                            onActivate()
+                            session.scrub(to: clickTarget, surface: .filmstripDrag)
+                        }
+                        finishDrag()
+                    })
+                .onChange(of: tracking) { active in
+                    if !active { Task { @MainActor in if !tracking { finishDrag() } } }
                 }
-                .onEnded { _ in
-                    if !dragging, let clickTarget, session.isReady, isEnabled {
-                        onActivate()
-                        session.scrub(to: clickTarget, surface: .filmstripDrag)
+                .onContinuousHover { phase in
+                    switch phase {
+                    case .active(let point): requestPreview(at: point.x, width: width, dragging: dragging)
+                    case .ended: hover = nil; hoverSampler.clear()
                     }
-                    finishDrag()
-                })
-            .onChange(of: tracking) { active in
-                if !active { Task { @MainActor in if !tracking { finishDrag() } } }
-            }
-            .onContinuousHover { phase in
-                switch phase {
-                case .active(let point): requestPreview(at: point.x, width: width, dragging: dragging)
-                case .ended: hover = nil; hoverSampler.clear()
                 }
-            }
-            .onChange(of: axis) { _ in
-                if let hover, !dragging { hoverSampler.clear(); requestPreview(at: hover, width: width) }
-            }
-            .onChange(of: session.activeScrub) { surface in
-                if surface == nil, let hover, !dragging { requestPreview(at: hover, width: width) }
-                else if surface != .filmstripDrag { hoverSampler.clear() }
-            }
-            .overlay(alignment: .topLeading) {
-                if let hover, let sample = hoverSampler.sample, sample.mediaID == session.mediaID, axis.contains(sample.actualTime) {
-                    let popupWidth = min(320, width)
-                    let aspect = session.displaySize.map { $0.width / $0.height } ?? (16.0 / 9)
-                    let popupHeight = min(240, popupWidth / max(0.1, aspect))
-                    VStack(spacing: 4) {
-                        thumbnail(sample.image, width: popupWidth, height: popupHeight)
-                        Text(PlayerTime.code(sample.actualTime))
-                            .font(.system(.caption, design: .monospaced).weight(.medium))
-                            .padding(.bottom, 5)
+                .onChange(of: axis) { _ in
+                    if let hover, !dragging { hoverSampler.clear(); requestPreview(at: hover, width: width) }
+                }
+                .onChange(of: session.activeScrub) { surface in
+                    if surface == nil, let hover, !dragging { requestPreview(at: hover, width: width) }
+                    else if surface != .filmstripDrag { hoverSampler.clear() }
+                }
+                .overlay(alignment: .topLeading) {
+                    if let hover, let sample = hoverSampler.sample, sample.mediaID == session.mediaID, axis.contains(sample.actualTime) {
+                        let odd = !session.rotationQuarterTurns.isMultiple(of: 2)
+                        let aspect = odd ? CGFloat(sample.image.height) / CGFloat(sample.image.width)
+                                         : CGFloat(sample.image.width) / CGFloat(sample.image.height)
+                        let popupWidth = min(320, width, 240 * aspect)
+                        let popupHeight = popupWidth / aspect
+                        VStack(spacing: 4) {
+                            FilmstripThumbnail(image: sample.image, rotation: session.rotationQuarterTurns,
+                                               size: CGSize(width: popupWidth, height: popupHeight))
+                            Text(PlayerTime.code(sample.actualTime))
+                                .font(.system(.caption, design: .monospaced).weight(.medium))
+                                .padding(.bottom, 5)
+                        }
+                        .foregroundStyle(PlayerPalette.primary)
+                        .background(.black, in: RoundedRectangle(cornerRadius: 6))
+                        .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(PlayerPalette.separator) }
+                        .position(x: min(width - popupWidth / 2, max(popupWidth / 2, hover)), y: -popupHeight / 2 - 20)
+                        .allowsHitTesting(false)
+                        .accessibilityHidden(true)
                     }
-                    .foregroundStyle(PlayerPalette.primary)
-                    .background(.black, in: RoundedRectangle(cornerRadius: 6))
-                    .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(PlayerPalette.separator) }
-                    .position(x: min(width - popupWidth / 2, max(popupWidth / 2, hover)), y: -popupHeight / 2 - 20)
-                    .allowsHitTesting(false)
-                    .accessibilityHidden(true)
                 }
+                .timelineWheelSeek(isEnabled: session.isReady && isEnabled, session: session, axis: axis, priority: 1,
+                                   onMove: { onActivate(); session.scrubByWheel($0, surface: .filmstripWheel) },
+                                   onEnd: { session.finishScrub(.filmstripWheel) })
+                .task(id: request) {
+                    // Geometry is updated immediately. Wait briefly before
+                    // decoding a new grid so live resizing can reuse the old
+                    // thumbnails instead of repeatedly restarting both decoders.
+                    if sampler.isReflowing(mediaID: request.media, axis: request.axis, count: request.count) {
+                        do { try await Task.sleep(for: .milliseconds(120)) } catch { return }
+                    }
+                    guard !Task.isCancelled else { return }
+                    await sampler.load(asset: session.isReady && isEnabled ? session.asset : nil, mediaID: session.mediaID,
+                                       axis: axis, count: strip.sampleCount, priority: session.position)
+                }
+                .accessibilityRepresentation {
+                    Slider(value: Binding(get: { min(axis.end, max(axis.start, session.position)) }, set: { onActivate(); session.seek(to: $0) }),
+                           in: axis.start...max(axis.start + 0.001, axis.end)) { Text(timelineLabel ?? PlayerText.string("Video timeline", language: language)) }
+                        .accessibilityValue(PlayerTime.code(session.position))
+                        .accessibilityIdentifier("player-filmstrip")
+                        .disabled(!session.isReady || !isEnabled)
+                }
+                .help(timelineHelp ?? PlayerText.string("Click at the white line to seek. Drag or scroll to browse.", language: language))
             }
-            .timelineWheelSeek(isEnabled: session.isReady && isEnabled, session: session, axis: axis, priority: 1,
-                               onMove: { onActivate(); session.scrubByWheel($0, surface: .filmstripWheel) },
-                               onEnd: { session.finishScrub(.filmstripWheel) })
-            .task(id: request) {
-                await sampler.load(asset: session.isReady && isEnabled ? session.asset : nil, mediaID: session.mediaID,
-                                   axis: axis, count: count, priority: session.position)
-            }
-            .accessibilityRepresentation {
-                Slider(value: Binding(get: { min(axis.end, max(axis.start, session.position)) }, set: { onActivate(); session.seek(to: $0) }),
-                       in: axis.start...max(axis.start + 0.001, axis.end)) { Text(timelineLabel ?? PlayerText.string("Video timeline", language: language)) }
-                    .accessibilityValue(PlayerTime.code(session.position))
-                    .accessibilityIdentifier("player-filmstrip")
-                    .disabled(!session.isReady || !isEnabled)
-            }
-            .help(timelineHelp ?? PlayerText.string("Click a thumbnail to seek to its frame. Drag or scroll to browse.", language: language))
         }
-        .frame(height: 62)
         .onDisappear { finishDrag(); session.finishScrub(.filmstripWheel); hoverSampler.clear() }
-    }
-
-    private func thumbnail(_ image: CGImage, width: CGFloat, height: CGFloat) -> some View {
-        let odd = !session.rotationQuarterTurns.isMultiple(of: 2)
-        return Image(decorative: image, scale: 1).resizable().scaledToFit()
-            .frame(width: odd ? height : width, height: odd ? width : height)
-            .rotationEffect(.degrees(Double(session.rotationQuarterTurns) * 90))
-            .frame(width: width, height: height)
     }
 
     private func requestPreview(at x: CGFloat, width: CGFloat, dragging: Bool = false) {
@@ -189,6 +278,24 @@ struct FilmstripView: View {
         clickTarget = nil
         dragging = false
         session.finishScrub(.filmstripDrag)
+    }
+}
+
+/// The hover preview retains the complete rotated image.
+struct FilmstripThumbnail: View {
+    let image: CGImage
+    let rotation: Int
+    let size: CGSize
+
+    var body: some View {
+        let odd = !rotation.isMultiple(of: 2)
+        Image(decorative: image, scale: 1).resizable()
+            .scaledToFit()
+            .frame(width: odd ? size.height : size.width, height: odd ? size.width : size.height)
+            .clipped()
+            .rotationEffect(.degrees(Double(rotation) * 90))
+            .frame(width: size.width, height: size.height)
+            .clipped()
     }
 }
 
@@ -291,6 +398,10 @@ public struct EmbeddedFilmstrip: View {
 
     public var body: some View {
         VStack(spacing: 3) {
+            FilmstripView(session: session, sampler: sampler, axis: axis, onActivate: onActivate,
+                          timelineLabel: timelineLabel, timelineHelp: timelineHelp, isEnabled: isEnabled)
+                .id(session.mediaID)
+                .zIndex(1)
             if !markers.isEmpty {
                 MarkerLane(markers: markers, axis: axis, seek: { time in
                     guard isEnabled else { return }
@@ -298,10 +409,6 @@ public struct EmbeddedFilmstrip: View {
                     if let onSelectMarker { onSelectMarker(time) } else { session.seek(to: time) }
                 }, nearbyLabel: nearbyLabel)
             }
-            FilmstripView(session: session, sampler: sampler, axis: axis, onActivate: onActivate,
-                          timelineLabel: timelineLabel, timelineHelp: timelineHelp, isEnabled: isEnabled)
-                .id(session.mediaID)
-                .zIndex(1)
         }
         .disabled(!isEnabled)
         .onAppear { anchor = session.position }

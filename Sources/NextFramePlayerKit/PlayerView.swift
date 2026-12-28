@@ -1,6 +1,27 @@
 import AppKit
 import SwiftUI
 
+/// Estimate the normal controls before laying them out, so entering compact
+/// mode cannot feed the smaller deck's measured height back into the decision.
+enum PlayerControlPresentation {
+    static let compactDeckHeight: CGFloat = 24
+
+    static func usesCompact(size: CGSize, showsFilmstrip: Bool,
+                            hasMarkers: Bool, overlays: Bool, wasCompact: Bool) -> Bool {
+        let width = max(1, size.width - 28)
+        let rowHeight: CGFloat = 40 + 70 * min(1, max(0, (600 - width) / 240))
+        // Use a stable height allowance rather than changing the compact
+        // threshold whenever resizing adds a filmstrip cell or wraps a row.
+        let filmstripHeight = showsFilmstrip ? FilmstripGeometry.maximumHeight + 5 : 0
+        let markerHeight: CGFloat = hasMarkers ? 23 : 0
+        let chromeHeight = 17 + 16 + 5 + rowHeight + filmstripHeight + markerHeight + (overlays ? 32 : 0)
+        // Preserve the majority of the window for video. A small hysteresis
+        // band prevents repeated switching while the user drags the window.
+        let minimum = max(280, chromeHeight / 0.45)
+        return size.height < minimum + (wasCompact ? 24 : 0)
+    }
+}
+
 /// Reusable native player. Optional presentation bindings let a host own its
 /// window menu and panels without creating a second playback session.
 @MainActor
@@ -48,6 +69,7 @@ public struct PlayerView: View {
     @State private var showVolume = false
     @State private var entry = ""
     @State private var controlsVisible = true
+    @State private var compactControls = false
     @State private var controlHoverRegion = ControlHoverRegion()
     @State private var measuredDeckHeight: CGFloat = 140
     @State private var menuTracking = false
@@ -107,8 +129,8 @@ public struct PlayerView: View {
     private var filmstripVisibility: Binding<Bool> { externalFilmstrip ?? $localFilmstrip }
     private var filmstripRange: Binding<FilmstripRange> { externalFilmstripRange ?? $localFilmstripRange }
     private var timeDisplayMode: Binding<TimeDisplayMode> { externalTimeDisplay ?? $localTimeDisplay }
-    private var timelineAxis: TimeAxis {
-        TimeAxis(duration: session.duration, window: filmstripVisibility.wrappedValue ? filmstripRange.wrappedValue.duration : nil,
+    private func timelineAxis(compact: Bool) -> TimeAxis {
+        TimeAxis(duration: session.duration, window: !compact && filmstripVisibility.wrappedValue ? filmstripRange.wrappedValue.duration : nil,
                  center: timelineAnchor)
     }
     private var overlaysControls: Bool { fullscreen || immersivePlayback }
@@ -135,9 +157,8 @@ public struct PlayerView: View {
         guard !Task.isCancelled else { return }
         let snapshot = idleSnapshot
         guard snapshot.isIdle else { return }
-        // Keep every thumbnail currently on screen; only stale frames outside
-        // the presented layout are reclaimed. A hidden strip shows nothing, so
-        // it releases the whole cache.
+        // Keep the last presented layout warm, including when compact mode
+        // temporarily hides the strip. Explicitly disabling it frees the cache.
         let released = snapshot.showsFilmstrip
             ? filmstripSampler.releaseIdleSamples()
             : filmstripSampler.releaseSamples(outside: nil)
@@ -149,20 +170,34 @@ public struct PlayerView: View {
     static let idleReleaseDelay = 20
 
     public var body: some View {
-        ZStack(alignment: .bottom) {
-            VStack(spacing: 0) {
-                monitor
-                if !overlaysControls, session.url != nil {
-                    measuredControlDeck
+        GeometryReader { geometry in
+            let compact = session.isReady && !fullscreen && PlayerControlPresentation.usesCompact(
+                size: geometry.size, showsFilmstrip: filmstripVisibility.wrappedValue,
+                hasMarkers: !markers.isEmpty, overlays: overlaysControls, wasCompact: compactControls)
+            let axis = timelineAxis(compact: compact)
+            let fullChromeVisible = !compact && showControls
+            ZStack(alignment: .bottom) {
+                VStack(spacing: 0) {
+                    monitor(axis: axis, compact: compact)
+                    if !overlaysControls, !compact, session.url != nil {
+                        measuredControlDeck(axis: axis, compact: false)
+                    }
+                }
+                if session.url != nil, compact || (overlaysControls && showControls) {
+                    measuredControlDeck(axis: axis, compact: compact)
+                        .transition(compact ? .identity : .move(edge: .bottom).combined(with: .opacity))
                 }
             }
-            if overlaysControls, session.url != nil, showControls {
-                measuredControlDeck
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+            .onAppear {
+                updateCompactControls(compact)
+                onChromeVisibilityChange?(fullChromeVisible)
             }
+            .onChange(of: compact) { updateCompactControls($0) }
+            .onChange(of: fullChromeVisible) { onChromeVisibilityChange?($0) }
+            .animation(compact || reduceMotion ? nil : .easeOut(duration: 0.18), value: showControls)
         }
+        .frame(minHeight: onWindowedControlHeightChange == nil ? 180 : 100)
         .clipped()
-        .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: showControls)
         .background(PlayerPalette.canvas)
         .environment(\.colorScheme, .dark)
         .environment(\.locale, interfaceLocale)
@@ -186,7 +221,6 @@ public struct PlayerView: View {
             if active == nil { followTimelinePosition(session.position) }
             revealControls()
         }
-        .onChange(of: showControls) { onChromeVisibilityChange?($0) }
         .onChange(of: overlaysControls) { _ in
             revealControls()
         }
@@ -210,7 +244,6 @@ public struct PlayerView: View {
             timelineAnchor = session.position
             firstPlaybackHide = session.isPlaying
             filmstripSampler.resume()
-            onChromeVisibilityChange?(showControls)
             revealControls()
         }
         .onChange(of: filmstripRange.wrappedValue) { _ in timelineAnchor = session.position; revealControls() }
@@ -240,7 +273,16 @@ public struct PlayerView: View {
         }
     }
 
-    private var monitor: some View {
+    private func updateCompactControls(_ compact: Bool) {
+        guard compactControls != compact else { return }
+        compactControls = compact
+        timePrompt = nil
+        showVolume = false
+        if !compact { followTimelinePosition(session.position) }
+        revealControls()
+    }
+
+    private func monitor(axis: TimeAxis, compact: Bool) -> some View {
         ZStack {
             PlayerPalette.canvas
             NativePlayerSurface(player: session.player, rotationQuarterTurns: session.rotationQuarterTurns, pictureInPicture: pictureInPicture)
@@ -284,7 +326,7 @@ public struct PlayerView: View {
         .frame(minHeight: onWindowedControlHeightChange == nil ? 180 : 100)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .overlay { externalSubtitleOverlay }
+        .overlay { externalSubtitleOverlay(compact: compact) }
         .overlay(alignment: fullscreen ? .topLeading : .bottomLeading) {
             if let notice = session.notice {
                 Text(text(notice))
@@ -313,7 +355,7 @@ public struct PlayerView: View {
                     .accessibilityHidden(true)
             }
         }
-        .timelineWheelSeek(isEnabled: session.isReady, session: session, axis: timelineAxis,
+        .timelineWheelSeek(isEnabled: session.isReady, session: session, axis: axis,
                            acceptsNewGesture: { !holdChromeVisible && !controlHoverRegion.containsPointer },
                            onMove: { onActivate(); revealControls(); session.scrubByWheel($0, surface: .videoWheel) },
                            onEnd: { session.finishScrub(.videoWheel); revealControls() })
@@ -324,8 +366,8 @@ public struct PlayerView: View {
         .accessibilityHint(text("Scroll to browse, Option to fine-tune"))
     }
 
-    private var measuredControlDeck: some View {
-        controlDeck.background {
+    private func measuredControlDeck(axis: TimeAxis, compact: Bool) -> some View {
+        controlDeck(axis: axis, compact: compact).background {
             ControlDeckMeasurement(hoverRegion: controlHoverRegion,
                                    onChange: { height in
                                        measuredDeckHeight = height
@@ -335,7 +377,7 @@ public struct PlayerView: View {
         }
     }
 
-    private var externalSubtitleOverlay: some View {
+    private func externalSubtitleOverlay(compact: Bool) -> some View {
         GeometryReader { geometry in
             if let text = session.externalSubtitleText, let size = session.displaySize, size.width > 0, size.height > 0 {
                 let aspect = size.width / size.height
@@ -345,7 +387,8 @@ public struct PlayerView: View {
                 let fontSize = max(15, min(32, height * 0.045))
                 let subtitleHeight = CGFloat(text.components(separatedBy: "\n").count) * fontSize * 1.35 + 12
                 let preferredInset = letterbox >= subtitleHeight + 12 ? (letterbox - subtitleHeight) / 2 : letterbox + height * 0.045
-                let controls = overlaysControls && showControls ? measuredDeckHeight + 8 : 0
+                let controls = compact ? PlayerControlPresentation.compactDeckHeight + 8
+                    : (overlaysControls && showControls ? measuredDeckHeight + 8 : 0)
                 let inset = min(max(preferredInset, controls), max(0, geometry.size.height - 50))
                 Text(text)
                     .font(.system(size: fontSize, weight: .semibold))
@@ -362,28 +405,32 @@ public struct PlayerView: View {
         .allowsHitTesting(false)
     }
 
-    private var controlDeck: some View {
+    private func controlDeck(axis: TimeAxis, compact: Bool) -> some View {
         VStack(spacing: 5) {
-            if !markers.isEmpty, session.isReady {
-                MarkerLane(markers: markers, axis: timelineAxis) { onActivate(); revealControls(); session.seek(to: $0) }
+            if !compact, !markers.isEmpty, session.isReady {
+                MarkerLane(markers: markers, axis: axis) { onActivate(); revealControls(); session.seek(to: $0) }
             }
-            if filmstripVisibility.wrappedValue, session.isReady {
-                FilmstripView(session: session, sampler: filmstripSampler, axis: timelineAxis, onActivate: { onActivate(); revealControls() })
+            if !compact, filmstripVisibility.wrappedValue, session.isReady {
+                FilmstripView(session: session, sampler: filmstripSampler, axis: axis, onActivate: { onActivate(); revealControls() })
                     .id(session.mediaID)
                     .zIndex(1)
             }
-            ProgressTimeline(session: session, axis: timelineAxis, onActivate: { onActivate(); revealControls() }).id(session.mediaID)
-            controlRow
+            ProgressTimeline(session: session, axis: axis, onActivate: { onActivate(); revealControls() })
+                .id(session.mediaID)
+                .popover(item: compact ? $timePrompt : .constant(nil)) { timeEntryPopover($0) }
+            if !compact { controlRow }
         }
-        .padding(.horizontal, 14).padding(.top, 8).padding(.bottom, 9)
-        .background(overlaysControls ? PlayerPalette.controlsOverlay : PlayerPalette.chrome)
-        .overlay(alignment: .top) { Rectangle().fill(PlayerPalette.separator).frame(height: 1 / (NSScreen.main?.backingScaleFactor ?? 2)) }
+        .padding(.horizontal, compact ? 9 : 14).padding(.top, compact ? 4 : 8).padding(.bottom, compact ? 4 : 9)
+        .background(compact ? Color.black.opacity(0.32) : (overlaysControls ? PlayerPalette.controlsOverlay : PlayerPalette.chrome))
+        .overlay(alignment: .top) {
+            if !compact { Rectangle().fill(PlayerPalette.separator).frame(height: 1 / (NSScreen.main?.backingScaleFactor ?? 2)) }
+        }
         .onHover { hovered in if hovered || controlsVisible { revealControls() } }
     }
 
     private func followTimelinePosition(_ position: Double) {
-        let axis = timelineAxis
-        guard filmstripVisibility.wrappedValue, filmstripRange.wrappedValue != .whole, axis.span > 0 else { return }
+        let axis = timelineAxis(compact: compactControls)
+        guard !compactControls, filmstripVisibility.wrappedValue, filmstripRange.wrappedValue != .whole, axis.span > 0 else { return }
         if let anchor = axis.followAnchor(for: position, duration: session.duration, dragging: session.activeScrub != nil) {
             timelineAnchor = anchor
         }
@@ -509,18 +556,7 @@ public struct PlayerView: View {
             .accessibilityIdentifier("player-time")
             .help(text("Go to time"))
             .disabled(!session.isReady)
-            .popover(item: $timePrompt) { prompt in
-                VStack(alignment: .leading, spacing: 6) {
-                    TimeEntryField(value: $entry, label: text("Go to time"),
-                                   goTitle: text("Go"), duration: session.duration,
-                                   onSubmit: { goToEntry($0, prompt: prompt) },
-                                   onCancel: { if timePrompt?.id == prompt.id { timePrompt = nil } })
-                        .id(prompt.id)
-                    TimeEntryFeedback(issue: timeEntryHint, duration: session.duration, language: resolvedLanguage)
-                }
-                .padding(14)
-                .fixedSize(horizontal: true, vertical: true)
-            }
+            .popover(item: $timePrompt) { timeEntryPopover($0) }
             Button {
                 toggleTimeDisplay()
             } label: {
@@ -558,6 +594,19 @@ public struct PlayerView: View {
         entry = PlayerTime.code(session.confirmedTime)
         timePrompt = TimePrompt(mediaID: session.mediaID)
         revealControls()
+    }
+
+    private func timeEntryPopover(_ prompt: TimePrompt) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            TimeEntryField(value: $entry, label: text("Go to time"),
+                           goTitle: text("Go"), duration: session.duration,
+                           onSubmit: { goToEntry($0, prompt: prompt) },
+                           onCancel: { if timePrompt?.id == prompt.id { timePrompt = nil } })
+                .id(prompt.id)
+            TimeEntryFeedback(issue: timeEntryHint, duration: session.duration, language: resolvedLanguage)
+        }
+        .padding(14)
+        .fixedSize(horizontal: true, vertical: true)
     }
 
     private var timeEntryHint: TimeEntryFeedback.Issue? {
@@ -677,7 +726,7 @@ public struct PlayerView: View {
 
     private func revealControls() {
         controlsVisible = true
-        guard overlaysControls, session.isPlaying, session.activeScrub == nil, !session.isSeeking,
+        guard !compactControls, overlaysControls, session.isPlaying, session.activeScrub == nil, !session.isSeeking,
               !showTimeEntry, !showVolume, !menuTracking, !holdChromeVisible, !voiceOverEnabled else {
             hideTask?.cancel()
             hideTask = nil

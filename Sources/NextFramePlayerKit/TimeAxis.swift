@@ -76,10 +76,4 @@ struct TimeAxis: Hashable {
         guard span > 0, count > 0 else { return [] }
         return (0..<count).map { start + (Double($0) + 0.5) * span / Double(count) }
     }
-
-    func slot(at x: CGFloat, width: CGFloat, count: Int, spacing: CGFloat = 0) -> Int {
-        guard count > 0, width > 0, width.isFinite, x.isFinite else { return 0 }
-        let step = (width + max(0, spacing)) / CGFloat(count)
-        return min(count - 1, Int(max(0, min(width, x)) / step))
-    }
 }

@@ -12,6 +12,7 @@
 ```sh
 # 1. 生成夹具（首次或需要重建时）
 bash Scripts/make-fixtures.sh
+bash Scripts/make-fixtures.sh quality
 bash Scripts/make-fixtures.sh --out .build/seek-fixtures flash
 bash Scripts/make-fixtures.sh --out .build/subtitle-fixtures subtitles
 bash Scripts/make-audio-fixture.sh
@@ -53,6 +54,7 @@ bash Scripts/probe-range-loop.sh
 | `portrait` | `h264-portrait-360x640-8s.mp4` | H.264 / 360×640 / 30fps / 8s | 竖屏画面及窄窗口贴合 |
 | `rotated` | `h264-rotation90-640x360-8s.mp4` | H.264 / 640×360 编码 / 90° 显示旋转 | 验证显示尺寸为 360×640，窗口按实际画面旋转 |
 | `flash`（单独生成） | `h264-flash-320x180-120s.mp4` | H.264 / 320×180 / 30fps / 120s | 42.2–43.2 秒唯一黄色场景，用于局部预览、采样帧点击定位和实际颜色验证 |
+| `quality`（单独生成） | `h264-filmstrip-quality-320x180-6s.mp4` | H.264 / 320×180 / 30fps / 6s | 各秒中心为黑帧，验证胶片补选清晰帧及采样时刻边界 |
 | `audio`（单独生成） | `h264-audio-tracks-640x360-30fps-12s.mp4` | H.264 / 640×360 / 12s，两个含不同测试音的 AAC 音轨 | 独立原生音轨选择、实际媒体选择与换片隔离 |
 | `subtitles`（单独生成） | `h264-subtitles-640x360-30fps-12s.mp4` | H.264 / 640×360 / 12s，内嵌 mov_text 字幕 | 内嵌轨选择/关闭、外置字幕切换、同步与旋转播放回归 |
 
@@ -82,8 +84,8 @@ bash Scripts/make-fixtures.sh --list         # 看名称与用途
 | `CatalogTests` 四项 | 否 | 各自在临时目录里自建合成 SQLite 库与假视频文件，不读真实素材库 |
 | `ViewStateTests` 八项 | 否 | 菜单动态标题与状态、侧栏切换和回退、播放列表去重及按序导航、时间轴标记显示偏好持久化及连接生命周期、胶片范围菜单 |
 | `VideoWindowLayoutTests` 七项 | 否 | 常见与极端宽高比、面板尺寸、屏幕边界和窗口拖动算法；置顶层级在全屏/画中画/切换中让位；实际大小、50% 与适合屏幕在 1×/2× backingScale、4K 夹取和竖屏下的边长 |
-| `testNativeWindowMatchesPresentationWithPanelsAndVideoSwitches` | **是**（`primary`，建议同时生成 `portrait` 和 `rotated`） | 真实 AppKit 窗口与 AVPlayerLayer 显示矩形比较，验证贴合影片、面板开关、局部范围、调整窗口、播放沉浸隐藏上下栏时尺寸稳定、暂停恢复和换片 |
-| `FilmstripTests` 七项 | 六项需要合成夹具，时间轴映射测试无需夹具 | 缓存重排与换片隔离、旧范围解码取消、实际缩略图点击、播放中悬停独立取帧、真实 VFR PTS、120s 短场景局部寻帧及长 GOP/4K 缓存实测 |
+| `testNativeWindowMatchesPresentationWithPanelsAndVideoSwitches` | **是**（`primary`，建议同时生成 `portrait` 和 `rotated`） | 真实 AppKit 窗口与 AVPlayerLayer 显示矩形比较，验证贴合影片、面板开关、局部范围、调整窗口、小窗口仅进度条与扩大恢复偏好、播放沉浸隐藏上下栏时尺寸稳定、暂停恢复和换片 |
+| `FilmstripTests` | 原生媒体用例需要合成夹具 | 缓存重排与换片隔离、旧范围解码取消、连续指针定位、播放中悬停独立取帧、真实 VFR PTS、短场景局部寻帧、长 GOP/4K 缓存、代表帧质量评分及黑帧补选、62pt 高度上限与等比例整格铺满、旋转后完整画面边缘、实时缩放旧帧稳定复用和均匀时间区间 |
 | `TimelineInteractionTests` 八项 | 一项需要合成夹具 | 双向自然滚动、按范围调整灵敏度、Option 微调、主轴锁定、限制惯性、触边共享时间轴与真实 seek；主轴锁定阈值、惯性上限与交付节拍由 `TimelineWheelTuning` 断言 |
 | `MemoryReleaseTests` 七项 | 四项需要 `flash` 夹具 | 空缓存无可释放与 `resume` 幂等；空闲回收在全片/10 秒/30 秒三档都完整保留屏幕上每一格且点击目标与帧时间不变；显式 `releaseSamples(outside:)` 仍按传入区间裁剪；挂起取消在途解码、恢复只重载一次且帧序列不变；换片丢弃旧片样品且旧媒体查询为空；空闲判定覆盖播放/定位/拖动/跳时弹窗/音量弹层/菜单跟踪；`PlayerFootprint` 与 `malloc_zone_pressure_relief` 可观测 |
 | `SubtitleTests` 三项 | 一项需要 `subtitles` 与 `primary` 夹具 | SRT/VTT/ASS 文本、UTF-16、重叠 cue、内嵌轨选择和关闭、外置载入与同名自动匹配、字幕同步和播放中旋转不重建媒体 |
@@ -98,7 +100,7 @@ bash Scripts/make-fixtures.sh --list         # 看名称与用途
 | `Build14PlaybackTests` 两项 | **是**（`primary`） | 播放完停止/顺序播放/单片循环/列表循环跨曲目行为与末项处理；菜单命令驱动共享状态（播放与静音标题键位、音量 5%、跳转请求、A/B 命令、首尾定位停在目标帧、五帧步进、信息菜单） |
 | `RangeLoopProbeTests` 一项（opt-in） | `flash`、`primary`，可选 `longgop`、`vfr` | 仅 `NEXTFRAMEPLAYER_RANGE_PROBE=1` 时执行，用 `Scripts/probe-range-loop.sh` 运行并统计 A–B 落点误差、越界、漂移与黄色帧命中；未设该变量时用例直接返回并记为通过，不计为跳过 |
 
-不设环境变量跑 `swift test` 会跳过原生媒体集成用例。原生窗口用例需要 macOS 显示服务，并自动查找与 `primary` 同目录的两个竖屏夹具；也可分别用 `NEXTFRAMEPLAYER_TEST_PORTRAIT`、`NEXTFRAMEPLAYER_TEST_ROTATED` 指定文件。若两者都缺少，用例仅覆盖横屏。完整验收执行快速开始的四条夹具生成命令，设置列出的全部媒体环境变量运行测试。
+不设环境变量跑 `swift test` 会跳过原生媒体集成用例。原生窗口用例需要 macOS 显示服务，并自动查找与 `primary` 同目录的两个竖屏夹具；也可分别用 `NEXTFRAMEPLAYER_TEST_PORTRAIT`、`NEXTFRAMEPLAYER_TEST_ROTATED` 指定文件。若两者都缺少，用例仅覆盖横屏。完整验收执行快速开始的全部夹具生成命令，设置列出的全部媒体环境变量运行测试。
 
 ## 四、兼容矩阵
 

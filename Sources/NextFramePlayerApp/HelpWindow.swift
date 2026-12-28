@@ -43,7 +43,7 @@ private struct PlaybackHelpView: View {
             VStack(alignment: .leading, spacing: 18) {
                 VStack(alignment: .leading, spacing: 5) {
                     Text(PlayerText.string("Find a frame")).font(.headline)
-                    Text(PlayerText.string("Scroll horizontally or vertically over the video, filmstrip or timeline. Hold Option for finer movement. Click a thumbnail to jump to that frame."))
+                    Text(PlayerText.string("Scroll horizontally or vertically over the video, filmstrip or timeline. Hold Option for finer movement. Click at the white line in the filmstrip to jump to that time."))
                     Text(PlayerText.string("Double-click the video to toggle full screen. Move the pointer to show controls while playing."))
                 }
                 VStack(alignment: .leading, spacing: 9) {

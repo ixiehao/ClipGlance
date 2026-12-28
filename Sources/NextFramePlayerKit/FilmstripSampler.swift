@@ -8,16 +8,62 @@ struct FilmstripSample {
     let actualTime: Double
     let tolerance: Double
     let coverage: Double
+    var needsRefinement = false
+}
+
+/// Score visual readability on a tiny luminance image. Contrast and adjacent
+/// pixel detail favor clear subjects, while clipped shadows/highlights and
+/// very dark or very bright frames lower the score.
+enum FilmstripFrameQuality {
+    static let refinementThreshold = 0.58
+
+    static func score(_ image: CGImage) -> Double {
+        let side = 48
+        var pixels = [UInt8](repeating: 0, count: side * side)
+        let rendered = pixels.withUnsafeMutableBytes { buffer -> Bool in
+            guard let context = CGContext(data: buffer.baseAddress, width: side, height: side,
+                                          bitsPerComponent: 8, bytesPerRow: side,
+                                          space: CGColorSpaceCreateDeviceGray(),
+                                          bitmapInfo: CGImageAlphaInfo.none.rawValue) else { return false }
+            context.interpolationQuality = .medium
+            context.draw(image, in: CGRect(x: 0, y: 0, width: side, height: side))
+            return true
+        }
+        guard rendered else { return 1 }
+        var sum = 0.0
+        var squared = 0.0
+        var edges = 0.0
+        var clipped = 0
+        for index in pixels.indices {
+            let value = Double(pixels[index]) / 255
+            sum += value
+            squared += value * value
+            if value < 0.04 || value > 0.96 { clipped += 1 }
+            if index % side > 0 { edges += abs(value - Double(pixels[index - 1]) / 255) }
+            if index >= side { edges += abs(value - Double(pixels[index - side]) / 255) }
+        }
+        let mean = sum / Double(pixels.count)
+        let contrast = min(1, sqrt(max(0, squared / Double(pixels.count) - mean * mean)) / 0.20)
+        let detail = min(1, edges / Double(2 * side * (side - 1)) / 0.085)
+        let exposure = min(1, mean / 0.16, (1 - mean) / 0.16) * (1 - Double(clipped) / Double(pixels.count))
+        return 0.45 * detail + 0.30 * contrast + 0.25 * exposure
+    }
 }
 
 struct SampleKey: Hashable {
+    private static let timescale: CMTimeScale = 60_000
     let mediaID: UUID
     let tick: Int64
 
     init(mediaID: UUID, time: Double) {
         self.mediaID = mediaID
-        tick = CMTime(seconds: time, preferredTimescale: 60_000).value
+        // CMTime(seconds:) can truncate an already quantized Double by one
+        // additional tick when it is reconstructed from `.seconds`.
+        let rounded = (time * Double(Self.timescale)).rounded()
+        tick = rounded.isFinite && rounded >= Double(Int64.min) && rounded < Double(Int64.max) ? Int64(rounded) : 0
     }
+
+    var cmTime: CMTime { CMTime(value: tick, timescale: Self.timescale) }
 }
 
 /// Each worker owns one AVFoundation decoder. Generation and configuration
@@ -45,6 +91,11 @@ final class FilmstripSampler: ObservableObject {
     // Playback ticks and cursor movement do not change the displayed images.
     // Reuse one layout until its source, range, cell count or cache changes.
     private var layout: (axis: TimeAxis, count: Int, samples: [FilmstripSample?])?
+    private var lastDisplayed: (axis: TimeAxis, count: Int)?
+    /// During a resize, retain a stable cached representative for each new
+    /// slot until its own decoded thumbnail arrives. Keys avoid retaining
+    /// images outside the cache's byte budget.
+    private var resizeFallback: (axis: TimeAxis, count: Int, keys: [SampleKey?])?
     private var order: [SampleKey] = []
     /// Bytes of cached thumbnails. Assigned on every store and release, and
     /// `@Published` notifies on each assignment even when the value is equal,
@@ -82,6 +133,8 @@ final class FilmstripSampler: ObservableObject {
         mediaID = nextMedia
         presented = nil
         layout = nil
+        lastDisplayed = nil
+        resizeFallback = nil
         cache = [:]
         order = []
         if cachedBytes != 0 { cachedBytes = 0 }
@@ -105,15 +158,43 @@ final class FilmstripSampler: ObservableObject {
     func displayedSamples(mediaID: UUID, axis: TimeAxis, count: Int) -> [FilmstripSample?] {
         guard self.mediaID == mediaID else { return [] }
         if let layout, layout.axis == axis, layout.count == count { return layout.samples }
-        let samples = axis.sampleTimes(count: count).map { sample(at: $0, mediaID: mediaID, axis: axis, count: count) }
+        let times = axis.sampleTimes(count: count)
+        if let previous = lastDisplayed, previous.count != count,
+           previous.axis.start < axis.end, axis.start < previous.axis.end {
+            let candidates = resizeCandidates(axis: axis)
+            resizeFallback = (axis, count, times.map { target in
+                nearest(to: target, candidates: candidates).map { SampleKey(mediaID: mediaID, time: $0.requestedTime) }
+            })
+        } else if lastDisplayed?.axis != axis {
+            resizeFallback = nil
+        }
+        lastDisplayed = (axis, count)
+        let samples: [FilmstripSample?]
+        if let fallback = resizeFallback, fallback.axis == axis, fallback.count == count {
+            let candidates = resizeCandidates(axis: axis)
+            samples = times.enumerated().map { index, time in
+                if let exact = cache[SampleKey(mediaID: mediaID, time: time)], axis.contains(exact.actualTime) { return exact }
+                if let key = fallback.keys[index], let previous = cache[key], axis.contains(previous.actualTime) { return previous }
+                return nearest(to: time, candidates: candidates)
+            }
+        } else {
+            samples = times.map { sample(at: $0, mediaID: mediaID, axis: axis, count: count) }
+        }
         layout = (axis, count, samples)
         return samples
     }
 
-    static func clickTime(at x: CGFloat, width: CGFloat, axis: TimeAxis, displayed: [FilmstripSample?]) -> Double {
-        let index = axis.slot(at: x, width: width, count: displayed.count, spacing: 1)
-        guard displayed.indices.contains(index) else { return axis.time(at: x, width: width) }
-        return displayed[index]?.actualTime ?? axis.time(at: x, width: width)
+    private func resizeCandidates(axis: TimeAxis) -> [FilmstripSample] {
+        cache.values.filter { axis.contains($0.actualTime) }.sorted { $0.requestedTime < $1.requestedTime }
+    }
+
+    private func nearest(to target: Double, candidates: [FilmstripSample]) -> FilmstripSample? {
+        candidates.min { abs($0.actualTime - target) < abs($1.actualTime - target) }
+    }
+
+    func isReflowing(mediaID: UUID, axis: TimeAxis, count: Int) -> Bool {
+        guard let presented, presented.mediaID == mediaID, presented.axis == axis else { return false }
+        return presented.count != count && !cache.isEmpty
     }
 
     func load(asset: AVURLAsset?, mediaID: UUID, axis: TimeAxis, count: Int, priority: Double) async {
@@ -137,7 +218,8 @@ final class FilmstripSampler: ObservableObject {
         let missing = times.sorted(by: { abs($0 - priority) < abs($1 - priority) }).filter { time in
             let key = SampleKey(mediaID: mediaID, time: time)
             guard let existing = cache[key] else { return true }
-            return existing.tolerance > tolerance + 0.0001 || !axis.contains(existing.actualTime)
+            return existing.needsRefinement || existing.tolerance > tolerance + 0.0001
+                || !axis.contains(existing.actualTime) || abs(existing.actualTime - time) > halfCell + tolerance
         }
         // A warm layout needs no decoder. Each cold lane starts with its
         // closest frame, so a batch cannot delay both neighbors of the playhead.
@@ -164,25 +246,85 @@ final class FilmstripSampler: ObservableObject {
                         mediaID: UUID, request: UUID, tolerance: Double, coverage: Double) async {
         guard !Task.isCancelled, requestID == request else { return }
         let lane = stride(from: index, to: times.count, by: workerCount).map {
-            CMTime(seconds: times[$0], preferredTimescale: 60_000)
+            SampleKey(mediaID: mediaID, time: times[$0]).cmTime
         }
         guard let first = lane.first else { return }
+        let offset = coverage * 0.6
+        var choices: [SampleKey: (sample: FilmstripSample, score: Double)] = [:]
         func publish(_ requested: CMTime, _ image: CGImage, _ actual: CMTime) {
             guard !Task.isCancelled, requestID == request, mediaID == self.mediaID,
                   !suspended, requested.isNumeric, actual.isNumeric else { return }
             let key = SampleKey(mediaID: mediaID, time: requested.seconds)
-            store(FilmstripSample(mediaID: mediaID, image: image, requestedTime: requested.seconds,
-                                  actualTime: actual.seconds, tolerance: tolerance, coverage: coverage), for: key)
+            let quality = FilmstripFrameQuality.score(image)
+            var sample = FilmstripSample(mediaID: mediaID, image: image, requestedTime: requested.seconds,
+                                         actualTime: actual.seconds, tolerance: tolerance, coverage: coverage)
+            if offset >= 0.04, quality < FilmstripFrameQuality.refinementThreshold {
+                sample.needsRefinement = true
+                // Require a meaningful improvement to displace the center.
+                choices[key] = (sample, quality + 0.04)
+            }
+            store(sample, for: key)
         }
         if let result = try? await decoder.generator.image(at: first) {
             publish(first, result.image, result.actualTime)
         }
-        guard !Task.isCancelled, requestID == request, lane.count > 1 else { return }
+        guard !Task.isCancelled, requestID == request else { return }
         // Give AVFoundation the remaining requests together. A decoder may
         // return them out of order, so key by requested PTS, never by slot.
-        for await result in decoder.generator.images(for: Array(lane.dropFirst())) {
+        if lane.count > 1 {
+            for await result in decoder.generator.images(for: Array(lane.dropFirst())) {
+                guard !Task.isCancelled, requestID == request else { return }
+                if case let .success(requested, image, actual) = result { publish(requested, image, actual) }
+            }
+        }
+
+        // The system occasionally omits an individual result from a batch.
+        // Retry a small number of missing slots while the previous thumbnails
+        // remain visible in their place.
+        let omitted = lane.filter { cache[SampleKey(mediaID: mediaID, time: $0.seconds)] == nil }
+        for time in omitted.prefix(4) {
             guard !Task.isCancelled, requestID == request else { return }
-            if case let .success(requested, image, actual) = result { publish(requested, image, actual) }
+            if let result = try? await decoder.generator.image(at: time) {
+                publish(time, result.image, result.actualTime)
+            }
+        }
+
+        // Show every center first. Then spend at most two extra requests on
+        // each weak frame, strictly inside its own time cell. Keep only the
+        // winning image in the thumbnail cache.
+        guard !Task.isCancelled, requestID == request, !choices.isEmpty else { return }
+        var owners: [SampleKey: SampleKey] = [:]
+        var alternatives: [CMTime] = []
+        for time in lane {
+            let key = SampleKey(mediaID: mediaID, time: time.seconds)
+            guard choices[key] != nil else { continue }
+            for seconds in [time.seconds - offset, time.seconds + offset] {
+                let alternative = SampleKey(mediaID: mediaID, time: seconds)
+                owners[alternative] = key
+                alternatives.append(alternative.cmTime)
+            }
+        }
+        for await result in decoder.generator.images(for: alternatives) {
+            guard !Task.isCancelled, requestID == request else { return }
+            guard case let .success(requested, image, actual) = result, requested.isNumeric, actual.isNumeric,
+                  let key = owners[SampleKey(mediaID: mediaID, time: requested.seconds)],
+                  let choice = choices[key] else { continue }
+            let center = choice.sample.requestedTime
+            let distance = abs(actual.seconds - center)
+            guard distance <= coverage else { continue }
+            let score = FilmstripFrameQuality.score(image) - 0.02 * distance / coverage
+            let previousDistance = abs(choice.sample.actualTime - center)
+            guard score > choice.score || (score == choice.score && (distance < previousDistance
+                || (distance == previousDistance && actual.seconds < choice.sample.actualTime))) else { continue }
+            choices[key] = (FilmstripSample(mediaID: mediaID, image: image, requestedTime: center,
+                                            actualTime: actual.seconds, tolerance: tolerance, coverage: coverage), score)
+        }
+        guard !Task.isCancelled, requestID == request, mediaID == self.mediaID, !suspended else { return }
+        for time in lane {
+            let key = SampleKey(mediaID: mediaID, time: time.seconds)
+            guard var sample = choices[key]?.sample, cache[key] != nil else { continue }
+            sample.needsRefinement = false
+            store(sample, for: key)
         }
     }
 
@@ -230,12 +372,9 @@ final class FilmstripSampler: ObservableObject {
     /// and `count`. `sample(at:)` is what the view calls for each cell, so
     /// every key returned here is on screen and must survive reclamation.
     private func displayedKeys(mediaID: UUID, axis: TimeAxis, count: Int) -> Set<SampleKey> {
-        var keys: Set<SampleKey> = []
-        guard self.mediaID == mediaID, count > 0 else { return keys }
-        for sample in axis.sampleTimes(count: count).compactMap({ sample(at: $0, mediaID: mediaID, axis: axis, count: count) }) {
-            keys.insert(SampleKey(mediaID: mediaID, time: sample.requestedTime))
-        }
-        return keys
+        Set(displayedSamples(mediaID: mediaID, axis: axis, count: count).compactMap { sample in
+            sample.map { SampleKey(mediaID: mediaID, time: $0.requestedTime) }
+        })
     }
 
     /// Drop cached frames outside `window`. `nil` empties the cache. The range
@@ -244,7 +383,10 @@ final class FilmstripSampler: ObservableObject {
     /// `releaseIdleSamples()`, which derives the keep set from what is shown.
     @discardableResult
     func releaseSamples(outside window: ClosedRange<Double>?) -> Int {
-        release { _, sample in
+        resizeFallback = nil
+        lastDisplayed = nil
+        layout = nil
+        return release { _, sample in
             guard let window else { return false }
             return window.contains(sample.actualTime)
         }

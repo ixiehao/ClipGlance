@@ -13,13 +13,6 @@ final class MemoryReleaseTests: XCTestCase {
         return URL(fileURLWithPath: path)
     }
 
-    private func clickTargets(count: Int, width: CGFloat, axis: TimeAxis, displayed: [FilmstripSample?]) -> [Double] {
-        let step = (width + CGFloat(count - 1)) / CGFloat(count)
-        return (0..<count).map { index in
-            FilmstripSampler.clickTime(at: (CGFloat(index) + 0.5) * step, width: width, axis: axis, displayed: displayed)
-        }
-    }
-
     func testEmptyCacheHasNothingToRelease() {
         let sampler = FilmstripSampler()
         XCTAssertEqual(sampler.releaseSamples(outside: nil), 0)
@@ -35,13 +28,12 @@ final class MemoryReleaseTests: XCTestCase {
 
     /// The P1 regression: an idle strip must keep every cell it is showing for
     /// the whole, 10 s and 30 s ranges, while frames from an older wider layout
-    /// are reclaimed and clicks still land on the frame each cell displays.
+    /// are reclaimed and the currently displayed frames stay in place.
     func testIdleReleaseKeepsEveryVisibleCellInWholeTenAndThirtySecondRanges() async throws {
         let asset = AVURLAsset(url: try flashFixture())
         let duration = try await asset.load(.duration).seconds
         let media = UUID()
         let count = 16
-        let width: CGFloat = 800
         let cases: [(FilmstripRange, Double)] = [
             (.whole, 0),
             (.tenSeconds, duration / 2),
@@ -60,7 +52,6 @@ final class MemoryReleaseTests: XCTestCase {
             XCTAssertEqual(before.compactMap { $0 }.count, count, "\(range.rawValue): every cell must be filled before idling")
             let bytesBefore = sampler.cachedBytes
             XCTAssertGreaterThan(bytesBefore, olderBytes, "\(range.rawValue): the old layout and the new cells share the cache")
-            let clicksBefore = clickTargets(count: count, width: width, axis: axis, displayed: before)
 
             let released = sampler.releaseIdleSamples()
             let after = sampler.displayedSamples(mediaID: media, axis: axis, count: count)
@@ -78,13 +69,6 @@ final class MemoryReleaseTests: XCTestCase {
             XCTAssertEqual(sampler.cachedBytes,
                            sampler.cache.values.reduce(0) { $0 + $1.image.bytesPerRow * $1.image.height })
             XCTAssertEqual(sampler.cache.count, count, "\(range.rawValue): only the frames on screen stay cached")
-
-            let clicksAfter = clickTargets(count: count, width: width, axis: axis, displayed: after)
-            XCTAssertEqual(clicksAfter, clicksBefore, "\(range.rawValue): clicks must target the same frames")
-            for index in 0..<count {
-                XCTAssertEqual(clicksAfter[index], after[index]?.actualTime,
-                               "\(range.rawValue): click on cell \(index) must seek to its real frame")
-            }
 
             // A second pass has nothing left to drop and does not disturb the strip.
             XCTAssertEqual(sampler.releaseIdleSamples(), 0)

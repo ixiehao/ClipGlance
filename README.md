@@ -31,13 +31,13 @@ shasum -a 256 -c SHA256SUMS.txt   # or compare with the sidecar .dmg.sha256
 
 ## Features
 
-- **Filmstrip.** Decoded thumbnails under the timeline — 6 cells in a narrow window up to 16 in a wide one, over the whole clip, 10 seconds or 30 seconds. Hover for a preview, click to land on that frame, drag to browse. Idle cleanup only releases off-screen thumbnails, so visible cells never go blank.
+- **Filmstrip.** Decoded thumbnails up to 62pt tall, sized proportionally so complete frames fill the strip, over the whole clip, 10 seconds or 30 seconds. Hover for a preview, click the white guide to seek, and drag to browse. Idle cleanup preserves visible thumbnails.
 - **Frame-exact navigation.** ← / → step one frame (⇧ steps five, ⌥ jumps to start or end); ⌘J jumps to a timecode (`6.5`, `00:00:06.500` or full-width digits); J / L move five seconds.
 - **Playback.** Up / Down change volume in 5% steps, M mutes; four end-of-clip modes (stop, play the queue, loop one file, loop the list).
 - **Subtitles and audio.** Embedded tracks or SRT / WebVTT / ASS / SSA files with ±0.1 s sync; switch audio tracks; system picture-in-picture.
 - **Picture.** Rotate 90° left or right; save the confirmed frame as full-resolution PNG (⇧⌘S) or copy it (⌥⌘C). The source video is never written.
 - **A–B loop.** Mark a range on the timeline and replay it.
-- **Info and window.** ⌘I shows container, codecs, coded and display resolution, frame rate and audio tracks. Ordinary windows fit the video's aspect ratio; always on top, actual size, 50% and fit to screen.
+- **Info and window.** ⌘I shows container, codecs, coded and display resolution, frame rate and audio tracks. Ordinary windows fit the video's aspect ratio; small windows automatically show only the progress bar. Always on top, actual size, 50% and fit to screen.
 - **Private by default.** History is off; no account, no telemetry. The app contacts GitHub only to check for a newer stable release (at launch and from *Help → Check for Updates…*) and opens the release page when you ask — it never downloads an installer itself.
 - **Languages.** English, 简体中文, 繁體中文 and 日本語 — follow the system language or switch at runtime.
 - **Autoplay on open.** Choose in Settings whether opening a file starts playback or stays paused; paused is the default.
