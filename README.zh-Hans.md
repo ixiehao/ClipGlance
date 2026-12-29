@@ -4,7 +4,9 @@
 
 [官网](https://ixiehao.github.io/NextFramePlayer/zh/) · [English](README.md) · [日本語](README.ja.md) · [源代码](https://github.com/ixiehao/NextFramePlayer) · [报告问题](https://github.com/ixiehao/NextFramePlayer/issues/new/choose)
 
-<img src="website/assets/player-full.webp" width="880" alt="NextFramePlayer 主窗口：暂停的视频画面，下方是十格胶片预览，左侧为播放列表侧栏与音量控件">
+<img src="website/assets/player-full.webp" width="880" alt="NextFramePlayer 主窗口：暂停的《Tears of Steel》画面，下方是八格胶片预览，右侧为播放列表侧栏与音量控件">
+
+> **演示视频署名：**《Tears of Steel》（2012）© Blender Foundation / Blender Institute，采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 许可。上方截图、官网图片与分享卡均使用该视频的画面。
 
 ## 下载
 
@@ -120,3 +122,5 @@ swift test --disable-sandbox        # 先跑 Scripts/make-fixtures.sh
 ## 许可
 
 [MIT](LICENSE)。第三方组件与图标见 [NOTICE](NOTICE.md)：MediaPlayback（MIT）、Tabler Icons Outline v3.57.0（MIT）。三份许可证全文随应用包分发，可在「关于 NextFramePlayer → 许可与致谢」离线阅读。
+
+- 官网与 README 演示图及分享卡中的视频素材为《Tears of Steel》（2012）© Blender Foundation / Blender Institute，采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 许可（[项目页](https://mango.blender.org/)）。该视频不随应用分发。

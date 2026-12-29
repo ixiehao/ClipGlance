@@ -8,7 +8,7 @@ NextFramePlayer 是免费、MIT 许可的 macOS 视频播放器，为必须停�
 
 ## 功能
 
-- **胶片预览**：约每 82 点宽解码一张缩略图，窄窗口六格、宽窗口最多十六格。可切换整段、10 秒与 30 秒范围；点一格停到那一帧，或在胶片上拖动浏览。
+- **胶片预览**：每格都是按视频原始比例完整呈现的一帧，最高 62 点；窄窗口六格、宽窗口最多十六格。可切换整段、10 秒与 30 秒范围；点一格停到那一帧，或在胶片上拖动浏览。
 - **时间码与逐帧**：⌘J 打开的跳转框接受 `6.5`、`00:00:06.500` 或中文输入法下的全角数字。J / L 前后移动五秒；左右方向键逐帧（按住 Shift 为五帧，Option 跳到片头或片尾）；上下方向键以 5% 步进调节音量。
 - **字幕与音轨**：可选择内嵌字幕与音轨，也可加载 SRT、WebVTT、ASS/SSA 并设置同步偏移；与视频同目录的同名字幕会自动载入。
 - **画中画与全屏**：系统画中画窗口与主窗口共用同一个播放会话，开始播放后控件自动隐藏。
@@ -38,6 +38,10 @@ NextFramePlayer 是免费、MIT 许可的 macOS 视频播放器，为必须停�
 
 - [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT 许可](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [第三方声明](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
 - [v0.1.0 发布页](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0)
+
+## 演示素材
+
+- 官网页面的截图与分享图使用《Tears of Steel》（2012）© Blender Foundation / Blender Institute，采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 许可（[项目页](https://mango.blender.org/)）；该视频不随应用分发。
 
 ## 其他语言
 

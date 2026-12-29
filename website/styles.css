@@ -217,6 +217,13 @@ a:hover { text-decoration-color: currentColor; }
 }
 .shot-frame img { display: block; width: 100%; height: auto; }
 
+/* hero screenshot + demo-footage credit (Tears of Steel, CC BY 3.0) */
+.hero-shot { display: grid; gap: 10px; }
+.demo-credit { margin: 0; color: var(--c-on-band-dim); font-size: var(--fs-1); line-height: var(--lh-small); }
+.demo-credit a { color: var(--c-on-band); text-decoration-color: var(--c-on-band-line-strong); text-underline-offset: 2px; }
+.demo-credit a:hover { text-decoration-color: currentColor; }
+.foot-credit { margin: var(--sp-3) 0 0; }
+
 .proof-bar {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));

@@ -367,16 +367,19 @@
               </p>
             </aside>
           </div>
-          <figure class="shot-frame">
-            <img
-              src="../assets/player-full.webp"
-              width="1728"
-              height="972"
-              fetchpriority="high"
-              decoding="async"
-              alt="NextFramePlayer 主窗口：暂停的视频画面，下方是十格胶片预览，左侧为播放列表侧边栏与音量控件"
-            />
-          </figure>
+          <div class="hero-shot">
+            <figure class="shot-frame">
+              <img
+                src="../assets/player-full.webp"
+                width="1728"
+                height="721"
+                fetchpriority="high"
+                decoding="async"
+                alt="NextFramePlayer 主窗口：暂停的《Tears of Steel》画面，下方是八格胶片预览，右侧为播放列表侧边栏与音量控件"
+              />
+            </figure>
+            <p class="demo-credit">演示图片使用 <a href="https://mango.blender.org/" rel="noreferrer">《Tears of Steel》</a>（2012），由 Blender Foundation / Blender Institute 制作，采用 <a href="https://creativecommons.org/licenses/by/3.0/" rel="license noreferrer">CC BY 3.0</a> 许可。</p>
+          </div>
           <ul class="proof-bar">
             <li>6–16 格解码缩略图，随窗口变宽而增多</li>
             <li>全片、10 秒、30 秒三档范围</li>
@@ -397,12 +400,12 @@
             <img
               src="../assets/filmstrip.webp"
               width="1728"
-              height="126"
+              height="90"
               loading="lazy"
               decoding="async"
-              alt="胶片预览特写：由当前视频解码出的十张缩略图，播放头位于第一格"
+              alt="胶片预览特写：整段影片解码出的八格完整画面，白色播放头停在约 21 秒处"
             />
-            <figcaption>大约每 82 点宽度一格，窄窗口 6 格到 16 格。范围分全片、10 秒、30 秒三档；点一格跳到那一帧，按住拖动可连续浏览。</figcaption>
+            <figcaption>每格都是按视频原始比例完整呈现的一帧，最高 62 点；窗口从窄到宽排 6 格到 16 格。范围分全片、10 秒、30 秒三档；点一格跳到那一帧，按住拖动可连续浏览。</figcaption>
           </figure>
 
           <ul class="evidence">
@@ -971,6 +974,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           NextFramePlayer 0.1.0 (16) · MIT 许可 · MediaPlayback 与 Tabler Icons 亦为 MIT · © 2026
           <a href="https://github.com/ixiehao">ixiehao</a>
         </p>
+        <p class="demo-credit foot-credit">演示图片使用 <a href="https://mango.blender.org/" rel="noreferrer">《Tears of Steel》</a>（2012），由 Blender Foundation / Blender Institute 制作，采用 <a href="https://creativecommons.org/licenses/by/3.0/" rel="license noreferrer">CC BY 3.0</a> 许可；该视频不随应用分发。</p>
       </div>
     </footer>
   </body>

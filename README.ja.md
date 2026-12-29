@@ -4,7 +4,9 @@
 
 [ウェブサイト（日本語）](https://ixiehao.github.io/NextFramePlayer/ja/) · [English](README.md) · [简体中文](README.zh-Hans.md) · [ソースコード](https://github.com/ixiehao/NextFramePlayer) · [問題を報告](https://github.com/ixiehao/NextFramePlayer/issues/new/choose)
 
-<img src="website/assets/player-full.webp" width="880" alt="NextFramePlayer のメインウインドウ。一時停止した映像の下に 10 コマのフィルムストリップ、左にプレイリストと音量">
+<img src="website/assets/player-full.webp" width="880" alt="NextFramePlayer のメインウインドウ。一時停止した Tears of Steel の映像の下に 8 コマのフィルムストリップ、右にプレイリストと音量">
+
+> **デモ映像のクレジット：** *Tears of Steel*（2012）© Blender Foundation / Blender Institute、[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ライセンス。上のスクリーンショット、ウェブサイトの画像、共有カードにはこの映像を使用しています。
 
 ## ダウンロード
 
@@ -120,3 +122,5 @@ swift test --disable-sandbox        # 先に Scripts/make-fixtures.sh を実行
 ## ライセンス
 
 [MIT](LICENSE)。第三者コンポーネントとアイコンは [NOTICE](NOTICE.md) に記載：MediaPlayback（MIT）、Tabler Icons Outline v3.57.0（MIT）。3 つのライセンス全文はアプリバンドルに同梱され、「NextFramePlayer について → ライセンス」からオフラインで読めます。
+
+- ウェブサイトと README のデモ画像および共有カードの映像は *Tears of Steel*（2012）© Blender Foundation / Blender Institute、[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ライセンス（[プロジェクトページ](https://mango.blender.org/)）です。この動画はアプリに同梱されていません。

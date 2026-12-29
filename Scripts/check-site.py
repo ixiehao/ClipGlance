@@ -268,8 +268,11 @@ REQUIRED_BY_LANG = {
 # was 11.9 KB; the 2026-12-26 redesign added design tokens, dark-mode overrides,
 # the stacked compare table and the two-column FAQ, landing at ~22.9 KB, so the
 # budget is set just above that. Raise it only with a measured reason.
+# 2026-12-29: the Tears of Steel demo-footage credit in the hero and footer
+# (`.hero-shot`, `.demo-credit`, `.foot-credit`) took the sheet from 28,646 to
+# 29,100 bytes, so the budget moves from 28 KB to 30 KB.
 MAX_HTML_BYTES = 90 * 1024
-MAX_CSS_BYTES = 28 * 1024
+MAX_CSS_BYTES = 30 * 1024
 MAX_LOCAL_BYTES = 300 * 1024
 
 

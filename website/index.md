@@ -8,7 +8,7 @@ NextFramePlayer is a free, MIT-licensed macOS video player built to stop on one 
 
 ## Features
 
-- **Filmstrip**: one decoded thumbnail per roughly 82 points of width — six cells in a narrow window, up to sixteen in a wide one. Choose the whole clip, 10 seconds or 30 seconds; click a cell to land on that frame, or drag across the strip to browse.
+- **Filmstrip**: every cell is a complete frame at the video's own aspect ratio, up to 62 points tall — six cells in a narrow window, up to sixteen in a wide one. Choose the whole clip, 10 seconds or 30 seconds; click a cell to land on that frame, or drag across the strip to browse.
 - **Timecode and frame stepping**: ⌘J opens a jump field that accepts `6.5`, `00:00:06.500` or full-width digits. J / L move five seconds; Left and Right step one frame (hold Shift for five, Option to jump to start or end); Up and Down change volume in 5% steps.
 - **Subtitles and audio tracks**: embedded tracks, or SRT, WebVTT and ASS/SSA files with a sync offset; a matching subtitle file next to the video is picked up automatically.
 - **Picture in picture and full screen**: the system picture-in-picture window shares one playback session with the main window.
@@ -38,6 +38,10 @@ NextFramePlayer is a free, MIT-licensed macOS video player built to stop on one 
 
 - [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT License](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [Third-party notices](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
 - [Release v0.1.0](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0)
+
+## Demo footage
+
+- Website screenshots and share images show *Tears of Steel* (2012) © Blender Foundation / Blender Institute, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ([project page](https://mango.blender.org/)). The footage is not bundled with the app.
 
 ## Other languages
 

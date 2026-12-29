@@ -4,7 +4,9 @@
 
 [Website](https://ixiehao.github.io/NextFramePlayer/) · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md) · [Source](https://github.com/ixiehao/NextFramePlayer) · [Report an issue](https://github.com/ixiehao/NextFramePlayer/issues/new/choose)
 
-<img src="website/assets/player-full.webp" width="880" alt="NextFramePlayer main window: a paused video above a filmstrip of ten thumbnails, with the playlist sidebar and volume controls">
+<img src="website/assets/player-full.webp" width="880" alt="NextFramePlayer main window: a paused frame of Tears of Steel above a filmstrip of eight thumbnails, with the playlist sidebar and volume controls on the right">
+
+> **Demo footage:** *Tears of Steel* (2012) © Blender Foundation / Blender Institute, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The screenshot above, the website images and the share cards use this footage.
 
 ## Download
 
@@ -120,3 +122,5 @@ Packaging details are in the [development docs](docs/README.md); what is and is 
 ## License
 
 [MIT](LICENSE). Third-party components and icons are listed in [NOTICE](NOTICE.md): MediaPlayback (MIT) and Tabler Icons Outline v3.57.0 (MIT). All license texts ship inside the app bundle under *About NextFramePlayer → Licenses*.
+
+- Demo footage in the screenshots and share images is *Tears of Steel* (2012) © Blender Foundation / Blender Institute, used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ([project page](https://mango.blender.org/)). The footage is not bundled with the app.

@@ -8,7 +8,7 @@ NextFramePlayer は MIT ライセンスの無料 macOS 動画プレーヤーで�
 
 ## 機能
 
-- **フィルムストリップ**：幅およそ 82 ポイントごとに 1 枚のデコード済みサムネイル。狭いウィンドウで 6 コマ、広いウィンドウで最大 16 コマ。範囲はクリップ全体・10 秒・30 秒から選べ、コマをクリックするとそのフレームへ移動、ドラッグでスクラブできます。
+- **フィルムストリップ**：各コマは動画のアスペクト比のまま全画面を表示し、高さは最大 62 ポイント。狭いウィンドウで 6 コマ、広いウィンドウで最大 16 コマ。範囲はクリップ全体・10 秒・30 秒から選べ、コマをクリックするとそのフレームへ移動、ドラッグでスクラブできます。
 - **タイムコードとコマ送り**：⌘J の移動欄は `6.5`、`00:00:06.500`、全角数字を受け付けます。J / L で 5 秒、左右の矢印キーで 1 コマ（Shift で 5 コマ、Option で先頭または末尾へ）、上下の矢印キーで音量を 5% ずつ変更します。
 - **字幕と音声トラック**：内蔵トラックを選ぶか、SRT・WebVTT・ASS/SSA を同期オフセット付きで読み込みます。動画の隣に同名の字幕ファイルがあれば自動で読み込みます。
 - **ピクチャ・イン・ピクチャとフルスクリーン**：システムのピクチャ・イン・ピクチャはメインウィンドウと 1 つの再生セッションを共有します。
@@ -38,6 +38,10 @@ NextFramePlayer は MIT ライセンスの無料 macOS 動画プレーヤーで�
 
 - [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT ライセンス](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [サードパーティ通知](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
 - [v0.1.0 リリース](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0)
+
+## デモ映像
+
+- ウェブサイトのスクリーンショットと共有画像には *Tears of Steel*（2012）© Blender Foundation / Blender Institute を使用しています。[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ライセンス（[プロジェクトページ](https://mango.blender.org/)）。この映像はアプリに同梱されていません。
 
 ## ほかの言語
 

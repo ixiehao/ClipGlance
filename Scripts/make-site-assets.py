@@ -2,12 +2,18 @@
 """Build the public website and social-share images from the release capture.
 
 Reproducible export record: same inputs, same parameters, same bytes. Every
-raster in website/assets is generated here from a real 0.1.0 (15) capture, the
+raster in website/assets is generated here from a real 0.1.0 (16) capture, the
 packaged app icon and the three host projects' published screenshots. Nothing
 is hand-edited afterwards, so the site can never drift from the shipped build
 without this script being re-run.
 
     python3 Scripts/make-site-assets.py --shot <capture.png>
+
+The capture is the real app showing the demo excerpt of *Tears of Steel* (2012)
+(Blender Foundation / Blender Institute, CC BY 3.0) at 00:00:21.000. That
+footage is credited on every page, in every README and on the share cards; the
+credit is also written into the manifest and the export record (EXPORTS.md).
+The footage is not part of the app and ships with no download.
 
 The share cards use the unified template (Scripts/unified_social_card.py) shared
 with the other products: brand row, two-line headline, description, footer and
@@ -36,6 +42,25 @@ from unified_social_card import render as render_card  # noqa: E402
 
 INK = (18, 22, 28)  # host-screenshot letterbox fill
 
+# Geometry of the release capture: the 1080x451 pt Build 16 window at 2x, with
+# the video, the playlist sidebar on the right and the filmstrip band measured
+# at x 28..2132, y 642..752 (eight complete frames, white playhead at 21.0 s).
+CAPTURE_PX = (2160, 902)
+FILMSTRIP_BOX = (28, 642, 2132, 752)
+
+# Source footage behind the screenshots, README image and share cards.
+DEMO_FOOTAGE = {
+    "title": "Tears of Steel (2012)",
+    "author": "Blender Foundation / Blender Institute",
+    "license": "CC BY 3.0",
+    "licenseURL": "https://creativecommons.org/licenses/by/3.0/",
+    "projectURL": "https://mango.blender.org/",
+    "excerpt": "ShotMap-demo-60s.mov (60.5 s, 1280x534 H.264, frame shown at 00:00:21.000)",
+    "excerptSHA256": "1d6c457a6b62f768055a4288b883bb15cf3f59726b5af61da4c72b886eba7c4e",
+    "sourceMovie": "https://download.blender.org/demo/movies/ToS/tears_of_steel_720p.mov",
+    "sourceMovieSHA256": "efa9062d9cdb7a338e40ad530dfdf234806743f29ae6a1a136b97ece4e588e8f",
+}
+
 # Unified social card copy. The layout itself lives in Scripts/unified_social_card.py,
 # shared with the other products; only the palette and copy below are project specific.
 # Palette: the project VI ink #12161C, warmed towards the icon's amber in the corner,
@@ -52,20 +77,21 @@ PRODUCT = {
         "lines": ["Find the", "exact frame."],
         "desc": "Filmstrip previews, frame-exact seeking and an embeddable Swift player kit.",
         "label": "Frame-accurate playback",
-        "detail": "Filmstrip · Frame step · Kit",
+        # Credit line on the card: the screenshot is a frame of this footage.
+        "detail": "Demo: Tears of Steel · CC BY 3.0",
     },
     "copy": {
         "zh": {
             "lines": ["快速浏览，", "精确到帧。"],
             "desc": "原生 macOS 播放，胶片预览与精准寻帧，另附可嵌入的播放器模块。",
             "label": "精准到帧的播放",
-            "detail": "胶片预览 · 逐帧 · 组件",
+            "detail": "演示视频：《Tears of Steel》· CC BY 3.0",
         },
         "ja": {
             "lines": ["速く見て、", "フレーム単位で正確に。"],
             "desc": "macOS ネイティブ再生。フィルムストリップと組み込み可能なプレーヤー Kit。",
             "label": "フレーム単位の再生",
-            "detail": "フィルムストリップ · コマ送り · Kit",
+            "detail": "デモ映像：Tears of Steel · CC BY 3.0",
         },
     },
     "footer": {
@@ -104,6 +130,36 @@ def guard_card(path: Path, github: bool) -> dict:
     }
 
 
+def render_checked(lang: str, out: Path, github: bool) -> dict:
+    """Render one share card and run the pixel guard on it.
+
+    Headless Chrome occasionally leaves an unpainted white rectangle in the
+    bottom-right corner of a screenshot. The layout is deterministic, so two
+    renders of the same HTML are byte-identical; a mismatching pair means a
+    paint glitch and is rendered again rather than shipped.
+    """
+    scratch = out.with_name(f"{out.stem}.retry{out.suffix}")
+    last = None
+    try:
+        for attempt in range(1, 6):
+            render_card(PRODUCT, lang, out, github=github)
+            render_card(PRODUCT, lang, scratch, github=github)
+            same = out.read_bytes() == scratch.read_bytes()
+            try:
+                result = guard_card(out, github=github)
+            except AssertionError as exc:
+                last = exc
+                print(f"{out.name}: guard failed on attempt {attempt}: {exc}", file=sys.stderr)
+                continue
+            if same:
+                return result
+            last = AssertionError(f"{out.name}: two renders of the same card differed (paint glitch)")
+            print(f"{out.name}: paint glitch on attempt {attempt}, re-rendering", file=sys.stderr)
+    finally:
+        scratch.unlink(missing_ok=True)
+    raise SystemExit(str(last))
+
+
 def save_webp(image: Image.Image, out: Path, quality: int = 88) -> int:
     out.parent.mkdir(parents=True, exist_ok=True)
     image.convert("RGB").save(out, "WEBP", quality=quality, method=6)
@@ -112,7 +168,7 @@ def save_webp(image: Image.Image, out: Path, quality: int = 88) -> int:
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--shot", required=True, help="full-window capture of 0.1.0 (15)")
+    parser.add_argument("--shot", required=True, help="full-window 2160x902 capture of 0.1.0 (16) showing the Tears of Steel excerpt")
     parser.add_argument("--icon", default=str(REPO / "Packaging" / "AppIcon.icns"))
     parser.add_argument("--shotmap", default=str(WORKSPACE / "ShotMap/website/assets/workspace-en-1280.webp"))
     parser.add_argument("--shotmap-zh", default=str(WORKSPACE / "ShotMap/website/assets/workspace-zh-1280.webp"))
@@ -122,6 +178,10 @@ def main() -> int:
 
     shot_path = Path(args.shot).expanduser()
     shot = Image.open(shot_path).convert("RGB")
+    if shot.size != CAPTURE_PX:
+        raise SystemExit(
+            f"{shot_path.name}: expected a {CAPTURE_PX[0]}x{CAPTURE_PX[1]} capture, got {shot.width}x{shot.height}"
+        )
 
     icon_png = Path("/tmp/nfp-site-icon.png")
     subprocess.run(
@@ -136,7 +196,7 @@ def main() -> int:
     hero = shot.resize((1728, int(shot.height * 1728 / shot.width)), Image.LANCZOS)
     hero_bytes = save_webp(hero, ASSETS / "player-full.webp", 88)
 
-    band = shot.crop((20, 946, 1800, 1076))
+    band = shot.crop(FILMSTRIP_BOX)
     band = band.resize((1728, int(band.height * 1728 / band.width)), Image.LANCZOS)
     band_bytes = save_webp(band, ASSETS / "filmstrip.webp", 90)
 
@@ -165,13 +225,11 @@ def main() -> int:
     cards = {}
     for lang in ("en", "zh", "ja"):
         out = SOCIAL / f"og-{lang}.png"
-        render_card(PRODUCT, lang, out)
-        cards[lang] = guard_card(out, github=False)
+        cards[lang] = render_checked(lang, out, github=False)
         cards[lang]["bytes"] = out.stat().st_size
 
     gh_out = SOCIAL / "github-preview.png"
-    render_card(PRODUCT, "en", gh_out, github=True)
-    cards["github"] = guard_card(gh_out, github=True)
+    cards["github"] = render_checked("en", gh_out, github=True)
     cards["github"]["bytes"] = gh_out.stat().st_size
 
     def sha(path: Path) -> str:
@@ -180,6 +238,7 @@ def main() -> int:
     manifest = {
         "source_capture": shot_path.name,
         "source_capture_px": shot.size,
+        "demo_footage": DEMO_FOOTAGE,
         "outputs": {
             "icon-512.png": {"bytes": (ASSETS / "icon-512.png").stat().st_size, "sha256": sha(ASSETS / "icon-512.png")[:16]},
             "player-full.webp": {"bytes": hero_bytes, "px": hero.size, "sha256": sha(ASSETS / "player-full.webp")[:16]},
@@ -199,7 +258,10 @@ def main() -> int:
         "参数：底色 `#12161C` → 右下 `#332B22` 的 125° 渐变、纸白 `#FFFFFF`、琥珀 `#E6A64E`、辅文 `#CBD0D6`；分享卡 1200×630 PNG，GitHub 预览 1280×640。",
         "字体：SF Pro（拉丁）/ Hiragino Sans GB（中日文），仅系统字体，无外部下载；渲染为无头 Chrome（与 2026-12-25 七款同源模板）。",
         "",
-        f"来源截图：`{shot_path.name}`（{shot.size[0]}×{shot.size[1]}，0.1.0 (15) 实包）",
+        f"来源截图：`{shot_path.name}`（{shot.size[0]}×{shot.size[1]}，0.1.0 (16) 实包，窗口 1080×451 pt @2x）",
+        "",
+        f"演示素材：{DEMO_FOOTAGE['title']} © {DEMO_FOOTAGE['author']}，[{DEMO_FOOTAGE['license']}]({DEMO_FOOTAGE['licenseURL']})，项目页 {DEMO_FOOTAGE['projectURL']}。"
+        f"官网、README 与分享卡里的视频画面及胶片缩略图均取自 `{DEMO_FOOTAGE['excerpt']}`（片段 SHA-256 `{DEMO_FOOTAGE['excerptSHA256'][:16]}…`；源片 {DEMO_FOOTAGE['sourceMovie']}，SHA-256 `{DEMO_FOOTAGE['sourceMovieSHA256'][:16]}…`）。该视频不随应用分发。",
         "",
         "| 文件 | 尺寸 | 字节 | SHA-256 前 16 位 |",
         "| --- | --- | --- | --- |",

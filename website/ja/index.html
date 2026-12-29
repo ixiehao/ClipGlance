@@ -367,16 +367,19 @@
               </p>
             </aside>
           </div>
-          <figure class="shot-frame">
-            <img
-              src="../assets/player-full.webp"
-              width="1728"
-              height="972"
-              fetchpriority="high"
-              decoding="async"
-              alt="NextFramePlayer のメインウインドウ。一時停止した映像の下に 10 コマのフィルムストリップ、左にプレイリストと音量"
-            />
-          </figure>
+          <div class="hero-shot">
+            <figure class="shot-frame">
+              <img
+                src="../assets/player-full.webp"
+                width="1728"
+                height="721"
+                fetchpriority="high"
+                decoding="async"
+                alt="NextFramePlayer のメインウインドウ。一時停止した Tears of Steel の映像の下に 8 コマのフィルムストリップ、右にプレイリストと音量"
+              />
+            </figure>
+            <p class="demo-credit">デモ画像には <a href="https://mango.blender.org/" rel="noreferrer">Tears of Steel</a>（2012）を使用しています。Blender Foundation / Blender Institute 制作、<a href="https://creativecommons.org/licenses/by/3.0/" rel="license noreferrer">CC BY 3.0</a> ライセンス。</p>
+          </div>
           <ul class="proof-bar">
             <li>6〜16 コマのデコード済みサムネイル（幅に応じて変化）</li>
             <li>クリップ全体・10 秒・30 秒の 3 段階</li>
@@ -397,12 +400,12 @@
             <img
               src="../assets/filmstrip.webp"
               width="1728"
-              height="126"
+              height="90"
               loading="lazy"
               decoding="async"
-              alt="フィルムストリップの拡大。現在の動画からデコードした 10 枚のサムネイルと、先頭コマの再生ヘッド"
+              alt="フィルムストリップの拡大。クリップ全体からデコードした 8 コマの完全なフレームと、約 21 秒の位置にある白い再生ヘッド"
             />
-            <figcaption>ウインドウ幅 82 ポイントごとに 1 コマをデコードして並べます。狭いウインドウでは 6 コマから、広いウインドウでは最大 16 コマまで。範囲はクリップ全体・10 秒・30 秒の 3 段階。コマをクリックするとそのフレームに移動し、ドラッグで連続して確認できます。</figcaption>
+            <figcaption>各コマは動画のアスペクト比のまま全画面を表示し、高さは最大 62 ポイント。狭いウインドウでは 6 コマから、広いウインドウでは最大 16 コマまで。範囲はクリップ全体・10 秒・30 秒の 3 段階。コマをクリックするとそのフレームに移動し、ドラッグで連続して確認できます。</figcaption>
           </figure>
 
           <ul class="evidence">
@@ -973,6 +976,7 @@ PlayerView(session: session, markers: markers, language: .system)
           NextFramePlayer 0.1.0 (16) · MIT ライセンス · MediaPlayback と Tabler Icons も MIT · © 2026
           <a href="https://github.com/ixiehao">ixiehao</a>
         </p>
+        <p class="demo-credit foot-credit">デモ画像には <a href="https://mango.blender.org/" rel="noreferrer">Tears of Steel</a>（2012）を使用しています。Blender Foundation / Blender Institute 制作、<a href="https://creativecommons.org/licenses/by/3.0/" rel="license noreferrer">CC BY 3.0</a> ライセンス。この映像はアプリに同梱されていません。</p>
       </div>
     </footer>
   </body>
