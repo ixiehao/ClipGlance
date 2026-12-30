@@ -1,13 +1,46 @@
 #!/bin/bash
 # kit-status.sh — 显示 NextFramePlayerKit 版本、冻结输入和宿主实际版本锁。
-# 用法: Scripts/kit-status.sh [Kit仓库路径]   （默认: 脚本所在仓库）
+# 用法: Scripts/kit-status.sh [--releases] [Kit仓库路径] （默认: 脚本所在仓库）
 set -euo pipefail
+
+RELEASES_ONLY=false
+if [[ "${1:-}" == "--releases" ]]; then
+    RELEASES_ONLY=true
+    shift
+fi
+if [[ "$#" -gt 1 ]]; then
+    printf '用法: %s [--releases] [Kit仓库路径]\n' "$0" >&2
+    exit 2
+fi
 
 KIT="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
 cd "$KIT"
 KIT=$(pwd -P)
 MANIFEST="$KIT/KitVersion.json"
 [[ -f "$MANIFEST" ]] || { printf '错误: 未找到 %s\n' "$MANIFEST" >&2; exit 1; }
+
+print_registered_releases() {
+    python3 - "$MANIFEST" <<'PYTHON'
+import json
+import sys
+from pathlib import Path
+
+manifest = json.loads(Path(sys.argv[1]).read_text())
+print("== 清单登记的公开发行状态（未执行网络或发行包验证） ==")
+print(f"Kit {manifest['version']} · {manifest['tag']} · {manifest['baselineCommit']}")
+for host in manifest["integratedHosts"]:
+    contains = host["publicReleaseContainsKit"]
+    if type(contains) is not bool:
+        raise ValueError(f"{host['host']}: publicReleaseContainsKit must be boolean")
+    state = "已包含 Kit" if contains else "尚未包含 Kit"
+    print(f"{host['host']} · {host['branch']} · {host['kitCommit']} · {host['publicRelease']} · {state}")
+PYTHON
+}
+
+if [[ "$RELEASES_ONLY" == true ]]; then
+    print_registered_releases
+    exit
+fi
 
 VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$MANIFEST")
 TAG=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tag"])' "$MANIFEST")

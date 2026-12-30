@@ -41,9 +41,7 @@
 
 已经拥有播放区域和控制栏的宿主可单独嵌入 `EmbeddedFilmstrip(session:markers:range:)`，使用同一会话的时间范围、增量取帧缓存、精确指针定位、标记带和无 seek 悬停预览。宿主可以传入本地化标签、活动通知和标记点击回调。`seekAndWait(to:resumePlayback:tolerance:)` 直接等待本次原生定位结果，默认零容差。成功时返回对应的 `PlaybackMoment`。调用方取消等待、切换媒体或后续请求取代本次定位时返回 `nil`。取消仅中止仍属于该请求的传输，避免误恢复播放或取消更新的定位。`pauseAndCancelPendingTransport()` 供宿主取消选择或关闭预览时退役未完成手势。
 
-宿主首次接入后保留其业务适配层，日常更新通过切换 Kit 依赖到明确的源码提交或版本后重新构建、回归验证。公开源码仓为 [ixiehao/NextFramePlayer](https://github.com/ixiehao/NextFramePlayer)，当前模块冻结在 `Kit-v0.2.2`（`07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed`）。三款现有宿主继续使用已经验收的本地路径与 `Kit-v0.2.1` 版本锁。新宿主可按下文固定该公开提交。
-
-Kit 的版本管理、宿主锁文件、统一升级脚本与回归验收要求见公用规范 [Kit接入与更新规范](Kit接入与更新规范.md)；版本清单在仓库根目录 `KitVersion.json`，状态自查用 `Scripts/kit-status.sh`，宿主升级用 `Scripts/kit-host-upgrade.sh`。
+宿主首次接入后保留业务适配层，按 [Kit 接入与更新规范](Kit接入与更新规范.md) 切换至明确的源码提交或版本后重新构建、回归验证。实际冻结版本、提交和各宿主登记状态以 [KitVersion.json](../KitVersion.json) 为准；运行 `bash Scripts/kit-status.sh --releases` 一次查看登记分支、Kit 提交和公开发行包含状态，运行 `bash Scripts/kit-status.sh` 核对本机真实版本锁、冻结输入与标签。登记只代表清单记录，实际公开发行须独立核对标签、包与公开回读证据；缺少证据时不更新登记。宿主升级使用 `Scripts/kit-host-upgrade.sh`。
 
 宿主应用加入本项目路径依赖，目标依赖选取 `NextFramePlayerKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。假设工作区项目目录相邻，例如在现有 Package.swift 的对应数组中加入：
 
@@ -110,22 +108,7 @@ struct HostPreview: View {
 
 ## 验证
 
-```sh
-bash Scripts/make-fixtures.sh
-bash Scripts/make-fixtures.sh quality
-bash Scripts/make-fixtures.sh --out .build/seek-fixtures flash
-bash Scripts/make-fixtures.sh --out .build/subtitle-fixtures subtitles
-bash Scripts/make-audio-fixture.sh
-bash Scripts/make-build14-fixtures.sh
-NEXTFRAMEPLAYER_TEST_VIDEO="$PWD/.build/qa-fixtures/h264-640x360-30fps-12s.mp4" \
-NEXTFRAMEPLAYER_TEST_FLASH_VIDEO="$PWD/.build/seek-fixtures/h264-flash-320x180-120s.mp4" \
-NEXTFRAMEPLAYER_TEST_SUBTITLE_VIDEO="$PWD/.build/subtitle-fixtures/h264-subtitles-640x360-30fps-12s.mp4" \
-NEXTFRAMEPLAYER_TEST_AUDIO_VIDEO="$PWD/.build/qa-fixtures/h264-audio-tracks-640x360-30fps-12s.mp4" swift test --disable-sandbox
-bash Scripts/check-compatibility.sh
-bash Scripts/probe-range-loop.sh
-```
-
-无视频夹具时原生媒体集成测试显式跳过。本地数据库测试生成临时 SQLite、模拟用户标记及真实文件 stat，断言路径匹配、指纹复核、异常时间、已删除标记、内部收藏和只读字节保持。FFmpeg 只用于开发生成视频夹具；构建和运行原型均不依赖它。完整操作和兼容矩阵判定口径见 [测试文档](TESTING.md)。
+全量夹具生成、带齐媒体环境变量的测试、兼容矩阵与 A–B 循环探针统一执行 [测试文档的快速开始](TESTING.md#一快速开始)。无夹具时原生媒体集成测试会跳过，需据实记录，不能作为全量通过。数据库测试使用临时 SQLite，覆盖路径匹配、指纹复核、异常时间、已删除标记、内部收藏和只读字节保持。FFmpeg 仅供开发生成视频夹具，构建与运行不依赖它。
 
 在实际 App 中检查打开、横竖屏和旋转视频的窗口贴合、胶片条点击拖动、滚轮反向、Option 细微定位、播放恢复、逐帧、换片、窄窗口、标记与标签筛选、断开和刷新。真实触控板与鼠标手感需在实体设备核验。回归素材和验证结论留在工作区维护记录。
 
@@ -145,4 +128,4 @@ Intel 实机尚未验证：`x86_64` 包能交叉编译、打包与签名，但�
 
 ## 后续路线
 
-ShotMap、VideoLocator、MP4Flow 都已在集成分支 `codex/nextframeplayer-integration` 按 `Kit-v0.2.1` 接入同一个播放器并通过各自业务验收；**当前公开发行版（ShotMap v0.2.27、MP4Flow v1.6.1、VideoLocator v0.4.0）尚未包含 NextFramePlayerKit**，在各宿主把集成分支并入公开发行版之前，对外只能说「集成分支已接入并验证」。后续重点从「逐个接入」转为「基线一致与公开发行同步」：新增宿主一律走 `docs/Kit接入与更新规范.md` 的版本锁与回归清单，Kit 升级先在一处验证再整体推进；宿主发布时同步更新 `KitVersion.json` 的 `integratedHosts` 与 `publicReleaseContainsKit`。产品侧继续观察独立浏览器的定位效率、实体滚轮与触控板手势、更多格式的可选兼容提供者、跨应用文件时间交接及长期书签。
+宿主接入和公开发行同步按 [Kit 接入与更新规范](Kit接入与更新规范.md) 的版本锁与回归清单执行；Kit 升级先在一处验证再整体推进，宿主发布并回读确认后更新 `KitVersion.json` 的 `integratedHosts` 登记。登记分支验收与正式发行分别核对。产品侧继续观察独立浏览器的定位效率、实体滚轮与触控板手势、更多格式的可选兼容提供者、跨应用文件时间交接及长期书签。

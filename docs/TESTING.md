@@ -9,6 +9,24 @@
 
 ## 一、快速开始
 
+在能够访问 AVFoundation 解码及 AppKit 显示的 macOS 会话中，使用以下命令运行全量媒体 QA。
+
+```sh
+python3 -B Scripts/verify.py qa
+```
+
+它复用下方六组夹具生成命令、Swift 测试、兼容矩阵和 A–B 探针，自动指定合成夹具路径。每次运行在 `.build/qa-results/verify-qa-*/` 保留独立日志、`summary.json`、兼容矩阵及探针明细。缺少夹具时阻止媒体测试。测试跳过、探针覆盖不完整或任一命令失败均返回非零。报告中的 `blocked` 表示前置步骤未完成。
+
+官网或 Kit 维护工具也有独立的本地检查入口。
+
+```sh
+python3 -B Scripts/verify.py checks
+```
+
+这个入口运行官网校验、Kit 升级与更新提醒脚本测试、维护入口自身的回归测试，以及暂存区和工作树的 `git diff --check`。Kit 登记发行与本机版本锁状态同时打印，并以 `informational` 记录。实际宿主业务验收、公开发行回读、真实 App 操作和安装包验证仍使用对应的原有入口。每次运行的日志和摘要保存在 `.build/qa-results/verify-checks-*/`。
+
+各阶段的独立命令保留在下方，便于定向复测和诊断。
+
 ```sh
 # 1. 生成夹具（首次或需要重建时）
 bash Scripts/make-fixtures.sh
@@ -32,7 +50,7 @@ bash Scripts/check-compatibility.sh
 bash Scripts/probe-range-loop.sh
 ```
 
-全量验收请运行上面的整组命令。只生成主夹具时，缺少其他素材的原生用例会跳过。
+全量媒体 QA 默认使用本节开头的 `verify.py qa`，逐项命令用于定向复测和诊断。只生成主夹具时，缺少其他素材的原生用例会跳过。
 
 前置依赖：
 
@@ -40,7 +58,8 @@ bash Scripts/probe-range-loop.sh
 | --- | --- | --- |
 | Xcode / Swift 工具链 | 编译与测试 | 无法构建 |
 | FFmpeg（`brew install ffmpeg`，需支持 `-display_rotation`） | 生成夹具 | 只影响夹具生成，不影响已有夹具的测试 |
-| bash | 两个脚本 | macOS 自带 3.2 即可，脚本未使用 bash 4 语法 |
+| bash | 夹具与探针脚本 | macOS 自带 3.2 即可，脚本未使用 bash 4 语法 |
+| Python 3.10+ | 一键维护入口与工具回归 | 可继续使用独立的 shell 命令 |
 
 ## 二、夹具清单
 
