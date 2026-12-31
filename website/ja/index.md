@@ -1,10 +1,12 @@
-# NextFramePlayer — フレーム単位で正確な macOS 動画プレーヤー
+# ClipGlance — フレーム単位で正確な macOS 動画プレーヤー
+
+以前のインストーラーやスクリーンショットには旧名称 NextFramePlayer が表示されることがあります。プロジェクトとダウンロードはこのサイトで引き続き提供します。
 
 > 軽量・無料（MIT）の macOS 動画プレーヤー。フィルムストリップ、⌘J のタイムコード移動、コマ送り、PNG 書き出し、更新確認付き。組み込み用 Swift Kit 付き。
 
-<https://ixiehao.github.io/NextFramePlayer/ja/>
+<https://ixiehao.github.io/ClipGlance/ja/>
 
-NextFramePlayer は MIT ライセンスの無料 macOS 動画プレーヤーで、1 コマを確かめて止まるために作られています。タイムライン下のフィルムストリップ、追従のよいコマ送り、⌘J のタイムコード移動、A–B ループ、確認したコマの PNG 書き出しを備えています。同じプレーヤーが NextFramePlayerKit として Swift パッケージでも提供され、ほかの Mac アプリに組み込めます。
+ClipGlance は MIT ライセンスの無料 macOS 動画プレーヤーで、1 コマを確かめて止まるために作られています。タイムライン下のフィルムストリップ、追従のよいコマ送り、⌘J のタイムコード移動、A–B ループ、確認したコマの PNG 書き出しを備えています。同じプレーヤーが NextFramePlayerKit として Swift パッケージでも提供され、ほかの Mac アプリに組み込めます。
 
 ## 機能
 
@@ -23,28 +25,28 @@ NextFramePlayer は MIT ライセンスの無料 macOS 動画プレーヤーで�
 - 再生できる：.mp4、.mov、.m4v、.ts の H.264（avc1、High 10 10-bit を含む）、.mp4、.mov の hvc1 タグ付き HEVC（HDR10 10-bit を含む）、.mov の ProRes 422 HQ、.mpg の MPEG-2、AAC 音声、内蔵 mov_text と外部の SRT・WebVTT・ASS/SSA。
 - 再生できない：hev1 タグの HEVC、MKV、WebM（VP9）、AVI（MPEG-4 Part 2）、WMV、FLV。AV1（av01）は M1 Pro ではデコードされません。
 - 開けないファイルは [MP4Flow](https://github.com/ixiehao/MP4Flow) で標準的な MP4 に変換できます。
-- 2026-12-26、macOS 27.3、Apple M1 Pro で実測。表はページの [#formats](https://ixiehao.github.io/NextFramePlayer/#formats) にあります。
+- 2026-12-26、macOS 27.3、Apple M1 Pro で実測。表はページの [#formats](https://ixiehao.github.io/ClipGlance/#formats) にあります。
 
 ## Kit
 
-- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) はアプリ本体が使っているのと同じプレーヤーを Swift パッケージにしたものです。バージョン 0.2.2（タグ `Kit-v0.3.1`）。ShotMap、VideoLocator、MP4Flow が組み込んでいます。
+- [NextFramePlayerKit](https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md) はアプリ本体が使っているのと同じプレーヤーを Swift パッケージにしたものです。バージョン 0.2.2（タグ `Kit-v0.3.1`）。ClipArray、ClipLocate、MP4Flow が組み込んでいます。
 
 ## ダウンロード
 
-**NextFramePlayer 0.2.0 · Kit 0.3.1 · macOS 13+**
+**ClipGlance 0.2.0 · Kit 0.3.1 · macOS 13+**
 
-- [Apple シリコン ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
-- [Intel ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
-- [SHA-256 チェックサム](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt)
+- [Apple シリコン ZIP](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
+- [Intel ZIP](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
+- [SHA-256 チェックサム](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/SHA256SUMS.txt)
 
 Mac のチップに合う ZIP を展開し、アプリを「アプリケーション」に移動してください。両版とも Developer ID 署名・Apple 公証済みです。Intel 版は Rosetta で検証済みですが、Intel 実機と旧対応 macOS は未検証です。
 
-オプションの互換バックエンドには LGPL 2.1 以降の FFmpeg と libmpv を使用しています。対応するソース、ライセンス、パッチ、ローカル置換手順を各アプリに同梱しています。 [対応するソースとランタイム (arm64)](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [ビルドツール](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL の配布通知](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt).
+オプションの互換バックエンドには LGPL 2.1 以降の FFmpeg と libmpv を使用しています。対応するソース、ライセンス、パッチ、ローカル置換手順を各アプリに同梱しています。 [対応するソースとランタイム (arm64)](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [ビルドツール](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL の配布通知](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/LGPL-NOTICE.txt).
 
 ## ソース
 
-- [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT ライセンス](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [サードパーティ通知](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
-- [v0.1.0 リリース](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0)
+- [GitHub](https://github.com/ixiehao/ClipGlance) · [MIT ライセンス](https://github.com/ixiehao/ClipGlance/blob/main/LICENSE) · [サードパーティ通知](https://github.com/ixiehao/ClipGlance/blob/main/NOTICE.md)
+- [v0.1.0 リリース](https://github.com/ixiehao/ClipGlance/releases/tag/v0.2.0)
 
 ## デモ映像
 
@@ -52,7 +54,7 @@ Mac のチップに合う ZIP を展開し、アプリを「アプリケーシ�
 
 ## ほかの言語
 
-- [English](https://ixiehao.github.io/NextFramePlayer/index.md)
-- [简体中文](https://ixiehao.github.io/NextFramePlayer/zh/index.md)
+- [English](https://ixiehao.github.io/ClipGlance/index.md)
+- [简体中文](https://ixiehao.github.io/ClipGlance/zh/index.md)
 
 MIT ライセンスのインターフェースアイコンを提供する Paweł Kuna と Tabler Icons の貢献者に感謝します。 [Tabler Icons](https://github.com/tabler/tabler-icons) · [MIT](../assets/tabler-icons-LICENSE.txt).

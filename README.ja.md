@@ -1,24 +1,26 @@
-# NextFramePlayer
+# ClipGlance
+
+> 以前のインストーラーやスクリーンショットには旧名称 NextFramePlayer が表示されることがあります。プロジェクトとダウンロードはこのサイトで引き続き提供します。
 
 **速く見て、フレーム単位で正確に。** AVFoundation を使った軽量な macOS ネイティブ動画プレーヤーです。タイムラインの下には実際にデコードしたフィルムストリップが並び、トラックパッドの操作に追従し、クリックしたコマでそのまま停止します。同じプレーヤーは Swift パッケージ **NextFramePlayerKit** として、自分の Mac アプリに組み込めます。
 
-[ウェブサイト（日本語）](https://ixiehao.github.io/NextFramePlayer/ja/) · [English](README.md) · [简体中文](README.zh-Hans.md) · [ソースコード](https://github.com/ixiehao/NextFramePlayer) · [問題を報告](https://github.com/ixiehao/NextFramePlayer/issues/new/choose)
+[ウェブサイト（日本語）](https://ixiehao.github.io/ClipGlance/ja/) · [English](README.md) · [简体中文](README.zh-Hans.md) · [ソースコード](https://github.com/ixiehao/ClipGlance) · [問題を報告](https://github.com/ixiehao/ClipGlance/issues/new/choose)
 
-<img src="website/assets/player-full.webp" width="880" alt="NextFramePlayer のメインウインドウ。一時停止した Tears of Steel の映像の下に 8 コマのフィルムストリップ、右にプレイリストと音量">
+<img src="website/assets/player-full.webp" width="880" alt="ClipGlance のメインウインドウ。一時停止した Tears of Steel の映像の下に 8 コマのフィルムストリップ、右にプレイリストと音量">
 
 > **デモ映像のクレジット：** *Tears of Steel*（2012）© Blender Foundation / Blender Institute、[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ライセンス。上のスクリーンショット、ウェブサイトの画像、共有カードにはこの映像を使用しています。
 
 ## ダウンロード
 
-**NextFramePlayer 0.2.0 · Kit 0.3.1 · macOS 13+**
+**ClipGlance 0.2.0 · Kit 0.3.1 · macOS 13+**
 
-- [Apple シリコン ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
-- [Intel ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
-- [SHA-256 チェックサム](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt)
+- [Apple シリコン ZIP](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
+- [Intel ZIP](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
+- [SHA-256 チェックサム](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/SHA256SUMS.txt)
 
 Mac のチップに合う ZIP を展開し、アプリを「アプリケーション」に移動してください。両版とも Developer ID 署名・Apple 公証済みです。Intel 版は Rosetta で検証済みですが、Intel 実機と旧対応 macOS は未検証です。
 
-オプションの互換バックエンドには LGPL 2.1 以降の FFmpeg と libmpv を使用しています。対応するソース、ライセンス、パッチ、ローカル置換手順を各アプリに同梱しています。 [対応するソースとランタイム (arm64)](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [ビルドツール](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL の配布通知](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt).
+オプションの互換バックエンドには LGPL 2.1 以降の FFmpeg と libmpv を使用しています。対応するソース、ライセンス、パッチ、ローカル置換手順を各アプリに同梱しています。 [対応するソースとランタイム (arm64)](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [ビルドツール](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL の配布通知](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/LGPL-NOTICE.txt).
 
 ## 機能
 
@@ -44,11 +46,11 @@ Mac のチップに合う ZIP を展開し、アプリを「アプリケーシ�
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
+.package(url: "https://github.com/ixiehao/ClipGlance.git",
          revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
 
 // ホスト target の依存
-.product(name: "NextFramePlayerKit", package: "NextFramePlayer")
+.product(name: "NextFramePlayerKit", package: "ClipGlance")
 ```
 
 ```swift
@@ -62,11 +64,11 @@ PlayerView(session: session, markers: markers, language: .japanese)
 
 ### 組み込み済みのアプリ
 
-| | ShotMap | Video Locator | MP4Flow |
+| | ClipArray | ClipLocate | MP4Flow |
 | --- | --- | --- | --- |
-| 画面 | <img src="website/assets/hosts/shotmap-en.webp" width="230" alt="ShotMap のワークスペース。動画の絵コンテグリッド"> | <img src="website/assets/hosts/videolocator.webp" width="230" alt="Video Locator のライブラリウインドウ。ローカルの動画ファイル一覧"> | <img src="website/assets/hosts/mp4flow.webp" width="230" alt="MP4Flow の変換キューとトリミングプレビュー"> |
+| 画面 | <img src="website/assets/hosts/shotmap-en.webp" width="230" alt="ClipArray のワークスペース。動画の絵コンテグリッド"> | <img src="website/assets/hosts/videolocator.webp" width="230" alt="ClipLocate のライブラリウインドウ。ローカルの動画ファイル一覧"> | <img src="website/assets/hosts/mp4flow.webp" width="230" alt="MP4Flow の変換キューとトリミングプレビュー"> |
 | 用途 | 動画の絵コンテとフレームシート。プレーヤーはレビュー用ワークスペースの中に | 説明文でローカル素材を検索し、結果を同じフィルムストリップで開いてタグを書き戻す | MP4 変換と軽い編集。トリミングのプレビューとフレーム確認にプレーヤーを使用 |
-| リンク | [github.com/ixiehao/ShotMap](https://github.com/ixiehao/ShotMap) | [github.com/ixiehao/VideoLocator](https://github.com/ixiehao/VideoLocator) | [github.com/ixiehao/MP4Flow](https://github.com/ixiehao/MP4Flow) |
+| リンク | [github.com/ixiehao/ShotMap](https://github.com/ixiehao/ClipArray) | [github.com/ixiehao/VideoLocator](https://github.com/ixiehao/ClipLocate) | [github.com/ixiehao/MP4Flow](https://github.com/ixiehao/MP4Flow) |
 
 ## 主なショートカット
 
@@ -83,12 +85,12 @@ PlayerView(session: session, markers: markers, language: .japanese)
 | 音量 ±5% / ミュート | ↑ / ↓ · M |
 | 設定 | ⌘, |
 
-その他（回転、パネル、全画面、実際のサイズ、映像情報）は「ヘルプ → NextFramePlayer ヘルプ」にあります。
+その他（回転、パネル、全画面、実際のサイズ、映像情報）は「ヘルプ → ClipGlance ヘルプ」にあります。
 
 ## 動作環境と既知の制限
 
 - **システム**：macOS 13.0 以降、Apple シリコンまたは Intel。
-- **形式**：AVFoundation がデコードできる形式。H.264、`hvc1` タグの HEVC、ProRes、MPEG-2 は再生可能。MKV、WebM、AVI、WMV、FLV、`hev1` タグの HEVC は再生できません。実測表は[ウェブサイト](https://ixiehao.github.io/NextFramePlayer/ja/#formats)と [TESTING](docs/TESTING.md) にあります。
+- **形式**：AVFoundation がデコードできる形式。H.264、`hvc1` タグの HEVC、ProRes、MPEG-2 は再生可能。MKV、WebM、AVI、WMV、FLV、`hev1` タグの HEVC は再生できません。実測表は[ウェブサイト](https://ixiehao.github.io/ClipGlance/ja/#formats)と [TESTING](docs/TESTING.md) にあります。
 - Developer ID 署名・Apple 公証済み.
 - Intel 版は Rosetta で実際の操作を検証済みです。Intel 実機と旧対応 macOS は未検証です。
 - **未検証**：HDR10 / 10-bit の色の正確さ、Dolby Vision。複雑な ASS/SSA の組版はスタイル付きテキストとして再生します。
@@ -96,7 +98,7 @@ PlayerView(session: session, markers: markers, language: .japanese)
 
 ## フィードバックとソース
 
-問題があれば macOS のバージョン、Mac の機種、ファイルの種類を添えて [Issues](https://github.com/ixiehao/NextFramePlayer/issues/new/choose) で報告してください。テスト記録と互換性の一覧は [TESTING](docs/TESTING.md) にあります。
+問題があれば macOS のバージョン、Mac の機種、ファイルの種類を添えて [Issues](https://github.com/ixiehao/ClipGlance/issues/new/choose) で報告してください。テスト記録と互換性の一覧は [TESTING](docs/TESTING.md) にあります。
 
 検証済みのツールチェーンは Xcode 27.2、Swift 6.4.2（Swift tools 5.9）。外部 SwiftPM 依存はありません。
 
@@ -110,6 +112,6 @@ swift test --disable-sandbox        # 先に Scripts/make-fixtures.sh を実行
 
 ## ライセンス
 
-[MIT](LICENSE)。第三者コンポーネントとアイコンは [NOTICE](NOTICE.md) に記載：MediaPlayback（MIT）、Tabler Icons Outline v3.57.0（MIT）。3 つのライセンス全文はアプリバンドルに同梱され、「NextFramePlayer について → ライセンス」からオフラインで読めます。
+[MIT](LICENSE)。第三者コンポーネントとアイコンは [NOTICE](NOTICE.md) に記載：MediaPlayback（MIT）、Tabler Icons Outline v3.57.0（MIT）。3 つのライセンス全文はアプリバンドルに同梱され、「ClipGlance について → ライセンス」からオフラインで読めます。
 
 - ウェブサイトと README のデモ画像および共有カードの映像は *Tears of Steel*（2012）© Blender Foundation / Blender Institute、[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ライセンス（[プロジェクトページ](https://mango.blender.org/)）です。この動画はアプリに同梱されていません。

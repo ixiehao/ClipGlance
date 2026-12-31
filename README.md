@@ -1,24 +1,26 @@
-# NextFramePlayer
+# ClipGlance
+
+> Previously released installers and screenshots may still display the former name NextFramePlayer. The project and downloads continue at this address.
 
 **Browse fast, land on the exact frame.** A lightweight native macOS player built on AVFoundation: a decoded filmstrip under the timeline, trackpad scrubbing that keeps up, and seeking that stops on the frame you clicked. The same player ships as **NextFramePlayerKit**, a Swift package you can embed in your own Mac app.
 
-[Website](https://ixiehao.github.io/NextFramePlayer/) · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md) · [Source](https://github.com/ixiehao/NextFramePlayer) · [Report an issue](https://github.com/ixiehao/NextFramePlayer/issues/new/choose)
+[Website](https://ixiehao.github.io/ClipGlance/) · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md) · [Source](https://github.com/ixiehao/ClipGlance) · [Report an issue](https://github.com/ixiehao/ClipGlance/issues/new/choose)
 
-<img src="website/assets/player-full.webp" width="880" alt="NextFramePlayer main window: a paused frame of Tears of Steel above a filmstrip of eight thumbnails, with the playlist sidebar and volume controls on the right">
+<img src="website/assets/player-full.webp" width="880" alt="ClipGlance main window: a paused frame of Tears of Steel above a filmstrip of eight thumbnails, with the playlist sidebar and volume controls on the right">
 
 > **Demo footage:** *Tears of Steel* (2012) © Blender Foundation / Blender Institute, licensed under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). The screenshot above, the website images and the share cards use this footage.
 
 ## Download
 
-**NextFramePlayer 0.2.0 · Kit 0.3.1 · macOS 13+**
+**ClipGlance 0.2.0 · Kit 0.3.1 · macOS 13+**
 
-- [Apple Silicon ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
-- [Intel ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
-- [SHA-256 checksums](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt)
+- [Apple Silicon ZIP](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
+- [Intel ZIP](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
+- [SHA-256 checksums](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/SHA256SUMS.txt)
 
 Choose the ZIP for your Mac, extract it, and drag the app to Applications. Both apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; native Intel hardware and older supported macOS versions await verification.
 
-The optional compatibility backend uses FFmpeg and libmpv under LGPL 2.1 or later. Corresponding source, license texts, patches and local replacement instructions are included in each app. [Corresponding source and runtime (arm64)](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [Build tools](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL notice](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt).
+The optional compatibility backend uses FFmpeg and libmpv under LGPL 2.1 or later. Corresponding source, license texts, patches and local replacement instructions are included in each app. [Corresponding source and runtime (arm64)](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [Build tools](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL notice](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/LGPL-NOTICE.txt).
 
 ## Features
 
@@ -44,11 +46,11 @@ The player in this app *is* the `NextFramePlayerKit` Swift package. Add one depe
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
+.package(url: "https://github.com/ixiehao/ClipGlance.git",
          revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
 
 // Host target dependencies
-.product(name: "NextFramePlayerKit", package: "NextFramePlayer")
+.product(name: "NextFramePlayerKit", package: "ClipGlance")
 ```
 
 ```swift
@@ -62,11 +64,11 @@ The pinned `1951fbc` is the commit behind tag **Kit-v0.3.1**. Integration steps,
 
 ### Apps that embed the kit
 
-| | ShotMap | Video Locator | MP4Flow |
+| | ClipArray | ClipLocate | MP4Flow |
 | --- | --- | --- | --- |
-| Screenshot | <img src="website/assets/hosts/shotmap-en.webp" width="230" alt="ShotMap workspace with a video storyboard grid"> | <img src="website/assets/hosts/videolocator.webp" width="230" alt="Video Locator library window listing local video files"> | <img src="website/assets/hosts/mp4flow.webp" width="230" alt="MP4Flow conversion queue with trimming preview"> |
+| Screenshot | <img src="website/assets/hosts/shotmap-en.webp" width="230" alt="ClipArray workspace with a video storyboard grid"> | <img src="website/assets/hosts/videolocator.webp" width="230" alt="ClipLocate library window listing local video files"> | <img src="website/assets/hosts/mp4flow.webp" width="230" alt="MP4Flow conversion queue with trimming preview"> |
 | What it does | Video storyboards and frame sheets, with the player inside the review workspace | Searches local footage by description, opens results in the shared filmstrip and tags them back | MP4 conversion and light editing, using the player for trim preview and frame checks |
-| Link | [github.com/ixiehao/ShotMap](https://github.com/ixiehao/ShotMap) | [github.com/ixiehao/VideoLocator](https://github.com/ixiehao/VideoLocator) | [github.com/ixiehao/MP4Flow](https://github.com/ixiehao/MP4Flow) |
+| Link | [github.com/ixiehao/ShotMap](https://github.com/ixiehao/ClipArray) | [github.com/ixiehao/VideoLocator](https://github.com/ixiehao/ClipLocate) | [github.com/ixiehao/MP4Flow](https://github.com/ixiehao/MP4Flow) |
 
 ## Shortcuts
 
@@ -83,12 +85,12 @@ The pinned `1951fbc` is the commit behind tag **Kit-v0.3.1**. Integration steps,
 | Volume ±5% / mute | ↑ / ↓ · M |
 | Settings | ⌘, |
 
-The rest (rotation, panels, full screen, actual size, video info) is in *Help → NextFramePlayer Help*.
+The rest (rotation, panels, full screen, actual size, video info) is in *Help → ClipGlance Help*.
 
 ## Requirements and known limits
 
 - **System**: macOS 13.0 or later, Apple silicon or Intel.
-- **Formats**: whatever AVFoundation decodes — H.264, HEVC tagged `hvc1`, ProRes and MPEG-2 open; MKV, WebM, AVI, WMV, FLV and HEVC tagged `hev1` do not. Measured tables are on the [website](https://ixiehao.github.io/NextFramePlayer/#formats) and in [TESTING](docs/TESTING.md).
+- **Formats**: whatever AVFoundation decodes — H.264, HEVC tagged `hvc1`, ProRes and MPEG-2 open; MKV, WebM, AVI, WMV, FLV and HEVC tagged `hev1` do not. Measured tables are on the [website](https://ixiehao.github.io/ClipGlance/#formats) and in [TESTING](docs/TESTING.md).
 - Developer ID signed and Apple-notarized.
 - The Intel package has passed Rosetta entry tests. Native Intel hardware and older supported systems remain unverified.
 - **Untested**: HDR10 / 10-bit colour correctness and Dolby Vision; complex ASS/SSA typesetting plays as styled text.
@@ -96,7 +98,7 @@ The rest (rotation, panels, full screen, actual size, video info) is in *Help �
 
 ## Feedback and source
 
-Report troubles with the macOS version, Mac model and file type in [Issues](https://github.com/ixiehao/NextFramePlayer/issues/new/choose). Test notes and the compatibility matrix are in [TESTING](docs/TESTING.md).
+Report troubles with the macOS version, Mac model and file type in [Issues](https://github.com/ixiehao/ClipGlance/issues/new/choose). Test notes and the compatibility matrix are in [TESTING](docs/TESTING.md).
 
 Verified with Xcode 27.2 and Swift 6.4.2 (Swift tools 5.9); no external SwiftPM dependencies.
 
@@ -110,6 +112,6 @@ Packaging details are in the [development docs](docs/README.md); what is and is 
 
 ## License
 
-[MIT](LICENSE). Third-party components and icons are listed in [NOTICE](NOTICE.md): MediaPlayback (MIT) and Tabler Icons Outline v3.57.0 (MIT). All license texts ship inside the app bundle under *About NextFramePlayer → Licenses*.
+[MIT](LICENSE). Third-party components and icons are listed in [NOTICE](NOTICE.md): MediaPlayback (MIT) and Tabler Icons Outline v3.57.0 (MIT). All license texts ship inside the app bundle under *About ClipGlance → Licenses*.
 
 - Demo footage in the screenshots and share images is *Tears of Steel* (2012) © Blender Foundation / Blender Institute, used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ([project page](https://mango.blender.org/)). The footage is not bundled with the app.

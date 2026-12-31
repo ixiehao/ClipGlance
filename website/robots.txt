@@ -1,4 +1,4 @@
-# NextFramePlayer is a public product page. We want it crawled, indexed,
+# ClipGlance is a public product page. We want it crawled, indexed,
 # quoted and summarised, including by AI answer engines.
 # Policy: allow everything, everywhere. No path is private on this site.
 
@@ -37,5 +37,5 @@ Allow: /
 User-agent: CCBot
 Allow: /
 
-Sitemap: https://ixiehao.github.io/NextFramePlayer/sitemap.xml
-# llms.txt (agent-facing index, not a search sitemap): https://ixiehao.github.io/NextFramePlayer/llms.txt
+Sitemap: https://ixiehao.github.io/ClipGlance/sitemap.xml
+# llms.txt (agent-facing index, not a search sitemap): https://ixiehao.github.io/ClipGlance/llms.txt

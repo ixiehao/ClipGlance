@@ -25,8 +25,8 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent.parent
 SITE = ROOT / "website"
-ORIGIN = "https://ixiehao.github.io/NextFramePlayer"
-REPO = "https://github.com/ixiehao/NextFramePlayer"
+ORIGIN = "https://ixiehao.github.io/ClipGlance"
+REPO = "https://github.com/ixiehao/ClipGlance"
 # Stable release 0.1.0 (16); the earlier beta (v0.1.0-beta.1) stays on its own page.
 TAG = "v0.2.0"
 KIT_REVISION = "1951fbce7e7502d63e89b4f0ef4404fec0188a58"
@@ -123,8 +123,8 @@ REQUIRED_LOCAL_ASSETS = [
 ]
 
 HOST_LINKS = [
-    "https://github.com/ixiehao/ShotMap",
-    "https://github.com/ixiehao/VideoLocator",
+    "https://github.com/ixiehao/ClipArray",
+    "https://github.com/ixiehao/ClipLocate",
     "https://github.com/ixiehao/MP4Flow",
 ]
 
@@ -144,8 +144,8 @@ RELEASE_LINKS = [
 # The kit section is the point of the product page; these strings must survive edits.
 BODY_STRINGS = [
     "NextFramePlayerKit",
-    "ShotMap",
-    "Video Locator",
+    "ClipArray",
+    "ClipLocate",
     "MP4Flow",
     "revision:",
     KIT_REVISION,
@@ -165,7 +165,7 @@ APP_LANGUAGES = ["en", "zh-Hans", "zh-Hant", "ja"]
 BANNED_PHRASES = [
     "Already shipping with the kit",
     "already shipping",
-    "used by ShotMap",
+    "used by ClipArray",
     "lock the same tagged commit",
     "arrow keys move one frame",
     "Ten decoded thumbnails",
@@ -590,8 +590,8 @@ def main() -> int:
         else:
             if width(title) > 60:
                 fail(f"{label}: <title> is {width(title)} half-width units wide (max 60): {title!r}")
-            if "NextFramePlayer" not in title:
-                fail(f"{label}: <title> does not name NextFramePlayer")
+            if "ClipGlance" not in title:
+                fail(f"{label}: <title> does not name ClipGlance")
             if not any(k in title for k in KEYWORDS[lang]):
                 fail(f"{label}: <title> lacks the {lang} keyword {KEYWORDS[lang]}")
         desc = page.meta.get("description", "")
@@ -862,8 +862,8 @@ def main() -> int:
             url = m.group(1)
             if url.startswith(ORIGIN):
                 p = urlsplit(url).path
-                if p.startswith("/NextFramePlayer"):
-                    p = p[len("/NextFramePlayer"):] or "/"
+                if p.startswith("/ClipGlance"):
+                    p = p[len("/ClipGlance"):] or "/"
                 known = p in ("/", "/zh/", "/ja/", "/sitemap.xml", "/llms.txt", "/404.html",
                               *MARKDOWN.values()) or p.startswith("/assets/")
                 if not known:
@@ -922,7 +922,7 @@ def main() -> int:
         nf = nf_path.read_text(encoding="utf-8")
         if 'name="robots" content="noindex"' not in nf:
             fail("website/404.html: missing robots noindex")
-        for href in ("/NextFramePlayer/", "/NextFramePlayer/zh/", "/NextFramePlayer/ja/"):
+        for href in ("/ClipGlance/", "/ClipGlance/zh/", "/ClipGlance/ja/"):
             if f'href="{href}"' not in nf:
                 fail(f"website/404.html: missing absolute link {href}")
         if "application/ld+json" in nf:

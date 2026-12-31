@@ -3,18 +3,18 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>NextFramePlayer — 轻量原生的 macOS 逐帧视频播放器</title>
+    <title>ClipGlance — 轻量原生的 macOS 逐帧视频播放器</title>
     <meta
       name="description"
       content="轻量、免费开源的 macOS 逐帧视频播放器：时间轴下胶片预览、⌘J 时间码跳转、方向键逐帧、当前帧存 PNG、可更新检查，附可嵌入的 Swift 播放器 Kit。"
     />
-    <link rel="canonical" href="https://ixiehao.github.io/NextFramePlayer/zh/" />
-    <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/NextFramePlayer/" />
-    <link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/NextFramePlayer/zh/" />
-    <link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/NextFramePlayer/ja/" />
-    <link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/NextFramePlayer/" />
-    <link rel="alternate" type="text/markdown" href="https://ixiehao.github.io/NextFramePlayer/zh/index.md" />
-    <link rel="describedby" type="text/plain" href="https://ixiehao.github.io/NextFramePlayer/llms.txt" />
+    <link rel="canonical" href="https://ixiehao.github.io/ClipGlance/zh/" />
+    <link rel="alternate" hreflang="en" href="https://ixiehao.github.io/ClipGlance/" />
+    <link rel="alternate" hreflang="zh-Hans" href="https://ixiehao.github.io/ClipGlance/zh/" />
+    <link rel="alternate" hreflang="ja" href="https://ixiehao.github.io/ClipGlance/ja/" />
+    <link rel="alternate" hreflang="x-default" href="https://ixiehao.github.io/ClipGlance/" />
+    <link rel="alternate" type="text/markdown" href="https://ixiehao.github.io/ClipGlance/zh/index.md" />
+    <link rel="describedby" type="text/plain" href="https://ixiehao.github.io/ClipGlance/llms.txt" />
     <link rel="icon" href="../assets/icon-512.png" />
     <link rel="apple-touch-icon" href="../assets/icon-512.png" />
     <link rel="stylesheet" href="../styles.css" />
@@ -22,41 +22,41 @@
     <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0f131a" />
 
     <meta property="og:type" content="website" />
-    <meta property="og:site_name" content="NextFramePlayer" />
+    <meta property="og:site_name" content="ClipGlance" />
     <meta property="og:locale" content="zh_CN" />
     <meta property="og:locale:alternate" content="en_US" />
     <meta property="og:locale:alternate" content="ja_JP" />
-    <meta property="og:url" content="https://ixiehao.github.io/NextFramePlayer/zh/" />
-    <meta property="og:title" content="NextFramePlayer — 找到那一帧" />
+    <meta property="og:url" content="https://ixiehao.github.io/ClipGlance/zh/" />
+    <meta property="og:title" content="ClipGlance — 找到那一帧" />
     <meta
       property="og:description"
-      content="免费开源的 macOS 逐帧审片播放器：胶片预览、⌘J 时间码跳转、PNG 导出当前帧。NextFramePlayerKit 让同一个播放器嵌入 ShotMap、Video Locator、MP4Flow。"
+      content="免费开源的 macOS 逐帧审片播放器：胶片预览、⌘J 时间码跳转、PNG 导出当前帧。NextFramePlayerKit 让同一个播放器嵌入 ClipArray、ClipLocate、MP4Flow。"
     />
-    <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-zh.png" />
+    <meta property="og:image" content="https://ixiehao.github.io/ClipGlance/assets/social/og-zh.png" />
     <meta property="og:image:type" content="image/png" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="NextFramePlayer：精确到帧，右侧为播放器窗口与胶片预览截图" />
+    <meta property="og:image:alt" content="ClipGlance：精确到帧，右侧为播放器窗口与胶片预览截图" />
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="NextFramePlayer — 找到那一帧" />
+    <meta name="twitter:title" content="ClipGlance — 找到那一帧" />
     <meta
       name="twitter:description"
       content="免费开源的 macOS 逐帧审片播放器：胶片预览、时间码跳转与 PNG 导出，另附可嵌入的 Swift 播放器 Kit。"
     />
-    <meta name="twitter:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-zh.png" />
-    <meta name="twitter:image:alt" content="NextFramePlayer：精确到帧，附播放器窗口与胶片预览截图" />
+    <meta name="twitter:image" content="https://ixiehao.github.io/ClipGlance/assets/social/og-zh.png" />
+    <meta name="twitter:image:alt" content="ClipGlance：精确到帧，附播放器窗口与胶片预览截图" />
     <script type="application/ld+json">
 {
   "@context": "https://schema.org",
   "@graph": [
     {
       "@type": "Organization",
-      "@id": "https://ixiehao.github.io/NextFramePlayer/#organization",
+      "@id": "https://ixiehao.github.io/ClipGlance/#organization",
       "name": "ixiehao",
       "url": "https://github.com/ixiehao",
       "logo": {
         "@type": "ImageObject",
-        "url": "https://ixiehao.github.io/NextFramePlayer/assets/icon-512.png",
+        "url": "https://ixiehao.github.io/ClipGlance/assets/icon-512.png",
         "width": 512,
         "height": 512
       },
@@ -66,47 +66,47 @@
     },
     {
       "@type": "WebSite",
-      "@id": "https://ixiehao.github.io/NextFramePlayer/#website",
-      "url": "https://ixiehao.github.io/NextFramePlayer/",
-      "name": "NextFramePlayer",
+      "@id": "https://ixiehao.github.io/ClipGlance/#website",
+      "url": "https://ixiehao.github.io/ClipGlance/",
+      "name": "ClipGlance",
       "inLanguage": [
         "en",
         "zh-Hans",
         "ja"
       ],
       "publisher": {
-        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+        "@id": "https://ixiehao.github.io/ClipGlance/#organization"
       }
     },
     {
       "@type": "WebPage",
-      "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#webpage",
-      "url": "https://ixiehao.github.io/NextFramePlayer/zh/",
-      "name": "NextFramePlayer — macOS 逐帧视频播放器，免费开源",
+      "@id": "https://ixiehao.github.io/ClipGlance/zh/#webpage",
+      "url": "https://ixiehao.github.io/ClipGlance/zh/",
+      "name": "ClipGlance — macOS 逐帧视频播放器，免费开源",
       "inLanguage": "zh-Hans",
       "isPartOf": {
-        "@id": "https://ixiehao.github.io/NextFramePlayer/#website"
+        "@id": "https://ixiehao.github.io/ClipGlance/#website"
       },
       "about": {
-        "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#software"
+        "@id": "https://ixiehao.github.io/ClipGlance/zh/#software"
       },
       "primaryImageOfPage": {
-        "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#screenshot"
+        "@id": "https://ixiehao.github.io/ClipGlance/zh/#screenshot"
       }
     },
     {
       "@type": "ImageObject",
-      "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#screenshot",
-      "contentUrl": "https://ixiehao.github.io/NextFramePlayer/assets/player-full.webp",
+      "@id": "https://ixiehao.github.io/ClipGlance/zh/#screenshot",
+      "contentUrl": "https://ixiehao.github.io/ClipGlance/assets/player-full.webp",
       "width": 1728,
       "height": 972,
-      "caption": "NextFramePlayer 暂停在某一帧，时间轴下方是解码出的胶片预览，右侧是播放列表与音量控制"
+      "caption": "ClipGlance 暂停在某一帧，时间轴下方是解码出的胶片预览，右侧是播放列表与音量控制"
     },
     {
       "@type": "SoftwareApplication",
-      "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#software",
-      "name": "NextFramePlayer",
-      "alternateName": "NextFramePlayer 逐帧播放器",
+      "@id": "https://ixiehao.github.io/ClipGlance/zh/#software",
+      "name": "ClipGlance",
+      "alternateName": "ClipGlance 逐帧播放器",
       "description": "免费开源的 macOS 逐帧视频播放器。时间轴下方有 6 到 16 格解码胶片预览，支持时间码跳转、A–B 区间循环，以及把确认好的那一帧存成 PNG。同一个播放器以 NextFramePlayerKit 的形式作为 Swift 包发布，可嵌入其他 Mac 应用。",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "视频播放器",
@@ -121,12 +121,12 @@
         "priceCurrency": "CNY",
         "availability": "https://schema.org/InStock"
       },
-      "license": "https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE",
-      "downloadUrl": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0",
-      "installUrl": "https://ixiehao.github.io/NextFramePlayer/zh/#download",
-      "releaseNotes": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0",
-      "softwareHelp": "https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md",
-      "screenshot": "https://ixiehao.github.io/NextFramePlayer/assets/player-full.webp",
+      "license": "https://github.com/ixiehao/ClipGlance/blob/main/LICENSE",
+      "downloadUrl": "https://github.com/ixiehao/ClipGlance/releases/tag/v0.2.0",
+      "installUrl": "https://ixiehao.github.io/ClipGlance/zh/#download",
+      "releaseNotes": "https://github.com/ixiehao/ClipGlance/releases/tag/v0.2.0",
+      "softwareHelp": "https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md",
+      "screenshot": "https://ixiehao.github.io/ClipGlance/assets/player-full.webp",
       "inLanguage": [
         "en",
         "zh-Hans",
@@ -147,51 +147,51 @@
         "默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。"
       ],
       "author": {
-        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+        "@id": "https://ixiehao.github.io/ClipGlance/#organization"
       },
       "publisher": {
-        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+        "@id": "https://ixiehao.github.io/ClipGlance/#organization"
       },
       "mainEntityOfPage": {
-        "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#webpage"
+        "@id": "https://ixiehao.github.io/ClipGlance/zh/#webpage"
       },
       "sameAs": [
-        "https://github.com/ixiehao/NextFramePlayer"
+        "https://github.com/ixiehao/ClipGlance"
       ]
     },
     {
       "@type": "SoftwareSourceCode",
-      "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#source",
-      "name": "NextFramePlayer 源代码",
-      "description": "NextFramePlayer 应用与可嵌入播放器包 NextFramePlayerKit 的 Swift 源码。默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。",
-      "codeRepository": "https://github.com/ixiehao/NextFramePlayer",
+      "@id": "https://ixiehao.github.io/ClipGlance/zh/#source",
+      "name": "ClipGlance 源代码",
+      "description": "ClipGlance 应用与可嵌入播放器包 NextFramePlayerKit 的 Swift 源码。默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。",
+      "codeRepository": "https://github.com/ixiehao/ClipGlance",
       "programmingLanguage": {
         "@type": "ComputerLanguage",
         "name": "Swift"
       },
       "runtimePlatform": "macOS 13.0 或更新",
-      "license": "https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE",
+      "license": "https://github.com/ixiehao/ClipGlance/blob/main/LICENSE",
       "targetProduct": {
-        "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#software"
+        "@id": "https://ixiehao.github.io/ClipGlance/zh/#software"
       },
       "author": {
-        "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
+        "@id": "https://ixiehao.github.io/ClipGlance/#organization"
       }
     },
     {
       "@type": "FAQPage",
-      "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#faq",
+      "@id": "https://ixiehao.github.io/ClipGlance/zh/#faq",
       "inLanguage": "zh-Hans",
       "isPartOf": {
-        "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#webpage"
+        "@id": "https://ixiehao.github.io/ClipGlance/zh/#webpage"
       },
       "mainEntity": [
         {
           "@type": "Question",
-          "name": "NextFramePlayer 是免费的吗？",
+          "name": "ClipGlance 是免费的吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "免费。NextFramePlayer 与可嵌入的 NextFramePlayerKit 都以 MIT 许可开源，不需要账号和许可证密钥，源码全部在 GitHub 上。"
+            "text": "免费。ClipGlance 与可嵌入的 NextFramePlayerKit 都以 MIT 许可开源，不需要账号和许可证密钥，源码全部在 GitHub 上。"
           }
         },
         {
@@ -199,7 +199,7 @@
           "name": "它和 QuickTime Player 有什么区别？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "QuickTime Player 用来「看」视频，NextFramePlayer 用来「停在某一帧上」。前者本来就能用左右方向键逐帧；后者多了胶片预览（6 到 16 格）、⌘J 时间码跳转、A–B 区间循环和 ⇧⌘S 存 PNG。只想把片子看完，用系统自带的 QuickTime Player 就好。"
+            "text": "QuickTime Player 用来「看」视频，ClipGlance 用来「停在某一帧上」。前者本来就能用左右方向键逐帧；后者多了胶片预览（6 到 16 格）、⌘J 时间码跳转、A–B 区间循环和 ⇧⌘S 存 PNG。只想把片子看完，用系统自带的 QuickTime Player 就好。"
           }
         },
         {
@@ -207,7 +207,7 @@
           "name": "和 IINA 比呢？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "IINA 基于 mpv，强在格式覆盖和插件；NextFramePlayer 基于 AVFoundation，MIT 开源，专注逐帧审片，而且同一个播放器还能以 NextFramePlayerKit 嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入选 NextFramePlayer。"
+            "text": "IINA 基于 mpv，强在格式覆盖和插件；ClipGlance 基于 AVFoundation，MIT 开源，专注逐帧审片，而且同一个播放器还能以 NextFramePlayerKit 嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入选 ClipGlance。"
           }
         },
         {
@@ -260,10 +260,10 @@
         },
         {
           "@type": "Question",
-          "name": "ShotMap、VideoLocator、MP4Flow 是怎样用上这个播放器的？",
+          "name": "ClipArray、ClipLocate、MP4Flow 是怎样用上这个播放器的？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "三款软件都接入了 NextFramePlayerKit：ShotMap 用在审片工作区，Video Locator 用在素材预览，MP4Flow 用在裁剪预览和逐帧核对。截图见上方的 NextFramePlayerKit 部分。"
+            "text": "三款软件都接入了 NextFramePlayerKit：ClipArray 用在审片工作区，ClipLocate 用在素材预览，MP4Flow 用在裁剪预览和逐帧核对。截图见上方的 NextFramePlayerKit 部分。"
           }
         },
         {
@@ -300,7 +300,7 @@
         },
         {
           "@type": "Question",
-          "name": "运行 NextFramePlayer 需要什么？",
+          "name": "运行 ClipGlance 需要什么？",
           "acceptedAnswer": {
             "@type": "Answer",
             "text": "每份 ZIP 约 75–76 MiB，包含对应运行时源码。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 macOS 13+"
@@ -319,7 +319,7 @@
       <div class="wrap">
         <a class="brand" href="../">
           <img src="../assets/icon-512.png" alt="" width="26" height="26" />
-          <span>NextFramePlayer</span>
+          <span>ClipGlance</span>
         </a>
         <nav class="site-nav" aria-label="主导航">
           <a href="#features">功能</a>
@@ -341,7 +341,7 @@
         <div class="wrap">
           <div class="hero-top">
             <p class="eyebrow eyebrow-tags">轻量化 · macOS 原生 · 敏捷快速 · 帧级精准 · 可嵌入</p>
-            <h1>精确到帧的 macOS 视频播放器。</h1>
+            <h1>精确到帧的 macOS 视频播放器。</h1><p>此前发布的安装包和截图可能仍显示旧名称 NextFramePlayer。项目和下载入口在此继续提供。</p>
             <p class="lede">
               轻量、原生的 macOS 播放器，为必须停在某一帧的人而生：胶片预览、跟手的逐帧步进、⌘J
               时间码直达；同一个播放器就是可嵌入的 NextFramePlayerKit。
@@ -375,7 +375,7 @@
                 height="721"
                 fetchpriority="high"
                 decoding="async"
-                alt="NextFramePlayer 主窗口：暂停的《Tears of Steel》画面，下方是八格胶片预览，右侧为播放列表侧边栏与音量控件"
+                alt="ClipGlance 主窗口：暂停的《Tears of Steel》画面，下方是八格胶片预览，右侧为播放列表侧边栏与音量控件"
               />
             </figure>
             <p class="demo-credit">演示图片使用 <a href="https://mango.blender.org/" rel="noreferrer">《Tears of Steel》</a>（2012），由 Blender Foundation / Blender Institute 制作，采用 <a href="https://creativecommons.org/licenses/by/3.0/" rel="license noreferrer">CC BY 3.0</a> 许可。</p>
@@ -486,7 +486,7 @@
             <div class="format-col format-col--yes">
               <h3 class="format-title">能播放 <span class="format-count">8 项</span></h3>
               <table class="ftable">
-                <caption class="vh">NextFramePlayer 能播放的封装、编码与字幕，在 macOS 27.3、Apple M1 Pro 上实测</caption>
+                <caption class="vh">ClipGlance 能播放的封装、编码与字幕，在 macOS 27.3、Apple M1 Pro 上实测</caption>
                 <tbody>
                 <tr><th scope="row">H.264（avc1）：.mp4 / .mov / .m4v / .ts</th><td><span class="tag tag-yes">能</span></td></tr>
                 <tr><th scope="row">H.264 High 10（10 位）</th><td><span class="tag tag-yes">能</span></td></tr>
@@ -502,7 +502,7 @@
             <div class="format-col format-col--no">
               <h3 class="format-title">打不开 <span class="format-count">7 项</span></h3>
               <table class="ftable">
-                <caption class="vh">NextFramePlayer 打不开的封装与编码，在 macOS 27.3、Apple M1 Pro 上实测</caption>
+                <caption class="vh">ClipGlance 打不开的封装与编码，在 macOS 27.3、Apple M1 Pro 上实测</caption>
                 <tbody>
                 <tr><th scope="row">HEVC（标签 <code>hev1</code>）</th><td><span class="tag tag-tag-no">不能</span></td></tr>
                 <tr><th scope="row">Matroska <code>.mkv</code></th><td><span class="tag tag-tag-no">不能</span></td></tr>
@@ -537,16 +537,16 @@
           <div class="section-head">
             <p class="kicker">对照</p>
             <h2>为什么不直接用 QuickTime Player 或 IINA？</h2>
-            <p>QuickTime Player 的左右方向键本来就能逐帧，IINA 则是功能齐全的开源播放器。NextFramePlayer 是轻量、原生的 macOS 播放器，补上的是围绕一帧的几件事：胶片预览、⌘J 直达时间码、A–B 区间循环、⇧⌘S 把确认好的那一帧存成 PNG——同一个播放器还能嵌进你自己的应用。</p>
+            <p>QuickTime Player 的左右方向键本来就能逐帧，IINA 则是功能齐全的开源播放器。ClipGlance 是轻量、原生的 macOS 播放器，补上的是围绕一帧的几件事：胶片预览、⌘J 直达时间码、A–B 区间循环、⇧⌘S 把确认好的那一帧存成 PNG——同一个播放器还能嵌进你自己的应用。</p>
           </div>
 
           <div class="compare-wrap">
             <table class="compare">
-              <caption class="vh">NextFramePlayer 与 QuickTime Player、IINA、ffmpeg 的对照</caption>
+              <caption class="vh">ClipGlance 与 QuickTime Player、IINA、ffmpeg 的对照</caption>
               <thead>
                 <tr>
                   <th scope="col"><span class="vh">项目</span></th>
-                  <th scope="col" class="is-own">NextFramePlayer 0.1.0 (native baseline)</th>
+                  <th scope="col" class="is-own">ClipGlance 0.1.0 (native baseline)</th>
                   <th scope="col">QuickTime Player</th>
                   <th scope="col">IINA</th>
                   <th scope="col">ffmpeg（命令行）</th>
@@ -555,77 +555,77 @@
               <tbody>
                 <tr>
                   <th scope="row">它是什么</th>
-                  <td class="is-own" data-col="NextFramePlayer">轻量、原生的 macOS 播放器，基于 AVFoundation</td>
+                  <td class="is-own" data-col="ClipGlance">轻量、原生的 macOS 播放器，基于 AVFoundation</td>
                   <td data-col="QuickTime">macOS 自带的播放器</td>
                   <td data-col="IINA">基于 mpv 的开源 macOS 播放器</td>
                   <td data-col="ffmpeg">没有播放窗口的命令行工具</td>
                 </tr>
                 <tr>
                   <th scope="row">价格与许可</th>
-                  <td class="is-own" data-col="NextFramePlayer">免费，MIT</td>
+                  <td class="is-own" data-col="ClipGlance">免费，MIT</td>
                   <td data-col="QuickTime">随 macOS 提供，闭源</td>
                   <td data-col="IINA">免费，GPLv3</td>
                   <td data-col="ffmpeg">免费，LGPL 2.1+ 或 GPL（取决于构建）</td>
                 </tr>
                 <tr>
                   <th scope="row">最低系统</th>
-                  <td class="is-own" data-col="NextFramePlayer">macOS 13.0</td>
+                  <td class="is-own" data-col="ClipGlance">macOS 13.0</td>
                   <td data-col="QuickTime">随系统提供</td>
                   <td data-col="IINA">macOS 12.0（IINA 1.5.2）</td>
                   <td data-col="ffmpeg">取决于构建</td>
                 </tr>
                 <tr>
                   <th scope="row">安装后体积</th>
-                  <td class="is-own" data-col="NextFramePlayer">约 2 MB</td>
+                  <td class="is-own" data-col="ClipGlance">约 2 MB</td>
                   <td data-col="QuickTime">系统自带</td>
                   <td data-col="IINA">—</td>
                   <td data-col="ffmpeg">取决于构建</td>
                 </tr>
                 <tr>
                   <th scope="row">胶片预览</th>
-                  <td class="is-own" data-col="NextFramePlayer">时间轴下方 6–16 格解码缩略图，可点可拖，全片 / 10 秒 / 30 秒三档</td>
+                  <td class="is-own" data-col="ClipGlance">时间轴下方 6–16 格解码缩略图，可点可拖，全片 / 10 秒 / 30 秒三档</td>
                   <td data-col="QuickTime">—</td>
                   <td data-col="IINA">—</td>
                   <td data-col="ffmpeg">无播放界面；可用滤镜抽帧</td>
                 </tr>
                 <tr>
                   <th scope="row">逐帧键位</th>
-                  <td class="is-own" data-col="NextFramePlayer">左右方向键逐帧，Shift 一次五帧，Option 跳首尾；J / L 前后五秒</td>
+                  <td class="is-own" data-col="ClipGlance">左右方向键逐帧，Shift 一次五帧，Option 跳首尾；J / L 前后五秒</td>
                   <td data-col="QuickTime">左右方向键逐帧，Option 加方向键跳首尾</td>
                   <td data-col="IINA">可通过键位绑定逐帧；默认键位见官方文档，我们未在实机复测（见 IINA wiki）</td>
                   <td data-col="ffmpeg">非交互；用 <code>-ss</code> 配合 <code>-frames:v 1</code> 抽帧</td>
                 </tr>
                 <tr>
                   <th scope="row">A–B 区间循环</th>
-                  <td class="is-own" data-col="NextFramePlayer">有</td>
+                  <td class="is-own" data-col="ClipGlance">有</td>
                   <td data-col="QuickTime">支持整片循环（⌥⌘L）；区间循环 —</td>
                   <td data-col="IINA">—</td>
                   <td data-col="ffmpeg">无交互循环；用 <code>-ss</code> 与 <code>-to</code> 剪取</td>
                 </tr>
                 <tr>
                   <th scope="row">保存当前帧</th>
-                  <td class="is-own" data-col="NextFramePlayer">⇧⌘S 把 PNG 存到你选择的位置，不覆盖源视频</td>
+                  <td class="is-own" data-col="ClipGlance">⇧⌘S 把 PNG 存到你选择的位置，不覆盖源视频</td>
                   <td data-col="QuickTime">—</td>
                   <td data-col="IINA">—</td>
                   <td data-col="ffmpeg"><code>-frames:v 1</code> 导出单帧图片</td>
                 </tr>
                 <tr>
                   <th scope="row">嵌进自己的 Mac 应用</th>
-                  <td class="is-own" data-col="NextFramePlayer">NextFramePlayerKit：Swift 包，锁定 commit，无 FFmpeg、无辅助进程</td>
+                  <td class="is-own" data-col="ClipGlance">NextFramePlayerKit：Swift 包，锁定 commit，无 FFmpeg、无辅助进程</td>
                   <td data-col="QuickTime">—</td>
                   <td data-col="IINA">可通过插件扩展</td>
                   <td data-col="ffmpeg">可链接 libav* 库，需遵守许可条款</td>
                 </tr>
                 <tr>
                   <th scope="row">网络</th>
-                  <td class="is-own" data-col="NextFramePlayer">无账号、无遥测；启动时与「帮助」菜单可向 GitHub 检查新的正式版，只有你选择时才打开发布页</td>
+                  <td class="is-own" data-col="ClipGlance">无账号、无遥测；启动时与「帮助」菜单可向 GitHub 检查新的正式版，只有你选择时才打开发布页</td>
                   <td data-col="QuickTime">—</td>
                   <td data-col="IINA">iina.io 自述不含追踪与遥测</td>
                   <td data-col="ffmpeg">除你主动要求外不发起网络请求</td>
                 </tr>
                 <tr>
                   <th scope="row">更适合</th>
-                  <td class="is-own" data-col="NextFramePlayer">找到并确认某一帧，或把这个播放器嵌进 Mac 应用</td>
+                  <td class="is-own" data-col="ClipGlance">找到并确认某一帧，或把这个播放器嵌进 Mac 应用</td>
                   <td data-col="QuickTime">日常播放：免安装，也没有安全确认</td>
                   <td data-col="IINA">借 mpv 获得广泛格式支持，外加插件</td>
                   <td data-col="ffmpeg">脚本化抽帧与处理</td>
@@ -642,7 +642,7 @@
           <div class="compare-note">
             <h3>什么情况下，选更简单的那个就好</h3>
             <p>
-              只想看完一段视频，继续用系统自带的 QuickTime Player 就好；需要 mpv 的格式覆盖和插件，用 IINA。缺的是胶片预览、时间码跳转、A–B 循环，或者一个能嵌进自己应用的播放器，再试 NextFramePlayer。
+              只想看完一段视频，继续用系统自带的 QuickTime Player 就好；需要 mpv 的格式覆盖和插件，用 IINA。缺的是胶片预览、时间码跳转、A–B 循环，或者一个能嵌进自己应用的播放器，再试 ClipGlance。
             </p>
             <div class="cta-row">
               <a class="button button-primary" href="#download">下载 Mac 版</a>
@@ -668,12 +668,12 @@
                 height="502"
                 loading="lazy"
                 decoding="async"
-                alt="ShotMap 工作区：视频分镜网格与审片界面"
+                alt="ClipArray 工作区：视频分镜网格与审片界面"
               />
               <div class="host-body">
-                <h3>ShotMap</h3>
+                <h3>ClipArray</h3>
                 <p>视频分镜与帧表，播放器直接嵌在审片工作区里。</p>
-                <a href="https://github.com/ixiehao/ShotMap">github.com/ixiehao/ShotMap →</a>
+                <a href="https://github.com/ixiehao/ClipArray">github.com/ixiehao/ClipArray →</a>
               </div>
             </li>
             <li class="host">
@@ -683,12 +683,12 @@
                 height="488"
                 loading="lazy"
                 decoding="async"
-                alt="Video Locator 素材库窗口，列出本地视频文件"
+                alt="ClipLocate 素材库窗口，列出本地视频文件"
               />
               <div class="host-body">
-                <h3>Video Locator</h3>
+                <h3>ClipLocate</h3>
                 <p>用描述搜索本地素材，结果在同一个胶片预览里打开，并回写标签。</p>
-                <a href="https://github.com/ixiehao/VideoLocator">github.com/ixiehao/VideoLocator →</a>
+                <a href="https://github.com/ixiehao/ClipLocate">github.com/ixiehao/ClipLocate →</a>
               </div>
             </li>
             <li class="host">
@@ -710,7 +710,7 @@
 
           <div class="kit-foot">
             <p class="kit-cta">
-              <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">
+              <a class="button button-ghost" href="https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md">
                 接入指南
               </a>
             </p>
@@ -718,11 +718,11 @@
               <summary>接入代码：一条锁定提交的依赖</summary>
               <div class="code-stack">
               <pre><code>// Package.swift
-.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
+.package(url: "https://github.com/ixiehao/ClipGlance.git",
          revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
 
 // 宿主 target 依赖
-.product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
+.product(name: "NextFramePlayerKit", package: "ClipGlance")</code></pre>
               <pre><code>// SwiftUI 宿主
 PlayerView(session: session, markers: markers, language: .simplifiedChinese)
     .task(id: video) { session.open(video, at: startTime) }
@@ -733,8 +733,8 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
         </div>
       </section>
 
-      <section class="on-paper" id="download"><div class="wrap"><div class="section-head"><p class="kicker">下载</p><h2>NextFramePlayer 0.2.0 (17) · 下载</h2><p>按 Mac 芯片选择 ZIP，解压后将 App 拖入「应用程序」。两版均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及旧版支持系统仍待验收。</p></div><div class="downloads"><article class="download"><span class="badge">Apple 芯片实测通过</span><h3>Apple 芯片 Mac</h3><p class="detail">macOS 13.0+ · Developer ID 签名并通过 Apple 公证</p><a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip">下载 ZIP</a><p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256">SHA-256</a></p></article>
-<article class="download"><span class="badge">Rosetta 实测通过</span><h3>Intel 芯片 Mac</h3><p class="detail">macOS 13.0+ · Developer ID 签名并通过 Apple 公证</p><a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip">下载 ZIP</a><p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256">SHA-256</a></p></article>
+      <section class="on-paper" id="download"><div class="wrap"><div class="section-head"><p class="kicker">下载</p><h2>ClipGlance 0.2.0 (17) · 下载</h2><p>按 Mac 芯片选择 ZIP，解压后将 App 拖入「应用程序」。两版均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及旧版支持系统仍待验收。</p></div><div class="downloads"><article class="download"><span class="badge">Apple 芯片实测通过</span><h3>Apple 芯片 Mac</h3><p class="detail">macOS 13.0+ · Developer ID 签名并通过 Apple 公证</p><a class="button button-primary" href="https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip">下载 ZIP</a><p class="detail"><a href="https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256">SHA-256</a></p></article>
+<article class="download"><span class="badge">Rosetta 实测通过</span><h3>Intel 芯片 Mac</h3><p class="detail">macOS 13.0+ · Developer ID 签名并通过 Apple 公证</p><a class="button button-primary" href="https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip">下载 ZIP</a><p class="detail"><a href="https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256">SHA-256</a></p></article>
 </div><p class="chip-hint">每份 ZIP 约 75–76 MiB，包含对应运行时源码。</p><h3 class="sub-head">安装</h3><ol class="steps"><li>解压 ZIP、将应用移入「应用程序」后启动。</li><li>正常打开视频，或通过文件菜单选择兼容后端打开。</li></ol><div class="specs" id="requirements">
             <div>
               <p class="kicker">规格与限制</p>
@@ -760,7 +760,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
               </div>
             </div>
           </div>
-<p class="download-alt"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt">SHA-256 校验值</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0">0.2.0</a></p><p class="fine">可选兼容后端采用 LGPL 2.1 或更新版本许可的 FFmpeg 与 libmpv。每份应用内均附对应源码、许可证、补丁及本地替换说明。 <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip">对应源码及运行时 (arm64)</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip">x86_64</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip">构建工具</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt">LGPL 分发声明</a>.</p></div><p class="fine">感谢 Paweł Kuna 与 Tabler Icons 贡献者提供 MIT 许可的界面图标。 <a href="https://github.com/tabler/tabler-icons">Tabler Icons</a> · <a href="../assets/tabler-icons-LICENSE.txt">MIT</a>.</p>
+<p class="download-alt"><a href="https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/SHA256SUMS.txt">SHA-256 校验值</a> · <a href="https://github.com/ixiehao/ClipGlance/releases/tag/v0.2.0">0.2.0</a></p><p class="fine">可选兼容后端采用 LGPL 2.1 或更新版本许可的 FFmpeg 与 libmpv。每份应用内均附对应源码、许可证、补丁及本地替换说明。 <a href="https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip">对应源码及运行时 (arm64)</a> · <a href="https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip">x86_64</a> · <a href="https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip">构建工具</a> · <a href="https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/LGPL-NOTICE.txt">LGPL 分发声明</a>.</p></div><p class="fine">感谢 Paweł Kuna 与 Tabler Icons 贡献者提供 MIT 许可的界面图标。 <a href="https://github.com/tabler/tabler-icons">Tabler Icons</a> · <a href="../assets/tabler-icons-LICENSE.txt">MIT</a>.</p>
 </section>
 
       <section class="on-paper band-tint" id="faq">
@@ -774,16 +774,16 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           </div>
           <div class="faq-list">
           <details class="faq-item" id="faq-free">
-            <summary><h3>NextFramePlayer 是免费的吗？</h3></summary>
-            <p>免费。NextFramePlayer 与可嵌入的 NextFramePlayerKit 都以 MIT 许可开源，不需要账号和许可证密钥，源码全部在 GitHub 上。</p>
+            <summary><h3>ClipGlance 是免费的吗？</h3></summary>
+            <p>免费。ClipGlance 与可嵌入的 NextFramePlayerKit 都以 MIT 许可开源，不需要账号和许可证密钥，源码全部在 GitHub 上。</p>
           </details>
           <details class="faq-item" id="faq-quicktime">
             <summary><h3>它和 QuickTime Player 有什么区别？</h3></summary>
-            <p>QuickTime Player 用来「看」视频，NextFramePlayer 用来「停在某一帧上」。前者本来就能用左右方向键逐帧；后者多了胶片预览（6 到 16 格）、⌘J 时间码跳转、A–B 区间循环和 ⇧⌘S 存 PNG。只想把片子看完，用系统自带的 QuickTime Player 就好。</p>
+            <p>QuickTime Player 用来「看」视频，ClipGlance 用来「停在某一帧上」。前者本来就能用左右方向键逐帧；后者多了胶片预览（6 到 16 格）、⌘J 时间码跳转、A–B 区间循环和 ⇧⌘S 存 PNG。只想把片子看完，用系统自带的 QuickTime Player 就好。</p>
           </details>
           <details class="faq-item" id="faq-iina">
             <summary><h3>和 IINA 比呢？</h3></summary>
-            <p>IINA 基于 mpv，强在格式覆盖和插件；NextFramePlayer 基于 AVFoundation，MIT 开源，专注逐帧审片，而且同一个播放器还能以 NextFramePlayerKit 嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入选 NextFramePlayer。</p>
+            <p>IINA 基于 mpv，强在格式覆盖和插件；ClipGlance 基于 AVFoundation，MIT 开源，专注逐帧审片，而且同一个播放器还能以 NextFramePlayerKit 嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入选 ClipGlance。</p>
           </details>
           <details class="faq-item" id="faq-privacy">
             <summary><h3>它会把我的视频上传到什么地方吗？</h3></summary>
@@ -810,8 +810,8 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
             <p>NextFramePlayerKit 0.3.1. 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。</p>
           </details>
           <details class="faq-item" id="faq-hosts">
-            <summary><h3>ShotMap、VideoLocator、MP4Flow 是怎样用上这个播放器的？</h3></summary>
-            <p>三款软件都接入了 NextFramePlayerKit：ShotMap 用在审片工作区，Video Locator 用在素材预览，MP4Flow 用在裁剪预览和逐帧核对。截图见上方的 NextFramePlayerKit 部分。</p>
+            <summary><h3>ClipArray、ClipLocate、MP4Flow 是怎样用上这个播放器的？</h3></summary>
+            <p>三款软件都接入了 NextFramePlayerKit：ClipArray 用在审片工作区，ClipLocate 用在素材预览，MP4Flow 用在裁剪预览和逐帧核对。截图见上方的 NextFramePlayerKit 部分。</p>
           </details>
           <details class="faq-item" id="faq-save-frame">
             <summary><h3>怎么把某一帧存成图片？</h3></summary>
@@ -830,7 +830,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
             <p>每按一次键，播放头只走一帧就停住：左右方向键走一帧，按住 ⇧ 走五帧，⌥ 直接跳到首帧或尾帧；⌘J 可直接跳到指定时间码。定位落在你确认的那一帧，而不是吸附到最近的整秒。确认后按 ⇧⌘S 存成全分辨率 PNG，源视频不会被改动。</p>
           </details>
           <details class="faq-item" id="faq-requirements">
-            <summary><h3>运行 NextFramePlayer 需要什么？</h3></summary>
+            <summary><h3>运行 ClipGlance 需要什么？</h3></summary>
             <p>每份 ZIP 约 75–76 MiB，包含对应运行时源码。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 macOS 13+</p>
           </details>
           </div>
@@ -847,13 +847,13 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
             </p>
           </div>
           <div class="cta-row cta-row--flush">
-            <a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">
+            <a class="button button-primary" href="https://github.com/ixiehao/ClipGlance/issues/new/choose">
               提交问题
             </a>
-            <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/TESTING.md">
+            <a class="button button-ghost" href="https://github.com/ixiehao/ClipGlance/blob/main/docs/TESTING.md">
               测试记录
             </a>
-            <a class="button button-ghost" href="https://github.com/ixiehao/NextFramePlayer">
+            <a class="button button-ghost" href="https://github.com/ixiehao/ClipGlance">
               源码
             </a>
           </div>
@@ -874,15 +874,15 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           <nav aria-label="开发者">
             <p class="foot-title">开发者</p>
             <a href="#kit">NextFramePlayerKit</a>
-            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">接入指南</a>
-            <a href="https://github.com/ixiehao/NextFramePlayer">源码</a>
-            <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">问题反馈</a>
-            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/TESTING.md">测试记录</a>
+            <a href="https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md">接入指南</a>
+            <a href="https://github.com/ixiehao/ClipGlance">源码</a>
+            <a href="https://github.com/ixiehao/ClipGlance/issues/new/choose">问题反馈</a>
+            <a href="https://github.com/ixiehao/ClipGlance/blob/main/docs/TESTING.md">测试记录</a>
           </nav>
           <nav aria-label="许可与数据">
             <p class="foot-title">许可与数据</p>
-            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE">MIT 许可</a>
-            <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE">第三方声明</a>
+            <a href="https://github.com/ixiehao/ClipGlance/blob/main/LICENSE">MIT 许可</a>
+            <a href="https://github.com/ixiehao/ClipGlance/blob/main/NOTICE">第三方声明</a>
             <a href="#requirements">写入范围</a>
           </nav>
           <nav aria-label="语言">
@@ -892,9 +892,9 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
             <a href="../ja/">日本語</a>
           </nav>
         </div>
-        <p class="star-ask"><a href="https://github.com/ixiehao/NextFramePlayer" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z"/></svg><span>如果 NextFramePlayer 对你有用，欢迎在 GitHub 上点一颗 star，让更多人发现它。</span></a></p>
+        <p class="star-ask"><a href="https://github.com/ixiehao/ClipGlance" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z"/></svg><span>如果 ClipGlance 对你有用，欢迎在 GitHub 上点一颗 star，让更多人发现它。</span></a></p>
         <p class="legal">
-          NextFramePlayer 0.2.0 (17) · MIT 许可 · MediaPlayback 与 Tabler Icons 亦为 MIT · © 2026
+          ClipGlance 0.2.0 (17) · MIT 许可 · MediaPlayback 与 Tabler Icons 亦为 MIT · © 2026
           <a href="https://github.com/ixiehao">ixiehao</a>
         </p>
         <p class="demo-credit foot-credit">演示图片使用 <a href="https://mango.blender.org/" rel="noreferrer">《Tears of Steel》</a>（2012），由 Blender Foundation / Blender Institute 制作，采用 <a href="https://creativecommons.org/licenses/by/3.0/" rel="license noreferrer">CC BY 3.0</a> 许可；该视频不随应用分发。</p>

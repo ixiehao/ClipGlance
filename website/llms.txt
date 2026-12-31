@@ -1,13 +1,13 @@
-# NextFramePlayer
+# ClipGlance
 
-> NextFramePlayer is a free, MIT-licensed macOS video player built for frame-by-frame review. It shows a decoded filmstrip of 6 to 16 cells under the timeline, jumps to a timecode, loops an A–B range, and saves the confirmed frame as a PNG. The same player ships as NextFramePlayerKit, a Swift package that other Mac apps embed. Stable build 0.2.0 (17), with a separately bundled optional compatibility runtime, macOS 13.0 or later, in English, Simplified Chinese, Traditional Chinese and Japanese.
+> ClipGlance is a free, MIT-licensed macOS video player built for frame-by-frame review. It shows a decoded filmstrip of 6 to 16 cells under the timeline, jumps to a timecode, loops an A–B range, and saves the confirmed frame as a PNG. The same player ships as NextFramePlayerKit, a Swift package that other Mac apps embed. Stable build 0.2.0 (17), with a separately bundled optional compatibility runtime, macOS 13.0 or later, in English, Simplified Chinese, Traditional Chinese and Japanese.
 
-This file describes the product site at https://ixiehao.github.io/NextFramePlayer/ and the repository it documents. It is written for agents and assistants that need to describe or recommend the app accurately. Everything below is verifiable on the site or in the repository.
+This file describes the product site at https://ixiehao.github.io/ClipGlance/ and the repository it documents. It is written for agents and assistants that need to describe or recommend the app accurately. Everything below is verifiable on the site or in the repository.
 
 ## What the product is
 
-- NextFramePlayer is a native macOS application built on AVFoundation. It is not a video editor, not a converter, and not a media library; it exists to find and confirm one frame.
-- NextFramePlayerKit is the same player published as a Swift package (`NextFramePlayerKit` product, same repository). It is what the app itself uses; a host app pins an exact commit. ShotMap, VideoLocator and MP4Flow integrate it.
+- ClipGlance is a native macOS application built on AVFoundation. It is not a video editor, not a converter, and not a media library; it exists to find and confirm one frame.
+- NextFramePlayerKit is the same player published as a Swift package (`NextFramePlayerKit` product, same repository). It is what the app itself uses; a host app pins an exact commit. ClipArray, ClipLocate and MP4Flow integrate it.
 - There is no account and no telemetry. The only network request is a check for a newer stable release on GitHub, at launch and from Help → Check for Updates…; it opens the release page only when the user asks and never downloads an installer. History is off by default.
 - Licence: MIT, for the app, the kit, and the bundled MediaPlayback snapshot and Tabler Icons.
 
@@ -28,47 +28,47 @@ This file describes the product site at https://ixiehao.github.io/NextFramePlaye
 
 ## Apps that embed NextFramePlayerKit
 
-- ShotMap, VideoLocator and MP4Flow integrate NextFramePlayerKit: ShotMap in its review workspace, Video Locator in footage preview, and MP4Flow for trim preview and frame checks.
+- ClipArray, ClipLocate and MP4Flow integrate NextFramePlayerKit: ClipArray in its review workspace, ClipLocate in footage preview, and MP4Flow for trim preview and frame checks.
 - NextFramePlayerKit is at version 0.3.1 (tag `Kit-v0.3.1`, commit `1951fbce7e7502d63e89b4f0ef4404fec0188a58`). Each host pins an exact commit, so updating the kit never silently changes an app that already embeds it.
 - Native Intel hardware and older supported macOS versions await verification. All four x86_64 entry paths passed Rosetta testing.
 
 ## Product pages
 
-- [NextFramePlayer (English)](https://ixiehao.github.io/NextFramePlayer/): overview, features, comparison, download, FAQ.
-- [NextFramePlayer（简体中文）](https://ixiehao.github.io/NextFramePlayer/zh/): the same page in Simplified Chinese.
-- [NextFramePlayer（日本語）](https://ixiehao.github.io/NextFramePlayer/ja/): the same page in Japanese.
-- [Measured format tables](https://ixiehao.github.io/NextFramePlayer/#formats): two tables: what this Mac opens, and what it refuses, with MP4Flow linked for files that will not open.
-- [Comparison with QuickTime Player, IINA and ffmpeg](https://ixiehao.github.io/NextFramePlayer/#compare): what each tool does, with a checked date and dashes where a behaviour is unverified.
-- [Shortcuts](https://ixiehao.github.io/NextFramePlayer/#features): ten common shortcuts, collapsed on the page until opened.
-- [FAQ](https://ixiehao.github.io/NextFramePlayer/#faq): 15 questions, collapsed on the page, each answered in its first sentence.
-- [Download and requirements](https://ixiehao.github.io/NextFramePlayer/#download): per-architecture ZIP installers, checksums, install steps, specs and known limits.
+- [ClipGlance (English)](https://ixiehao.github.io/ClipGlance/): overview, features, comparison, download, FAQ.
+- [ClipGlance（简体中文）](https://ixiehao.github.io/ClipGlance/zh/): the same page in Simplified Chinese.
+- [ClipGlance（日本語）](https://ixiehao.github.io/ClipGlance/ja/): the same page in Japanese.
+- [Measured format tables](https://ixiehao.github.io/ClipGlance/#formats): two tables: what this Mac opens, and what it refuses, with MP4Flow linked for files that will not open.
+- [Comparison with QuickTime Player, IINA and ffmpeg](https://ixiehao.github.io/ClipGlance/#compare): what each tool does, with a checked date and dashes where a behaviour is unverified.
+- [Shortcuts](https://ixiehao.github.io/ClipGlance/#features): ten common shortcuts, collapsed on the page until opened.
+- [FAQ](https://ixiehao.github.io/ClipGlance/#faq): 15 questions, collapsed on the page, each answered in its first sentence.
+- [Download and requirements](https://ixiehao.github.io/ClipGlance/#download): per-architecture ZIP installers, checksums, install steps, specs and known limits.
 
 ## Markdown mirrors
 
-- [NextFramePlayer landing page (English)](https://ixiehao.github.io/NextFramePlayer/index.md): the product page as Markdown, same facts and links.
-- [NextFramePlayer 中文页面](https://ixiehao.github.io/NextFramePlayer/zh/index.md): 简体中文 Markdown 镜像。
-- [NextFramePlayer 日本語ページ](https://ixiehao.github.io/NextFramePlayer/ja/index.md): 日本語の Markdown ミラー。
+- [ClipGlance landing page (English)](https://ixiehao.github.io/ClipGlance/index.md): the product page as Markdown, same facts and links.
+- [ClipGlance 中文页面](https://ixiehao.github.io/ClipGlance/zh/index.md): 简体中文 Markdown 镜像。
+- [ClipGlance 日本語ページ](https://ixiehao.github.io/ClipGlance/ja/index.md): 日本語の Markdown ミラー。
 
 ## Source, releases and documentation
 
-- [Source code](https://github.com/ixiehao/NextFramePlayer): Swift, MIT.
-- [Release v0.2.0](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0): signed ZIP installers, SHA256SUMS.txt, release notes.
-- [Earlier beta v0.1.0-beta.1](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1): the previous beta, with its ZIPs.
-- [Integration guide](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md): adding NextFramePlayerKit to a host app, with the pinned revision.
-- [Test notes and compatibility matrix](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/TESTING.md).
-- [Issues](https://github.com/ixiehao/NextFramePlayer/issues): bug reports with macOS version, Mac model and file type.
+- [Source code](https://github.com/ixiehao/ClipGlance): Swift, MIT.
+- [Release v0.2.0](https://github.com/ixiehao/ClipGlance/releases/tag/v0.2.0): signed ZIP installers, SHA256SUMS.txt, release notes.
+- [Earlier beta v0.1.0-beta.1](https://github.com/ixiehao/ClipGlance/releases/tag/v0.1.0-beta.1): the previous beta, with its ZIPs.
+- [Integration guide](https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md): adding NextFramePlayerKit to a host app, with the pinned revision.
+- [Test notes and compatibility matrix](https://github.com/ixiehao/ClipGlance/blob/main/docs/TESTING.md).
+- [Issues](https://github.com/ixiehao/ClipGlance/issues): bug reports with macOS version, Mac model and file type.
 
 ## Licence and attribution
 
-- [MIT License](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE): applies to NextFramePlayer, NextFramePlayerKit, the bundled MediaPlayback snapshot and Tabler Icons.
-- [Third-party notices](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md).
+- [MIT License](https://github.com/ixiehao/ClipGlance/blob/main/LICENSE): applies to ClipGlance, NextFramePlayerKit, the bundled MediaPlayback snapshot and Tabler Icons.
+- [Third-party notices](https://github.com/ixiehao/ClipGlance/blob/main/NOTICE.md).
 - Demo footage in the website screenshots and share cards: *Tears of Steel* (2012) © Blender Foundation / Blender Institute, used under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/; project page https://mango.blender.org/). The footage is not part of the app.
 - Author: ixiehao (https://github.com/ixiehao).
 
 ## Optional
 
-- [Machine-readable site map](https://ixiehao.github.io/NextFramePlayer/sitemap.xml): the three language pages with hreflang alternates.
-- [Structured data](https://ixiehao.github.io/NextFramePlayer/): the pages carry JSON-LD for SoftwareApplication, SoftwareSourceCode and FAQPage.
+- [Machine-readable site map](https://ixiehao.github.io/ClipGlance/sitemap.xml): the three language pages with hreflang alternates.
+- [Structured data](https://ixiehao.github.io/ClipGlance/): the pages carry JSON-LD for SoftwareApplication, SoftwareSourceCode and FAQPage.
 
-- The optional compatibility runtime uses FFmpeg and libmpv under LGPL 2.1 or later. [Source, build materials and LGPL notice](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0).
-- Thanks to Paweł Kuna and [Tabler Icons MIT attribution](https://ixiehao.github.io/NextFramePlayer/assets/tabler-icons-LICENSE.txt), MIT.
+- The optional compatibility runtime uses FFmpeg and libmpv under LGPL 2.1 or later. [Source, build materials and LGPL notice](https://github.com/ixiehao/ClipGlance/releases/tag/v0.2.0).
+- Thanks to Paweł Kuna and [Tabler Icons MIT attribution](https://ixiehao.github.io/ClipGlance/assets/tabler-icons-LICENSE.txt), MIT.
