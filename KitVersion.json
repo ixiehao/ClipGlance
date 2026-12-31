@@ -61,8 +61,8 @@
       "lockCommit": "0054e230961511926cac7da3509be91489477689",
       "env": "MP4FLOW_NEXTFRAMEPLAYER_PATH",
       "kitCommit": "1951fbce7e7502d63e89b4f0ef4404fec0188a58",
-      "publicReleaseContainsKit": false,
-      "publicRelease": "v1.6.1"
+      "publicReleaseContainsKit": true,
+      "publicRelease": "v1.7.0"
     },
     {
       "host": "VideoLocator",
@@ -75,7 +75,7 @@
       "publicRelease": "v0.4.0"
     }
   ],
-  "hostReleaseStatus": "Kit 0.3.1 双架构安装包已通过签名、公证和定向验收，新版本 GitHub Release 已转回草稿等待权利核查，公开发行状态保留此前版本。",
+  "hostReleaseStatus": "Kit 0.3.1 双架构安装包已通过签名、公证和定向验收。NextFramePlayer 与 MP4Flow 新版本正式发行；ShotMap 与 VideoLocator 新版本保持草稿，等待商标检索，公开版本仍为此前版本。",
   "compatibilityContract": "Kit 0.x 阶段仅做向后兼容的增量修改；破坏性变更必须升主版本号并同步通知全部宿主。规范详见 docs/Kit接入与更新规范.md。",
   "spec": "docs/Kit接入与更新规范.md",
   "optionalCompatibility": {
