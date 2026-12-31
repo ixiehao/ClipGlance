@@ -14,37 +14,75 @@ NextFramePlayer は MIT ライセンスの無料 macOS 動画プレーヤーで�
 - **ピクチャ・イン・ピクチャとフルスクリーン**：システムのピクチャ・イン・ピクチャはメインウィンドウと 1 つの再生セッションを共有します。
 - **A–B ループ**：タイムラインに A と B を打って同じ箇所を繰り返し再生します。
 - **コマの保存**：⇧⌘S で確認したコマを元の解像度の PNG として保存先に書き出します（回転を反映、字幕とコントロールは含みません）。⌥⌘C でコピー。元の動画は変更しません。
-- **既定でプライベート**：履歴は有効にするまでオフ。アカウント不要、テレメトリなし。ネットワーク通信は起動時と「ヘルプ → アップデートを確認…」で GitHub の新しい安定版を確認するのみです。
+- **既定でプライベート**：履歴は既定でオフで、無効にすると最近の動画と再生位置を消去します。動画は既定で一時停止して開きます。アカウント、テレメトリはありません。更新確認のほか、再生エンジンやソースは選択したときだけダウンロードします。
 
 ## 対応形式
 
-下表は以前の AVFoundation 標準再生の測定値です。現在のオプション互換再生はコンテナとコーデックの対応範囲を広げます。
+以下は必要な再生コンポーネントをそろえた NextFramePlayer 0.2.0 の実測結果です。同じ拡張子でもコーデックや音声トラックが異なる場合があります。
 
-- 再生できる：.mp4、.mov、.m4v、.ts の H.264（avc1、High 10 10-bit を含む）、.mp4、.mov の hvc1 タグ付き HEVC（HDR10 10-bit を含む）、.mov の ProRes 422 HQ、.mpg の MPEG-2、AAC 音声、内蔵 mov_text と外部の SRT・WebVTT・ASS/SSA。
-- 再生できない：hev1 タグの HEVC、MKV、WebM（VP9）、AVI（MPEG-4 Part 2）、WMV、FLV。AV1（av01）は M1 Pro ではデコードされません。
-- 開けないファイルは [MP4Flow](https://github.com/ixiehao/MP4Flow) で標準的な MP4 に変換できます。
-- 2026-12-26、macOS 27.3、Apple M1 Pro で実測。表はページの [#formats](https://ixiehao.github.io/NextFramePlayer/#formats) にあります。
+### 対応形式
+
+| 形式 / コーデック | 対応状況 |
+| --- | --- |
+| MP4 · H.264 (8/10-bit), HEVC (hvc1 / hev1), MPEG-4 Part 2, AV1 | 対応 |
+| M4V · H.264, MPEG-4 Part 2 | 対応 |
+| MOV · H.264, HEVC (hvc1), ProRes 422 HQ, MJPEG, DV | 対応 |
+| MKV · H.264, HEVC, AV1 | 対応 |
+| WebM · VP8, VP9 | 対応 |
+| AVI · MJPEG + PCM | 対応 |
+| FLV · H.264, H.263 | 対応 |
+| TS · H.264, MPEG-2 | 対応 |
+| M2TS · H.264 | 対応 |
+| MPG · MPEG-1, MPEG-2 | 対応 |
+| OGV · VP8 | 対応 |
+| HEVC HDR10 (10-bit) | 対応 |
+
+### 現時点で非対応の形式
+
+| 形式 / コーデック | 対応状況 |
+| --- | --- |
+| AVI · H.264 + MP3 | 現時点で非対応 |
+| AVI · MPEG-4 Part 2 + MP3 | 現時点で非対応 |
+| AVI · MJPEG + MP3 / DV | 現時点で非対応 |
+| WMV · WMV2 + WMA | 現時点で非対応 |
+| MP4 · VP9 | 現時点で非対応 |
+| TS / M2TS · HEVC | 現時点で非対応 |
+| Dolby Vision | 現時点で非対応 |
+
+AVI/H.264/MP3 のサンプルは末尾のタイムスタンプに問題がありました。WMV2 は映像をデコードできますが WMA 音声は利用できませんでした。HDR10 はデコード可能で、HDR/SDR の色の正しさは未検証です。再生全体の動作を確認できていない組み合わせも非対応欄に含みます。
+
+音声と字幕：AAC、AC-3、E-AC-3、ALAC、FLAC、PCM、DTS の検証済みの組み合わせ、内蔵 mov_text、外部 SRT、WebVTT、ASS/SSA に対応します。ファイルやトラックによって対応状況が異なります。
+
+合成サンプルによる検証です。デコード・シークの 24 組中 23 組は動画全体に成功しました。Intel 実機と旧 macOS は未検証です。
+
+開けない場合は「設定 → 互換再生エンジン」または「ヘルプ → 依存ツールを確認…」でエンジンを導入し、「ファイル → 互換バックエンドで開く…」をお試しください。それでも開けない場合は MP4Flow で対応 MP4 に変換できます。
+
+[MP4Flow](https://github.com/ixiehao/MP4Flow) · [#formats](https://ixiehao.github.io/NextFramePlayer/ja/#formats)
 
 ## Kit
 
-- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) はアプリ本体が使っているのと同じプレーヤーを Swift パッケージにしたものです。バージョン 0.2.2（タグ `Kit-v0.3.1`）。ShotMap、VideoLocator、MP4Flow が組み込んでいます。
+- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) はアプリ本体が使っているのと同じプレーヤーを Swift パッケージにしたものです。バージョン 0.3.1（タグ `Kit-v0.3.1`）。ShotMap、VideoLocator、MP4Flow が組み込んでいます。
 
 ## ダウンロード
 
-**NextFramePlayer 0.2.0 · Kit 0.3.1 · macOS 13+**
+**NextFramePlayer 0.2.0 (21) · Kit 0.3.1 · macOS 13+**
 
-- [Apple シリコン ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
-- [Intel ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
+- [Apple シリコン搭載 Mac DMG · 1.38 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.dmg) · [オプションの再生エンジン ZIP · 13.12 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon-CompatibilityEngine.zip)
+- [Intel Mac DMG · 1.46 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.dmg) · [オプションの再生エンジン ZIP · 14.18 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel-CompatibilityEngine.zip)
 - [SHA-256 チェックサム](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt)
 
-Mac のチップに合う ZIP を展開し、アプリを「アプリケーション」に移動してください。両版とも Developer ID 署名・Apple 公証済みです。Intel 版は Rosetta で検証済みですが、Intel 実機と旧対応 macOS は未検証です。
+Mac のチップに合う DMG を開き、NextFramePlayer を「アプリケーション」にドラッグしてください。両方の DMG とアプリは Developer ID 署名・Apple 公証済みです。Intel 版は Rosetta で検証済みですが、Intel 実機と旧 macOS は未検証です。
 
-オプションの互換バックエンドには LGPL 2.1 以降の FFmpeg と libmpv を使用しています。対応するソース、ライセンス、パッチ、ローカル置換手順を各アプリに同梱しています。 [対応するソースとランタイム (arm64)](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [ビルドツール](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL の配布通知](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt).
+1. DMG を開き、NextFramePlayer を「アプリケーション」にドラッグして起動します。
+2. 追加の形式には「設定 → 互換再生エンジン」または「ヘルプ → 依存ツールを確認…」からエンジンをダウンロード・インストールします。
+3. オフラインでインストールするには、Mac に合うエンジン ZIP をダウンロードしてローカルから選択します。サードパーティのソースも別途入手できます。
+
+オプションの再生エンジンには LGPL 2.1 以降の FFmpeg と libmpv を使用します。対応ソースの別添 ZIP には両アーキテクチャのソース、ライセンス、パッチ、ビルドツール、置換手順が含まれます。再生のためにソースをインストールする必要はありません。 [サードパーティの対応ソース ZIP · 68.23 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-CompatibilitySource.zip).
 
 ## ソース
 
 - [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT ライセンス](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [サードパーティ通知](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
-- [v0.1.0 リリース](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0)
+- [v0.2.0 リリース](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0)
 
 ## デモ映像
 

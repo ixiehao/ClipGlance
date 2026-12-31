@@ -111,8 +111,8 @@
       "applicationSubCategory": "Video player",
       "operatingSystem": "macOS 13.0 or later",
       "processorRequirements": "Apple silicon or Intel",
-      "softwareVersion": "0.2.0 (17)",
-      "fileSize": "75–76 MiB (ZIP)",
+      "softwareVersion": "0.2.0 (21)",
+      "fileSize": "1.38–1.46 MB (DMG)",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -206,7 +206,7 @@
           "name": "How does NextFramePlayer compare with IINA?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "IINA is built on mpv and strong in format coverage and plugins; NextFramePlayer is built on AVFoundation, MIT licensed, and focused on frame-by-frame review — and the same player embeds in your own Mac app as NextFramePlayerKit. Pick IINA for mpv's formats and plugins, NextFramePlayer for the filmstrip, frame-step keys and an embeddable player."
+            "text": "IINA is a general-purpose mpv-based player with plugins. NextFramePlayer uses AVFoundation by default and includes an optional libmpv compatibility backend in 0.2.0. Its focus is frame-by-frame review, a filmstrip, timecode navigation and the embeddable NextFramePlayerKit."
           }
         },
         {
@@ -214,7 +214,7 @@
           "name": "Does NextFramePlayer upload my videos anywhere?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "No. Nothing about your videos is uploaded: there is no account and no telemetry, and videos play from your Mac. The only network request is a check for a newer stable release on GitHub, at launch and from Help → Check for Updates…; it opens the release page only when you ask and never downloads an installer. History is off by default; turning it off clears recent videos and saved positions immediately."
+            "text": "No. Your videos stay on your Mac. There is no account or telemetry; the app checks GitHub for a newer stable release at launch and from Help → Check for Updates…. The optional engine and third-party source are downloaded only when you choose to do so. History is off by default; turning it off clears recent videos and saved positions."
           }
         },
         {
@@ -230,7 +230,7 @@
           "name": "macOS won't open the app. What should I do?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Choose the ZIP for your Mac, extract it, and drag the app to Applications. Both apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; native Intel hardware and older supported macOS versions await verification."
+            "text": "Choose the DMG for your Mac, open it and drag NextFramePlayer to Applications. Both DMGs and apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; physical Intel hardware and older supported macOS versions await verification."
           }
         },
         {
@@ -238,7 +238,7 @@
           "name": "Which video formats can it open?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. The format and comparison tables describe the earlier native AVFoundation baseline."
+            "text": "NextFramePlayer 0.2.0 supports common MP4, MOV and M4V files, plus tested MKV, WebM, AVI, FLV, TS/M2TS, MPG, OGV and AV1 combinations. See the format lists for exact codecs and files without confirmed playback support."
           }
         },
         {
@@ -246,7 +246,7 @@
           "name": "A file will not open. What now?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "It is usually the container, not the file. AVFoundation has no demuxer for MKV, WebM, AVI, WMV or FLV, and it refuses HEVC tagged hev1. Convert it to MP4 with MP4Flow, then open the MP4 it writes."
+            "text": "If the file does not open, use Settings → Compatibility Engine or Help → Check Dependencies… to install the optional playback engine, then choose File → Open with Compatibility Backend…. If it still fails, MP4Flow can convert it to a compatible MP4."
           }
         },
         {
@@ -278,7 +278,7 @@
           "name": "How light is NextFramePlayer, really?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "About 75–76 MiB per ZIP, including corresponding runtime sources. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. macOS 13+"
+            "text": "The app downloads as a 1.38 MB or 1.46 MB DMG. The optional engine is downloaded separately when needed (13.12 MB or 14.18 MB)."
           }
         },
         {
@@ -302,7 +302,7 @@
           "name": "What are the system requirements?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "About 75–76 MiB per ZIP, including corresponding runtime sources. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. macOS 13+"
+            "text": "macOS 13.0 or later on Apple silicon or Intel. The player works offline; optional engine installation or update checks need internet access unless you install the engine locally."
           }
         }
       ]
@@ -352,7 +352,7 @@
               <a class="button button-ghost" href="#kit">Embed it in your Mac app</a>
             </div>
             <ul class="hero-meta">
-              <li>Version 0.2.0 (17)</li>
+              <li>Version 0.2.0 (21)</li>
               <li>macOS 13 or later</li>
               <li>Free and open source (MIT)</li>
               <li>Kit 0.3.1</li>
@@ -363,9 +363,7 @@
             </p>
             <aside class="hero-convert" aria-label="Files that will not open">
               <p>
-                <span class="hero-convert-tag">Won't open?</span>MKV, WebM, AVI, WMV and FLV do not
-                play in macOS. Convert them to MP4 with <strong>MP4Flow</strong> — free, open
-                source and local — then open the MP4 here.
+                <span class="hero-convert-tag">Won't open?</span> Check the <a href="#formats">format support tables</a> for MKV, WebM, AVI, WMV, FLV and AV1. For files that still will not open, <strong>MP4Flow</strong> can convert them to MP4.
                 <a class="hero-convert-link" href="https://github.com/ixiehao/MP4Flow">Get MP4Flow →</a>
               </p>
             </aside>
@@ -412,7 +410,7 @@
           </figure>
 
           <ul class="evidence">
-            <li>The native filmstrip uses at most two thumbnail generators, a 24 MiB cache budget and idle cleanup. The optional compatibility runtime is bundled.</li>
+            <li>The native filmstrip uses at most two thumbnail generators, a 24 MiB cache budget and idle cleanup. The optional playback engine is installed on demand.</li>
             <li>
               <strong>Fast by construction:</strong> hardware decoding through AVFoundation,
               one shared playback session for the main window and the system
@@ -461,10 +459,7 @@
             <article class="card">
               <h3>Private by default</h3>
               <p>
-                History is off until you enable it, and turning it off clears recent videos
-                and saved positions immediately. Opening a file starts paused unless you
-                change it in Settings. No account, no telemetry; the only network request is
-                a check for a newer stable release on GitHub.
+                History is off until you enable it; turning it off clears recent videos and positions. Opening a file starts paused by default. No account or telemetry; the app checks for updates and downloads the optional engine or source only when requested.
               </p>
             </article>
           </div>
@@ -492,53 +487,60 @@
 
       <section class="on-paper band-tint" id="formats">
         <div class="wrap">
-          <p class="fine">The format and comparison tables describe the earlier native AVFoundation baseline. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs.</p>
           <div class="section-head">
             <p class="kicker">Formats</p>
-            <h2>What it opens, and what to do when it will not.</h2>
-            <p>An extension does not decide whether a file plays: macOS plays it only when AVFoundation has a demuxer for the container and a decoder for the codec. Both tables were run row by row on macOS 27.3 with an M1 Pro; press ⌘I in the app to see what it read from your file.</p>
+            <h2>Which video formats are supported?</h2>
+            <p>NextFramePlayer 0.2.0 supports the tested combinations below when its full playback components are available. Files with the same extension may use different codecs.</p>
           </div>
-
           <div class="format-tables">
             <div class="format-col format-col--yes">
-              <h3 class="format-title">Plays <span class="format-count">8 items</span></h3>
+              <h3 class="format-title">Supported</h3>
               <table class="ftable">
-                <caption class="vh">Containers, codecs and subtitles NextFramePlayer plays, measured on macOS 27.3 with an Apple M1 Pro</caption>
+                <caption class="vh">Supported</caption>
                 <tbody>
-                <tr><th scope="row">H.264 (avc1): .mp4 / .mov / .m4v / .ts</th><td><span class="tag tag-yes">Yes</span></td></tr>
-                <tr><th scope="row">H.264 High 10 (10-bit)</th><td><span class="tag tag-yes">Yes</span></td></tr>
-                <tr><th scope="row">HEVC (hvc1): .mp4 / .mov</th><td><span class="tag tag-yes">Yes</span></td></tr>
-                <tr><th scope="row">HEVC HDR10 (10-bit)</th><td><span class="tag tag-yes">Yes</span></td></tr>
-                <tr><th scope="row">ProRes 422 HQ (apch): .mov</th><td><span class="tag tag-yes">Yes</span></td></tr>
-                <tr><th scope="row">MPEG-2 (mp2v): .mpg</th><td><span class="tag tag-yes">Yes</span></td></tr>
-                <tr><th scope="row">AAC audio, several tracks, switchable</th><td><span class="tag tag-yes">Yes</span></td></tr>
-                <tr><th scope="row">Embedded mov_text and SRT / WebVTT / ASS sidecar subtitles</th><td><span class="tag tag-yes">Yes</span></td></tr>
+                <tr><th scope="row">MP4 · H.264 (8/10-bit), HEVC (hvc1 / hev1), MPEG-4 Part 2, AV1</th><td><span class="tag tag-yes">Supported</span></td></tr>
+                <tr><th scope="row">M4V · H.264, MPEG-4 Part 2</th><td><span class="tag tag-yes">Supported</span></td></tr>
+                <tr><th scope="row">MOV · H.264, HEVC (hvc1), ProRes 422 HQ, MJPEG, DV</th><td><span class="tag tag-yes">Supported</span></td></tr>
+                <tr><th scope="row">MKV · H.264, HEVC, AV1</th><td><span class="tag tag-yes">Supported</span></td></tr>
+                <tr><th scope="row">WebM · VP8, VP9</th><td><span class="tag tag-yes">Supported</span></td></tr>
+                <tr><th scope="row">AVI · MJPEG + PCM</th><td><span class="tag tag-yes">Supported</span></td></tr>
+                <tr><th scope="row">FLV · H.264, H.263</th><td><span class="tag tag-yes">Supported</span></td></tr>
+                <tr><th scope="row">TS · H.264, MPEG-2</th><td><span class="tag tag-yes">Supported</span></td></tr>
+                <tr><th scope="row">M2TS · H.264</th><td><span class="tag tag-yes">Supported</span></td></tr>
+                <tr><th scope="row">MPG · MPEG-1, MPEG-2</th><td><span class="tag tag-yes">Supported</span></td></tr>
+                <tr><th scope="row">OGV · VP8</th><td><span class="tag tag-yes">Supported</span></td></tr>
+                <tr><th scope="row">HEVC HDR10 (10-bit)</th><td><span class="tag tag-yes">Supported</span></td></tr>
                 </tbody>
               </table>
             </div>
             <div class="format-col format-col--no">
-              <h3 class="format-title">Does not open <span class="format-count">7 items</span></h3>
+              <h3 class="format-title">Not supported yet</h3>
               <table class="ftable">
-                <caption class="vh">Containers and codecs NextFramePlayer does not play, measured on macOS 27.3 with an Apple M1 Pro</caption>
+                <caption class="vh">Not supported yet</caption>
                 <tbody>
-                <tr><th scope="row">HEVC tagged <code>hev1</code></th><td><span class="tag tag-tag-no">No</span></td></tr>
-                <tr><th scope="row">Matroska <code>.mkv</code></th><td><span class="tag tag-tag-no">No</span></td></tr>
-                <tr><th scope="row">WebM (VP9)</th><td><span class="tag tag-tag-no">No</span></td></tr>
-                <tr><th scope="row">AVI (MPEG-4 Part 2)</th><td><span class="tag tag-tag-no">No</span></td></tr>
-                <tr><th scope="row">WMV (WMV2)</th><td><span class="tag tag-tag-no">No</span></td></tr>
-                <tr><th scope="row">FLV (H.264 inside)</th><td><span class="tag tag-tag-no">No</span></td></tr>
-                <tr><th scope="row">AV1 (av01): .mp4</th><td><span class="tag tag-tag-partial">Not here</span></td></tr>
+                <tr><th scope="row">AVI · H.264 + MP3</th><td><span class="tag tag-no">Not supported</span></td></tr>
+                <tr><th scope="row">AVI · MPEG-4 Part 2 + MP3</th><td><span class="tag tag-no">Not supported</span></td></tr>
+                <tr><th scope="row">AVI · MJPEG + MP3 / DV</th><td><span class="tag tag-no">Not supported</span></td></tr>
+                <tr><th scope="row">WMV · WMV2 + WMA</th><td><span class="tag tag-no">Not supported</span></td></tr>
+                <tr><th scope="row">MP4 · VP9</th><td><span class="tag tag-no">Not supported</span></td></tr>
+                <tr><th scope="row">TS / M2TS · HEVC</th><td><span class="tag tag-no">Not supported</span></td></tr>
+                <tr><th scope="row">Dolby Vision</th><td><span class="tag tag-no">Not supported</span></td></tr>
                 </tbody>
               </table>
+              <div class="format-notes">
+                <p>AVI/H.264/MP3: the tested file has invalid timestamps at the end. WMV2: the picture decodes, but WMA audio was unavailable. For HDR10, video decoding works; correct HDR/SDR colours are unverified. Other entries without confirmed full playback support are listed as not supported yet.</p>
+                <p>Audio and subtitles: AAC, AC-3, E-AC-3, ALAC, FLAC, PCM and DTS have working tested combinations; embedded mov_text and external SRT, WebVTT and ASS/SSA have been tested. Support depends on the file and track.</p>
+                <p class="fine">Based on synthetic format samples, including 24 decoder and seek tests (23 complete video samples). Actual support varies with the codec and tracks; physical Intel and older macOS remain unverified.</p>
+              </div>
             </div>
           </div>
 
           <div class="convert-card">
             <div>
-              <p class="kicker">File will not open?</p>
+              <p class="kicker">Still unable to open a file?</p>
               <h3>Convert it to MP4 with MP4Flow</h3>
               <p>
-                Most refusals come from the container, not a damaged file. MP4Flow uses FFmpeg to convert MKV, WebM, AVI, WMV and FLV into a standard MP4 this player opens. Free, open source and local; install FFmpeg and ffprobe once before the first conversion.
+                If the file still fails to open, MP4Flow can convert compatible inputs to an MP4 with H.264 or hvc1-tagged HEVC and supported audio. It is free, open source and local; install FFmpeg and ffprobe before converting.
               </p>
             </div>
             <div class="cta-row">
@@ -752,21 +754,48 @@ PlayerView(session: session, markers: markers, language: .english)
         </div>
       </section>
 
-      <section class="on-paper" id="download"><div class="wrap"><div class="section-head"><p class="kicker">Download</p><h2>NextFramePlayer 0.2.0 (17) · Download</h2><p>Choose the ZIP for your Mac, extract it, and drag the app to Applications. Both apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; native Intel hardware and older supported macOS versions await verification.</p></div><div class="downloads"><article class="download"><span class="badge">Tested on Apple silicon</span><h3>Mac with Apple silicon</h3><p class="detail">macOS 13.0+ · Developer ID signed and Apple-notarized</p><a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip">Download ZIP</a><p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256">SHA-256</a></p></article>
-<article class="download"><span class="badge">Tested under Rosetta</span><h3>Intel Mac</h3><p class="detail">macOS 13.0+ · Developer ID signed and Apple-notarized</p><a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip">Download ZIP</a><p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256">SHA-256</a></p></article>
-</div><p class="chip-hint">About 75–76 MiB per ZIP, including corresponding runtime sources.</p><h3 class="sub-head">Install</h3><ol class="steps"><li>Open the ZIP, move the app to Applications, then launch it.</li><li>Open a video normally, or choose File → Open with Compatibility Backend for compatible playback.</li></ol><div class="specs" id="requirements">
+      <section class="on-paper" id="download">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">Download</p>
+            <h2>NextFramePlayer 0.2.0 (21) · Download</h2>
+            <p>Choose the DMG for your Mac, open it and drag NextFramePlayer to Applications. Both DMGs and apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; physical Intel hardware and older supported macOS versions await verification.</p>
+          </div>
+          <div class="downloads">
+            <article class="download">
+              <span class="badge">Tested on Apple silicon</span>
+              <h3>Mac with Apple silicon</h3>
+              <p class="detail">macOS 13.0+ · Developer ID signed and Apple-notarized · 1.38 MB</p>
+              <a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.dmg">Download DMG</a>
+              <p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon-CompatibilityEngine.zip">Optional engine ZIP · 13.12 MB</a></p>
+            </article>
+            <article class="download">
+              <span class="badge">Tested under Rosetta</span>
+              <h3>Intel Mac</h3>
+              <p class="detail">macOS 13.0+ · Developer ID signed and Apple-notarized · 1.46 MB</p>
+              <a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.dmg">Download DMG</a>
+              <p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel-CompatibilityEngine.zip">Optional engine ZIP · 14.18 MB</a></p>
+            </article>
+          </div>
+          <h3 class="sub-head">Install</h3>
+          <ol class="steps">
+            <li>Open the DMG and drag NextFramePlayer to Applications. Launch it from Applications.</li>
+            <li>For additional video formats, open Settings → Compatibility Engine or Help → Check Dependencies… and select Download Compatibility Engine.</li>
+            <li>For offline installation, download the engine ZIP for your Mac and select it from Install Local Engine…. The third-party source archive is available separately.</li>
+          </ol>
+          <div class="specs" id="requirements">
             <div>
               <p class="kicker">Specs and limits</p>
               <h2>Specs at a glance</h2>
               <dl class="spec-list">
                 <div><dt>System</dt><dd>macOS 13.0 or later, Apple silicon or Intel</dd></div>
-                <div><dt>Formats</dt><dd>AVFoundation remains the default; the optional libmpv/FFmpeg compatibility playback is included.</dd></div>
-                <div><dt>Built with</dt><dd>AVFoundation remains the default; the optional libmpv/FFmpeg compatibility playback is included.</dd></div>
-                <div><dt>Signing</dt><dd>Ad-hoc signed (<code>codesign --sign -</code>), not notarized by Apple</dd></div>
+                <div><dt>Formats</dt><dd>See the <a href="#formats">supported and unsupported format lists</a> for tested combinations.</dd></div>
+                <div><dt>Built with</dt><dd>Swift, SwiftUI, AppKit and AVFoundation. Optional FFmpeg/libmpv playback engine installed separately.</dd></div>
+                <div><dt>Signing</dt><dd>Developer ID signed and Apple-notarized</dd></div>
                 <div><dt>App languages</dt><dd>English, Simplified Chinese, Traditional Chinese and Japanese, switchable at runtime</dd></div>
-                <div><dt>Size</dt><dd>About 75–76 MiB per ZIP, including corresponding runtime sources</dd></div>
-                <div><dt>Network</dt><dd>No account, no telemetry. Checks GitHub for a newer stable release at launch and from Help → Check for Updates…; opens the release page only when you ask and never downloads an installer</dd></div>
-                <div><dt>What it writes</dt><dd>Its own preferences, plus recent videos and resume positions only if you enable history. ⇧⌘S writes a PNG to the location you choose and refuses to overwrite the source video</dd></div>
+                <div><dt>Size</dt><dd>DMG: 1.38 MB (Apple silicon) / 1.46 MB (Intel). Optional engine: 13.12 MB / 14.18 MB.</dd></div>
+                <div><dt>Network</dt><dd>No account, no telemetry. GitHub update checks and user-initiated engine or source downloads.</dd></div>
+                <div><dt>What it writes</dt><dd>Its preferences, optional playback engine files when you install the engine, and recent videos and resume positions only if you enable history. ⇧⌘S saves a PNG at your chosen location and never overwrites the source video.</dd></div>
               </dl>
             </div>
             <div>
@@ -781,7 +810,9 @@ PlayerView(session: session, markers: markers, language: .english)
               </div>
             </div>
           </div>
-<p class="download-alt"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt">SHA-256 checksums</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0">0.2.0</a></p><p class="fine">The optional compatibility backend uses FFmpeg and libmpv under LGPL 2.1 or later. Corresponding source, license texts, patches and local replacement instructions are included in each app. <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip">Corresponding source and runtime (arm64)</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip">x86_64</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip">Build tools</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt">LGPL notice</a>.</p></div><p class="fine">Thanks to Paweł Kuna and the Tabler Icons contributors for the MIT-licensed interface icons. <a href="https://github.com/tabler/tabler-icons">Tabler Icons</a> · <a href="assets/tabler-icons-LICENSE.txt">MIT</a>.</p>
+<p class="download-alt"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt">SHA-256 checksums</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0">0.2.0</a></p><p class="fine">The optional playback engine uses FFmpeg and libmpv under LGPL 2.1 or later. The corresponding source archive includes both architectures, license texts, patches, build tools and replacement instructions. Source installation is unnecessary for playback. <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-CompatibilitySource.zip">Third-party corresponding source ZIP · 68.23 MB</a>.</p>
+          <p class="fine">Thanks to Paweł Kuna and the Tabler Icons contributors for the MIT-licensed interface icons. <a href="https://github.com/tabler/tabler-icons">Tabler Icons</a> · <a href="assets/tabler-icons-LICENSE.txt">MIT</a>.</p>
+        </div>
 </section>
 
       <section class="on-paper band-tint" id="faq">
@@ -805,11 +836,11 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-iina">
             <summary><h3>How does NextFramePlayer compare with IINA?</h3></summary>
-            <p>IINA is built on mpv and strong in format coverage and plugins; NextFramePlayer is built on AVFoundation, MIT licensed, and focused on frame-by-frame review — and the same player embeds in your own Mac app as NextFramePlayerKit. Pick IINA for mpv's formats and plugins, NextFramePlayer for the filmstrip, frame-step keys and an embeddable player.</p>
+            <p>IINA is a general-purpose mpv-based player with plugins. NextFramePlayer uses AVFoundation by default and includes an optional libmpv compatibility backend in 0.2.0. Its focus is frame-by-frame review, a filmstrip, timecode navigation and the embeddable NextFramePlayerKit.</p>
           </details>
           <details class="faq-item" id="faq-privacy">
             <summary><h3>Does NextFramePlayer upload my videos anywhere?</h3></summary>
-            <p>No. Nothing about your videos is uploaded: there is no account and no telemetry, and videos play from your Mac. The only network request is a check for a newer stable release on GitHub, at launch and from Help → Check for Updates…; it opens the release page only when you ask and never downloads an installer. History is off by default; turning it off clears recent videos and saved positions immediately.</p>
+            <p>No. Your videos stay on your Mac. There is no account or telemetry; the app checks GitHub for a newer stable release at launch and from Help → Check for Updates…. The optional engine and third-party source are downloaded only when you choose to do so. History is off by default; turning it off clears recent videos and saved positions.</p>
           </details>
           <details class="faq-item" id="faq-intel">
             <summary><h3>Is there an Intel version?</h3></summary>
@@ -817,15 +848,15 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-gatekeeper">
             <summary><h3>macOS won't open the app. What should I do?</h3></summary>
-            <p>Choose the ZIP for your Mac, extract it, and drag the app to Applications. Both apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; native Intel hardware and older supported macOS versions await verification.</p>
+            <p>Choose the DMG for your Mac, open it and drag NextFramePlayer to Applications. Both DMGs and apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; physical Intel hardware and older supported macOS versions await verification.</p>
           </details>
           <details class="faq-item" id="faq-formats">
             <summary><h3>Which video formats can it open?</h3></summary>
-            <p>AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. The format and comparison tables describe the earlier native AVFoundation baseline.</p>
+            <p>NextFramePlayer 0.2.0 supports common MP4, MOV and M4V files, plus tested MKV, WebM, AVI, FLV, TS/M2TS, MPG, OGV and AV1 combinations. See the format lists for exact codecs and files without confirmed playback support.</p>
           </details>
           <details class="faq-item" id="faq-unplayable">
             <summary><h3>A file will not open. What now?</h3></summary>
-            <p>It is usually the container, not the file. AVFoundation has no demuxer for MKV, WebM, AVI, WMV or FLV, and it refuses HEVC tagged hev1. Convert it to MP4 with MP4Flow, then open the MP4 it writes.</p>
+            <p>If the file does not open, use Settings → Compatibility Engine or Help → Check Dependencies… to install the optional playback engine, then choose File → Open with Compatibility Backend…. If it still fails, MP4Flow can convert it to a compatible MP4.</p>
           </details>
           <details class="faq-item" id="faq-embed">
             <summary><h3>Can I embed the player in my own Mac app?</h3></summary>
@@ -841,7 +872,7 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-lightweight">
             <summary><h3>How light is NextFramePlayer, really?</h3></summary>
-            <p>About 75–76 MiB per ZIP, including corresponding runtime sources. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. macOS 13+</p>
+            <p>The app downloads as a 1.38 MB or 1.46 MB DMG. The optional engine is downloaded separately when needed (13.12 MB or 14.18 MB).</p>
           </details>
           <details class="faq-item" id="faq-native">
             <summary><h3>Is it a native Mac app, or a web wrapper?</h3></summary>
@@ -853,7 +884,7 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-requirements">
             <summary><h3>What are the system requirements?</h3></summary>
-            <p>About 75–76 MiB per ZIP, including corresponding runtime sources. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. macOS 13+</p>
+            <p>macOS 13.0 or later on Apple silicon or Intel. The player works offline; optional engine installation or update checks need internet access unless you install the engine locally.</p>
           </details>
           </div>
         </div>
@@ -918,7 +949,7 @@ PlayerView(session: session, markers: markers, language: .english)
         </div>
         <p class="star-ask"><a href="https://github.com/ixiehao/NextFramePlayer" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z"/></svg><span>If NextFramePlayer is useful to you, give it a star on GitHub — it helps more people find it.</span></a></p>
         <p class="legal">
-          NextFramePlayer 0.2.0 (17) · MIT licensed · MediaPlayback and Tabler
+          NextFramePlayer 0.2.0 (21) · MIT licensed · MediaPlayback and Tabler
           Icons under MIT · © 2026           <a href="https://github.com/ixiehao">ixiehao</a>
         </p>
         <p class="demo-credit foot-credit">Demo images use <a href="https://mango.blender.org/" rel="noreferrer">Tears of Steel</a> (2012) by Blender Foundation / Blender Institute, licensed under <a href="https://creativecommons.org/licenses/by/3.0/" rel="license noreferrer">CC BY 3.0</a>. The footage is not bundled with the app.</p>

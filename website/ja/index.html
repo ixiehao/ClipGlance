@@ -112,8 +112,8 @@
       "applicationSubCategory": "動画プレーヤー",
       "operatingSystem": "macOS 13.0 以降",
       "processorRequirements": "Apple シリコンまたは Intel",
-      "softwareVersion": "0.2.0 (17)",
-      "fileSize": "75–76 MiB (ZIP)",
+      "softwareVersion": "0.2.0 (21)",
+      "fileSize": "1.38–1.46 MB (DMG)",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -207,7 +207,7 @@
           "name": "IINA と比べるとどうですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "IINA は mpv ベースで、対応形式の広さとプラグインが強みです。NextFramePlayer は AVFoundation ベースの MIT ライセンスのプレーヤーで、コマ単位の確認作業に絞っています。同じプレーヤーは NextFramePlayerKit として自分の Mac アプリにも組み込めます。mpv の形式対応やプラグインが要るなら IINA、フィルムストリップやコマ送りのキー操作、組み込めるプレーヤーが欲しいなら NextFramePlayer を。"
+            "text": "IINA は mpv ベースの汎用動画プレーヤーで、プラグインにも対応します。NextFramePlayer は AVFoundation を標準とし、0.2.0 でオプションの libmpv 互換バックエンドを搭載しました。コマ単位の確認、フィルムストリップ、タイムコード移動、組み込み用 NextFramePlayerKit が特徴です。"
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "動画がどこかにアップロードされることはありますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "いいえ。動画がアップロードされることはありません。アカウントもテレメトリもなく、動画はお使いの Mac の中で再生されます。ネットワーク通信は、起動時と「ヘルプ → アップデートを確認…」で GitHub の新しい正式版を確認するときだけです。選んだときだけリリースページを開き、インストーラを自動でダウンロードすることはありません。履歴は既定でオフで、オフに戻すと最近の動画と再生位置はその場で消去されます。"
+            "text": "いいえ。動画はお使いの Mac の中で再生されます。アカウントもテレメトリもありません。起動時と「ヘルプ → アップデートを確認…」から GitHub の新しい正式版を確認し、再生エンジンやサードパーティのソースは選択したときだけダウンロードします。履歴は既定でオフで、オフにすると最近の動画と再生位置を消去します。"
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "macOS に「開けません」と止められました。どうすればいいですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Mac のチップに合う ZIP を展開し、アプリを「アプリケーション」に移動してください。両版とも Developer ID 署名・Apple 公証済みです。Intel 版は Rosetta で検証済みですが、Intel 実機と旧対応 macOS は未検証です。"
+            "text": "Mac のチップに合う DMG を開き、NextFramePlayer を「アプリケーション」にドラッグしてください。両方の DMG とアプリは Developer ID 署名・Apple 公証済みです。Intel 版は Rosetta で検証済みですが、Intel 実機と旧 macOS は未検証です。"
           }
         },
         {
@@ -239,7 +239,7 @@
           "name": "どの動画形式に対応していますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。 形式と比較の表は以前の AVFoundation 標準再生の実測値です。"
+            "text": "NextFramePlayer 0.2.0 は一般的な MP4、MOV、M4V のほか、検証済みの MKV、WebM、AVI、FLV、TS/M2TS、MPG、OGV、AV1 の組み合わせに対応します。コーデックの詳細と非対応の組み合わせは対応形式表をご覧ください。"
           }
         },
         {
@@ -247,7 +247,7 @@
           "name": "ファイルが開けません。どうすればいいですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "多くの場合、原因はファイルの破損ではなくコンテナです。AVFoundation には MKV、WebM、AVI、WMV、FLV のデマルチプレクサがなく、hev1 タグの HEVC も受け付けません。MP4Flow で MP4 に変換してから、書き出された MP4 を開いてください。"
+            "text": "開けない場合は「設定 → 互換再生エンジン」または「ヘルプ → 依存ツールを確認…」でエンジンを導入し、「ファイル → 互換バックエンドで開く…」をお試しください。それでも開けない場合は MP4Flow で対応 MP4 に変換できます。"
           }
         },
         {
@@ -279,7 +279,7 @@
           "name": "実際どのくらい軽いのですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "ZIP は約 75–76 MiB（対応ランタイムのソースを含む）。 標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。 macOS 13+"
+            "text": "アプリの DMG は約 1.38 MB または 1.46 MB。必要に応じて再生エンジンを別途ダウンロード・インストールします（13.12 MB または 14.18 MB）。"
           }
         },
         {
@@ -303,7 +303,7 @@
           "name": "動作環境を教えてください。",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "ZIP は約 75–76 MiB（対応ランタイムのソースを含む）。 標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。 macOS 13+"
+            "text": "macOS 13.0 以降、Apple シリコンまたは Intel。再生はオフラインでも利用できます。更新確認とオプションエンジンのオンラインインストールには通信が必要です。ローカルからのインストールにも対応します。"
           }
         }
       ]
@@ -351,7 +351,7 @@
               <a class="button button-ghost" href="#kit">自分の Mac アプリに組み込む</a>
             </div>
             <ul class="hero-meta">
-              <li>正式版 · 0.2.0 (17)</li>
+              <li>正式版 · 0.2.0 (21)</li>
               <li>macOS 13 以降</li>
               <li>無料・オープンソース（MIT）</li>
               <li>Kit 0.3.1</li>
@@ -362,8 +362,8 @@
             </p>
             <aside class="hero-convert" aria-label="開けないファイル">
               <p>
-                <span class="hero-convert-tag">開けない？</span>MKV、WebM、AVI、WMV、FLV は macOS
-                で再生できません。<strong>MP4Flow</strong>（無料・ローカル）で変換して開いてください。<a class="hero-convert-link" href="https://github.com/ixiehao/MP4Flow">MP4Flow を入手 →</a>
+                <span class="hero-convert-tag">開けない？</span> MKV、WebM、AVI、WMV、FLV、AV1 の対応状況は<a href="#formats">実測の対応形式表</a>をご覧ください。開けないファイルは <strong>MP4Flow</strong> で MP4 に変換できます。
+                <a class="hero-convert-link" href="https://github.com/ixiehao/MP4Flow">MP4Flow を入手 →</a>
               </p>
             </aside>
           </div>
@@ -409,7 +409,7 @@
           </figure>
 
           <ul class="evidence">
-            <li>標準のフィルムストリップはサムネイル生成器を最大 2 つ使用し、24 MiB のキャッシュ上限と待機時の解放に対応しています。オプションの互換ランタイムを同梱しています。</li>
+            <li>フィルムストリップはサムネイル生成器を最大 2 つ使用し、24 MiB のキャッシュ上限と待機時の解放に対応します。再生エンジンは必要に応じてインストールします。</li>
             <li>
               <strong>速さも同じです。</strong>AVFoundation によるハードウェアデコード、メインウインドウとシステム
               PiP で共有する 1 つの再生セッション、入力に追従するタイムライン。
@@ -448,7 +448,7 @@
             <article class="card">
               <h3>既定でプライベート</h3>
               <p>
-                履歴は既定でオフで、有効にしたときだけ記録されます。オフにすると最近の動画と再生位置はその場で消去されます。ファイルを開いたときは既定で一時停止し、設定で自動再生に変更できます。アカウントなし、テレメトリなし。ネットワーク通信は GitHub で新しい正式版を確認するときだけです。
+                履歴は既定でオフで、無効にすると最近の動画と再生位置を消去します。動画は既定で一時停止して開きます。アカウント、テレメトリはありません。更新確認のほか、再生エンジンやソースは選択したときだけダウンロードします。
               </p>
             </article>
           </div>
@@ -476,53 +476,60 @@
 
       <section class="on-paper band-tint" id="formats">
         <div class="wrap">
-          <p class="fine">形式と比較の表は以前の AVFoundation 標準再生の実測値です。 標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。</p>
           <div class="section-head">
             <p class="kicker">対応形式</p>
-            <h2>開けるもの、開けないときにどうするか。</h2>
-            <p>再生できるかどうかは拡張子では決まりません。AVFoundation がそのコンテナのデマルチプレクサとコーデックのデコーダを持っているときにだけ、macOS は再生します。下の 2 つの表は macOS 27.3、M1 Pro で 1 行ずつ実測したものです。アプリで ⌘I を押すと、そのファイルから読み取った内容を確認できます。</p>
+            <h2>対応する動画形式は？</h2>
+            <p>以下は必要な再生コンポーネントをそろえた NextFramePlayer 0.2.0 の実測結果です。同じ拡張子でもコーデックや音声トラックが異なる場合があります。</p>
           </div>
-
           <div class="format-tables">
             <div class="format-col format-col--yes">
-              <h3 class="format-title">再生できる <span class="format-count">8 項目</span></h3>
+              <h3 class="format-title">対応形式</h3>
               <table class="ftable">
-                <caption class="vh">NextFramePlayer が再生できるコンテナ・コーデック・字幕（macOS 27.3、Apple M1 Pro で実測）</caption>
+                <caption class="vh">対応形式</caption>
                 <tbody>
-                <tr><th scope="row">H.264（avc1）：.mp4 / .mov / .m4v / .ts</th><td><span class="tag tag-yes">可</span></td></tr>
-                <tr><th scope="row">H.264 High 10（10 ビット）</th><td><span class="tag tag-yes">可</span></td></tr>
-                <tr><th scope="row">HEVC（hvc1）：.mp4 / .mov</th><td><span class="tag tag-yes">可</span></td></tr>
-                <tr><th scope="row">HEVC HDR10（10 ビット）</th><td><span class="tag tag-yes">可</span></td></tr>
-                <tr><th scope="row">ProRes 422 HQ（apch）：.mov</th><td><span class="tag tag-yes">可</span></td></tr>
-                <tr><th scope="row">MPEG-2（mp2v）：.mpg</th><td><span class="tag tag-yes">可</span></td></tr>
-                <tr><th scope="row">AAC 音声、複数トラックを切替可能</th><td><span class="tag tag-yes">可</span></td></tr>
-                <tr><th scope="row">埋め込み mov_text と SRT / WebVTT / ASS 外部字幕</th><td><span class="tag tag-yes">可</span></td></tr>
+                <tr><th scope="row">MP4 · H.264 (8/10-bit), HEVC (hvc1 / hev1), MPEG-4 Part 2, AV1</th><td><span class="tag tag-yes">対応</span></td></tr>
+                <tr><th scope="row">M4V · H.264, MPEG-4 Part 2</th><td><span class="tag tag-yes">対応</span></td></tr>
+                <tr><th scope="row">MOV · H.264, HEVC (hvc1), ProRes 422 HQ, MJPEG, DV</th><td><span class="tag tag-yes">対応</span></td></tr>
+                <tr><th scope="row">MKV · H.264, HEVC, AV1</th><td><span class="tag tag-yes">対応</span></td></tr>
+                <tr><th scope="row">WebM · VP8, VP9</th><td><span class="tag tag-yes">対応</span></td></tr>
+                <tr><th scope="row">AVI · MJPEG + PCM</th><td><span class="tag tag-yes">対応</span></td></tr>
+                <tr><th scope="row">FLV · H.264, H.263</th><td><span class="tag tag-yes">対応</span></td></tr>
+                <tr><th scope="row">TS · H.264, MPEG-2</th><td><span class="tag tag-yes">対応</span></td></tr>
+                <tr><th scope="row">M2TS · H.264</th><td><span class="tag tag-yes">対応</span></td></tr>
+                <tr><th scope="row">MPG · MPEG-1, MPEG-2</th><td><span class="tag tag-yes">対応</span></td></tr>
+                <tr><th scope="row">OGV · VP8</th><td><span class="tag tag-yes">対応</span></td></tr>
+                <tr><th scope="row">HEVC HDR10 (10-bit)</th><td><span class="tag tag-yes">対応</span></td></tr>
                 </tbody>
               </table>
             </div>
             <div class="format-col format-col--no">
-              <h3 class="format-title">再生できない <span class="format-count">7 項目</span></h3>
+              <h3 class="format-title">現時点で非対応の形式</h3>
               <table class="ftable">
-                <caption class="vh">NextFramePlayer が再生できないコンテナとコーデック（macOS 27.3、Apple M1 Pro で実測）</caption>
+                <caption class="vh">現時点で非対応の形式</caption>
                 <tbody>
-                <tr><th scope="row">HEVC（タグが <code>hev1</code>）</th><td><span class="tag tag-tag-no">不可</span></td></tr>
-                <tr><th scope="row">Matroska <code>.mkv</code></th><td><span class="tag tag-tag-no">不可</span></td></tr>
-                <tr><th scope="row">WebM（VP9）</th><td><span class="tag tag-tag-no">不可</span></td></tr>
-                <tr><th scope="row">AVI（MPEG-4 Part 2）</th><td><span class="tag tag-tag-no">不可</span></td></tr>
-                <tr><th scope="row">WMV（WMV2）</th><td><span class="tag tag-tag-no">不可</span></td></tr>
-                <tr><th scope="row">FLV（H.264 を格納）</th><td><span class="tag tag-tag-no">不可</span></td></tr>
-                <tr><th scope="row">AV1（av01）：.mp4</th><td><span class="tag tag-tag-partial">この環境では不可</span></td></tr>
+                <tr><th scope="row">AVI · H.264 + MP3</th><td><span class="tag tag-no">現時点で非対応</span></td></tr>
+                <tr><th scope="row">AVI · MPEG-4 Part 2 + MP3</th><td><span class="tag tag-no">現時点で非対応</span></td></tr>
+                <tr><th scope="row">AVI · MJPEG + MP3 / DV</th><td><span class="tag tag-no">現時点で非対応</span></td></tr>
+                <tr><th scope="row">WMV · WMV2 + WMA</th><td><span class="tag tag-no">現時点で非対応</span></td></tr>
+                <tr><th scope="row">MP4 · VP9</th><td><span class="tag tag-no">現時点で非対応</span></td></tr>
+                <tr><th scope="row">TS / M2TS · HEVC</th><td><span class="tag tag-no">現時点で非対応</span></td></tr>
+                <tr><th scope="row">Dolby Vision</th><td><span class="tag tag-no">現時点で非対応</span></td></tr>
                 </tbody>
               </table>
+              <div class="format-notes">
+                <p>AVI/H.264/MP3 のサンプルは末尾のタイムスタンプに問題がありました。WMV2 は映像をデコードできますが WMA 音声は利用できませんでした。HDR10 はデコード可能で、HDR/SDR の色の正しさは未検証です。再生全体の動作を確認できていない組み合わせも非対応欄に含みます。</p>
+                <p>音声と字幕：AAC、AC-3、E-AC-3、ALAC、FLAC、PCM、DTS の検証済みの組み合わせ、内蔵 mov_text、外部 SRT、WebVTT、ASS/SSA に対応します。ファイルやトラックによって対応状況が異なります。</p>
+                <p class="fine">合成サンプルによる検証です。デコード・シークの 24 組中 23 組は動画全体に成功しました。Intel 実機と旧 macOS は未検証です。</p>
+              </div>
             </div>
           </div>
 
           <div class="convert-card">
             <div>
-              <p class="kicker">開けないときは</p>
+              <p class="kicker">まだ開けない？</p>
               <h3>MP4Flow で MP4 に変換</h3>
               <p>
-                開けない原因はファイルの破損ではなくコンテナであることがほとんどです。MP4Flow は FFmpeg で MKV、WebM、AVI、WMV、FLV を標準的な MP4 に変換し、このプレーヤーで開けるようにします。無料・オープンソース・ローカル動作。最初の変換前に FFmpeg と ffprobe のインストールが必要です。
+                開けないファイルは MP4Flow で H.264 または hvc1 タグの HEVC と対応音声を含む MP4 に変換できます。無料・オープンソース・ローカル動作。変換前に FFmpeg と ffprobe が必要です。
               </p>
             </div>
             <div class="cta-row">
@@ -547,7 +554,7 @@
               <thead>
                 <tr>
                   <th scope="col"><span class="vh">項目</span></th>
-                  <th scope="col" class="is-own">NextFramePlayer 0.1.0 (native baseline)</th>
+                  <th scope="col" class="is-own">NextFramePlayer 0.1.0（標準再生の基準）</th>
                   <th scope="col">QuickTime Player</th>
                   <th scope="col">IINA</th>
                   <th scope="col">ffmpeg（コマンドライン）</th>
@@ -612,7 +619,7 @@
                 </tr>
                 <tr>
                   <th scope="row">自アプリへの組み込み</th>
-                  <td class="is-own" data-col="NextFramePlayer">NextFramePlayerKit（Swift パッケージ、コミット固定、標準は AVFoundation。オプションの libmpv/FFmpeg 互換再生を同梱。なし）</td>
+                  <td class="is-own" data-col="NextFramePlayer">NextFramePlayerKit（Swift パッケージ、コミット固定、標準は AVFoundation、オプションの再生エンジンは別途インストール）</td>
                   <td data-col="QuickTime">—</td>
                   <td data-col="IINA">プラグインで拡張可能</td>
                   <td data-col="ffmpeg">libav* ライブラリをリンク可能。ライセンス条件に従う</td>
@@ -734,21 +741,48 @@ PlayerView(session: session, markers: markers, language: .system)
         </div>
       </section>
 
-      <section class="on-paper" id="download"><div class="wrap"><div class="section-head"><p class="kicker">ダウンロード</p><h2>NextFramePlayer 0.2.0 (17) · ダウンロード</h2><p>Mac のチップに合う ZIP を展開し、アプリを「アプリケーション」に移動してください。両版とも Developer ID 署名・Apple 公証済みです。Intel 版は Rosetta で検証済みですが、Intel 実機と旧対応 macOS は未検証です。</p></div><div class="downloads"><article class="download"><span class="badge">Apple シリコンで検証済み</span><h3>Apple シリコン Mac</h3><p class="detail">macOS 13.0+ · Developer ID 署名・Apple 公証済み</p><a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip">ZIP をダウンロード</a><p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256">SHA-256</a></p></article>
-<article class="download"><span class="badge">Rosetta で検証済み</span><h3>Intel Mac</h3><p class="detail">macOS 13.0+ · Developer ID 署名・Apple 公証済み</p><a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip">ZIP をダウンロード</a><p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256">SHA-256</a></p></article>
-</div><p class="chip-hint">ZIP は約 75–76 MiB（対応ランタイムのソースを含む）。</p><h3 class="sub-head">インストール</h3><ol class="steps"><li>ZIP を展開し、「アプリケーション」に移動して起動します。</li><li>通常どおり動画を開くか、ファイルメニューから互換バックエンドを選びます。</li></ol><div class="specs" id="requirements">
+      <section class="on-paper" id="download">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">ダウンロード</p>
+            <h2>NextFramePlayer 0.2.0 (21) · ダウンロード</h2>
+            <p>Mac のチップに合う DMG を開き、NextFramePlayer を「アプリケーション」にドラッグしてください。両方の DMG とアプリは Developer ID 署名・Apple 公証済みです。Intel 版は Rosetta で検証済みですが、Intel 実機と旧 macOS は未検証です。</p>
+          </div>
+          <div class="downloads">
+            <article class="download">
+              <span class="badge">Apple シリコンで検証済み</span>
+              <h3>Apple シリコン搭載 Mac</h3>
+              <p class="detail">macOS 13.0+ · Developer ID 署名・Apple 公証済み · 1.38 MB</p>
+              <a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.dmg">DMG をダウンロード</a>
+              <p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon-CompatibilityEngine.zip">オプションの再生エンジン ZIP · 13.12 MB</a></p>
+            </article>
+            <article class="download">
+              <span class="badge">Rosetta で検証済み</span>
+              <h3>Intel Mac</h3>
+              <p class="detail">macOS 13.0+ · Developer ID 署名・Apple 公証済み · 1.46 MB</p>
+              <a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.dmg">DMG をダウンロード</a>
+              <p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel-CompatibilityEngine.zip">オプションの再生エンジン ZIP · 14.18 MB</a></p>
+            </article>
+          </div>
+          <h3 class="sub-head">インストール</h3>
+          <ol class="steps">
+            <li>DMG を開き、NextFramePlayer を「アプリケーション」にドラッグして起動します。</li>
+            <li>追加の形式には「設定 → 互換再生エンジン」または「ヘルプ → 依存ツールを確認…」からエンジンをダウンロード・インストールします。</li>
+            <li>オフラインでインストールするには、Mac に合うエンジン ZIP をダウンロードしてローカルから選択します。サードパーティのソースも別途入手できます。</li>
+          </ol>
+          <div class="specs" id="requirements">
             <div>
               <p class="kicker">仕様と制限</p>
               <h2>仕様のまとめ</h2>
               <dl class="spec-list">
                 <div><dt>システム</dt><dd>macOS 13.0 以降、Apple シリコンまたは Intel</dd></div>
-                <div><dt>形式</dt><dd>標準は AVFoundation。オプションの libmpv/FFmpeg 互換再生を同梱。</dd></div>
-                <div><dt>技術スタック</dt><dd>標準は AVFoundation。オプションの libmpv/FFmpeg 互換再生を同梱。</dd></div>
+                <div><dt>形式</dt><dd><a href="#formats">対応・非対応形式の実測一覧</a>をご覧ください。</dd></div>
+                <div><dt>技術スタック</dt><dd>Swift、SwiftUI、AppKit、AVFoundation。オプションの FFmpeg/libmpv 再生エンジンは別途インストール。</dd></div>
                 <div><dt>署名</dt><dd>Developer ID 署名・Apple 公証済み</dd></div>
                 <div><dt>アプリの表示言語</dt><dd>英語、簡体字中国語、繁体字中国語、日本語。実行中に切り替え可能</dd></div>
-                <div><dt>サイズ</dt><dd>ZIP 約 75–76 MiB（対応ランタイムのソースを含む）</dd></div>
-                <div><dt>ネットワーク</dt><dd>アカウントなし、計測なし。起動時と「ヘルプ → アップデートを確認…」で GitHub の新しい正式版を確認し、選んだときだけリリースページを開きます。インストーラを自動でダウンロードすることはありません</dd></div>
-                <div><dt>書き込み先</dt><dd>自分の環境設定のみ。履歴を有効にした場合だけ、最近の動画と再生位置を記録します。⇧⌘S では PNG を選択した保存先に書き込み、元の動画は上書きしません</dd></div>
+                <div><dt>サイズ</dt><dd>DMG：Apple シリコン 1.38 MB / Intel 1.46 MB。オプションの再生エンジン：13.12 MB / 14.18 MB。</dd></div>
+                <div><dt>ネットワーク</dt><dd>アカウント、テレメトリなし。GitHub の更新確認、ユーザーが選択したエンジンやソースのダウンロード。</dd></div>
+                <div><dt>書き込み先</dt><dd>環境設定、エンジンのインストール時に必要なファイル、履歴を有効にした場合のみ最近の動画と再生位置。⇧⌘S は選択した保存先に PNG を書き出し、元の動画を上書きしません。</dd></div>
               </dl>
             </div>
             <div>
@@ -761,7 +795,9 @@ PlayerView(session: session, markers: markers, language: .system)
               </div>
             </div>
           </div>
-<p class="download-alt"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt">SHA-256 チェックサム</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0">0.2.0</a></p><p class="fine">オプションの互換バックエンドには LGPL 2.1 以降の FFmpeg と libmpv を使用しています。対応するソース、ライセンス、パッチ、ローカル置換手順を各アプリに同梱しています。 <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip">対応するソースとランタイム (arm64)</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip">x86_64</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip">ビルドツール</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt">LGPL の配布通知</a>.</p></div><p class="fine">MIT ライセンスのインターフェースアイコンを提供する Paweł Kuna と Tabler Icons の貢献者に感謝します。 <a href="https://github.com/tabler/tabler-icons">Tabler Icons</a> · <a href="../assets/tabler-icons-LICENSE.txt">MIT</a>.</p>
+<p class="download-alt"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt">SHA-256 チェックサム</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0">0.2.0</a></p><p class="fine">オプションの再生エンジンには LGPL 2.1 以降の FFmpeg と libmpv を使用します。対応ソースの別添 ZIP には両アーキテクチャのソース、ライセンス、パッチ、ビルドツール、置換手順が含まれます。再生のためにソースをインストールする必要はありません。 <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-CompatibilitySource.zip">サードパーティの対応ソース ZIP · 68.23 MB</a>.</p>
+          <p class="fine">MIT ライセンスのインターフェースアイコンを提供する Paweł Kuna と Tabler Icons の貢献者に感謝します。 <a href="https://github.com/tabler/tabler-icons">Tabler Icons</a> · <a href="../assets/tabler-icons-LICENSE.txt">MIT</a>.</p>
+        </div>
 </section>
 
       <section class="on-paper band-tint" id="faq">
@@ -784,11 +820,11 @@ PlayerView(session: session, markers: markers, language: .system)
           </details>
           <details class="faq-item" id="faq-iina">
             <summary><h3>IINA と比べるとどうですか？</h3></summary>
-            <p>IINA は mpv ベースで、対応形式の広さとプラグインが強みです。NextFramePlayer は AVFoundation ベースの MIT ライセンスのプレーヤーで、コマ単位の確認作業に絞っています。同じプレーヤーは NextFramePlayerKit として自分の Mac アプリにも組み込めます。mpv の形式対応やプラグインが要るなら IINA、フィルムストリップやコマ送りのキー操作、組み込めるプレーヤーが欲しいなら NextFramePlayer を。</p>
+            <p>IINA は mpv ベースの汎用動画プレーヤーで、プラグインにも対応します。NextFramePlayer は AVFoundation を標準とし、0.2.0 でオプションの libmpv 互換バックエンドを搭載しました。コマ単位の確認、フィルムストリップ、タイムコード移動、組み込み用 NextFramePlayerKit が特徴です。</p>
           </details>
           <details class="faq-item" id="faq-privacy">
             <summary><h3>動画がどこかにアップロードされることはありますか？</h3></summary>
-            <p>いいえ。動画がアップロードされることはありません。アカウントもテレメトリもなく、動画はお使いの Mac の中で再生されます。ネットワーク通信は、起動時と「ヘルプ → アップデートを確認…」で GitHub の新しい正式版を確認するときだけです。選んだときだけリリースページを開き、インストーラを自動でダウンロードすることはありません。履歴は既定でオフで、オフに戻すと最近の動画と再生位置はその場で消去されます。</p>
+            <p>いいえ。動画はお使いの Mac の中で再生されます。アカウントもテレメトリもありません。起動時と「ヘルプ → アップデートを確認…」から GitHub の新しい正式版を確認し、再生エンジンやサードパーティのソースは選択したときだけダウンロードします。履歴は既定でオフで、オフにすると最近の動画と再生位置を消去します。</p>
           </details>
           <details class="faq-item" id="faq-intel">
             <summary><h3>Intel の Mac でも使えますか？</h3></summary>
@@ -796,15 +832,15 @@ PlayerView(session: session, markers: markers, language: .system)
           </details>
           <details class="faq-item" id="faq-gatekeeper">
             <summary><h3>macOS に「開けません」と止められました。どうすればいいですか？</h3></summary>
-            <p>Mac のチップに合う ZIP を展開し、アプリを「アプリケーション」に移動してください。両版とも Developer ID 署名・Apple 公証済みです。Intel 版は Rosetta で検証済みですが、Intel 実機と旧対応 macOS は未検証です。</p>
+            <p>Mac のチップに合う DMG を開き、NextFramePlayer を「アプリケーション」にドラッグしてください。両方の DMG とアプリは Developer ID 署名・Apple 公証済みです。Intel 版は Rosetta で検証済みですが、Intel 実機と旧 macOS は未検証です。</p>
           </details>
           <details class="faq-item" id="faq-formats">
             <summary><h3>どの動画形式に対応していますか？</h3></summary>
-            <p>標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。 形式と比較の表は以前の AVFoundation 標準再生の実測値です。</p>
+            <p>NextFramePlayer 0.2.0 は一般的な MP4、MOV、M4V のほか、検証済みの MKV、WebM、AVI、FLV、TS/M2TS、MPG、OGV、AV1 の組み合わせに対応します。コーデックの詳細と非対応の組み合わせは対応形式表をご覧ください。</p>
           </details>
           <details class="faq-item" id="faq-unplayable">
             <summary><h3>ファイルが開けません。どうすればいいですか？</h3></summary>
-            <p>多くの場合、原因はファイルの破損ではなくコンテナです。AVFoundation には MKV、WebM、AVI、WMV、FLV のデマルチプレクサがなく、hev1 タグの HEVC も受け付けません。MP4Flow で MP4 に変換してから、書き出された MP4 を開いてください。</p>
+            <p>開けない場合は「設定 → 互換再生エンジン」または「ヘルプ → 依存ツールを確認…」でエンジンを導入し、「ファイル → 互換バックエンドで開く…」をお試しください。それでも開けない場合は MP4Flow で対応 MP4 に変換できます。</p>
           </details>
           <details class="faq-item" id="faq-embed">
             <summary><h3>自分の Mac アプリにこのプレーヤーを組み込めますか？</h3></summary>
@@ -820,7 +856,7 @@ PlayerView(session: session, markers: markers, language: .system)
           </details>
           <details class="faq-item" id="faq-lightweight">
             <summary><h3>実際どのくらい軽いのですか？</h3></summary>
-            <p>ZIP は約 75–76 MiB（対応ランタイムのソースを含む）。 標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。 macOS 13+</p>
+            <p>アプリの DMG は約 1.38 MB または 1.46 MB。必要に応じて再生エンジンを別途ダウンロード・インストールします（13.12 MB または 14.18 MB）。</p>
           </details>
           <details class="faq-item" id="faq-native">
             <summary><h3>ネイティブな Mac アプリですか、それとも Web のラッパーですか？</h3></summary>
@@ -832,7 +868,7 @@ PlayerView(session: session, markers: markers, language: .system)
           </details>
           <details class="faq-item" id="faq-requirements">
             <summary><h3>動作環境を教えてください。</h3></summary>
-            <p>ZIP は約 75–76 MiB（対応ランタイムのソースを含む）。 標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。 macOS 13+</p>
+            <p>macOS 13.0 以降、Apple シリコンまたは Intel。再生はオフラインでも利用できます。更新確認とオプションエンジンのオンラインインストールには通信が必要です。ローカルからのインストールにも対応します。</p>
           </details>
           </div>
         </div>
@@ -895,7 +931,7 @@ PlayerView(session: session, markers: markers, language: .system)
         </div>
         <p class="star-ask"><a href="https://github.com/ixiehao/NextFramePlayer" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z"/></svg><span>NextFramePlayer が役に立ったら、GitHub でスターを付けていただけると嬉しいです。</span></a></p>
         <p class="legal">
-          NextFramePlayer 0.2.0 (17) · MIT ライセンス · MediaPlayback と Tabler Icons も MIT · © 2026
+          NextFramePlayer 0.2.0 (21) · MIT ライセンス · MediaPlayback と Tabler Icons も MIT · © 2026
           <a href="https://github.com/ixiehao">ixiehao</a>
         </p>
         <p class="demo-credit foot-credit">デモ画像には <a href="https://mango.blender.org/" rel="noreferrer">Tears of Steel</a>（2012）を使用しています。Blender Foundation / Blender Institute 制作、<a href="https://creativecommons.org/licenses/by/3.0/" rel="license noreferrer">CC BY 3.0</a> ライセンス。この映像はアプリに同梱されていません。</p>

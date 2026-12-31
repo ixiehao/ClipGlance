@@ -296,7 +296,7 @@ kbd { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace; fo
 .compare tbody th[scope="row"] { font-weight: 600; color: var(--c-fg); }
 .compare td { color: var(--c-fg-soft); }
 .compare td.is-own { background: var(--c-own-col); color: var(--c-fg); font-weight: 560; }
-/* ---------- formats: two compact tables side by side (plays | does not open) ---------- */
+/* ---------- formats: measured combinations and limits ---------- */
 
 .format-tables { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-7) clamp(28px, 5vw, 64px); align-items: start; }
 .format-title { display: flex; align-items: baseline; gap: var(--sp-3); margin: 0; padding-bottom: var(--sp-3); border-bottom: var(--bw-2) solid var(--c-fg); }
@@ -307,7 +307,11 @@ kbd { font-family: ui-monospace, "SF Mono", SFMono-Regular, Menlo, monospace; fo
 .ftable th, .ftable td { padding: 11px 0; text-align: left; vertical-align: middle; border-bottom: var(--bw-1) solid var(--c-line); }
 .ftable tbody tr:last-child th, .ftable tbody tr:last-child td { border-bottom: 0; }
 .ftable tbody th[scope="row"] { font-weight: 500; color: var(--c-fg); padding-right: var(--sp-4); }
-.ftable td { width: 1%; white-space: nowrap; text-align: right; }
+.ftable td { width: 1%; text-align: right; }
+.ftable .tag { white-space: nowrap; text-align: center; padding-inline: 8px; }
+.ftable th, .ftable td { overflow-wrap: anywhere; }
+.format-notes { margin-top: var(--sp-6); font-size: var(--fs-2); line-height: 1.6; }
+.format-notes p { margin: 0 0 var(--sp-3); }
 
 /* status pills: value and label are both words, colour is secondary */
 .tag { display: inline-block; justify-self: start; padding: 1px 10px; border-radius: var(--r-pill); border: var(--bw-1) solid var(--c-line-strong); font-size: var(--fs-1); font-weight: 600; line-height: 1.5; white-space: nowrap; }

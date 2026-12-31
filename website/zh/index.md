@@ -14,37 +14,75 @@ NextFramePlayer 是免费、MIT 许可的 macOS 视频播放器，为必须停�
 - **画中画与全屏**：系统画中画窗口与主窗口共用同一个播放会话，开始播放后控件自动隐藏。
 - **A–B 区间循环**：在时间轴上标出 A 与 B 反复看某一段；拖到区间外不清除标记。
 - **保存一帧**：⇧⌘S 把确认好的那一帧按原分辨率存成 PNG 到指定位置，带旋转、不含字幕与控件；⌥⌘C 复制到剪贴板。源视频不会被改动。
-- **默认私密**：历史记录默认关闭，开启后才记录；无账号、无遥测。唯一的网络请求是启动时与「帮助 → 检查更新…」向 GitHub 查询新的稳定版。
+- **默认私密**：历史记录默认关闭，关闭时清空最近视频与续播位置。打开文件默认暂停。不设账号、不做遥测；应用检查更新，仅在你主动选择时下载播放引擎或第三方源码。
 
 ## 格式
 
-下表为此前原生 AVFoundation 实测基线；新版本可选兼容播放扩展了封装与编解码支持。
+以下为 NextFramePlayer 0.2.0 配齐播放组件后的实测支持范围。同一扩展名的文件可能采用不同编码与音轨。
 
-- 能打开：.mp4、.mov、.m4v、.ts 里的 H.264（avc1，含 High 10 10-bit）；.mp4、.mov 里标记为 hvc1 的 HEVC（含 HDR10 10-bit）；.mov 里的 ProRes 422 HQ；.mpg 里的 MPEG-2；AAC 音轨；内嵌 mov_text 与外挂 SRT、WebVTT、ASS/SSA。
-- 打不开：标记为 hev1 的 HEVC、MKV、WebM（VP9）、AVI（MPEG-4 Part 2）、WMV、FLV；AV1（av01）在 M1 Pro 上不解码。
-- 打不开的文件可用 [MP4Flow](https://github.com/ixiehao/MP4Flow) 转成标准 MP4。
-- 实测于 2026-12-26，macOS 27.3、Apple M1 Pro；完整表格见页面 [#formats](https://ixiehao.github.io/NextFramePlayer/#formats)。
+### 支持的格式
+
+| 格式 / 编码 | 支持情况 |
+| --- | --- |
+| MP4 · H.264 (8/10-bit), HEVC (hvc1 / hev1), MPEG-4 Part 2, AV1 | 支持 |
+| M4V · H.264, MPEG-4 Part 2 | 支持 |
+| MOV · H.264, HEVC (hvc1), ProRes 422 HQ, MJPEG, DV | 支持 |
+| MKV · H.264, HEVC, AV1 | 支持 |
+| WebM · VP8, VP9 | 支持 |
+| AVI · MJPEG + PCM | 支持 |
+| FLV · H.264, H.263 | 支持 |
+| TS · H.264, MPEG-2 | 支持 |
+| M2TS · H.264 | 支持 |
+| MPG · MPEG-1, MPEG-2 | 支持 |
+| OGV · VP8 | 支持 |
+| HEVC HDR10 (10-bit) | 支持 |
+
+### 暂不支持的格式
+
+| 格式 / 编码 | 支持情况 |
+| --- | --- |
+| AVI · H.264 + MP3 | 暂不支持 |
+| AVI · MPEG-4 Part 2 + MP3 | 暂不支持 |
+| AVI · MJPEG + MP3 / DV | 暂不支持 |
+| WMV · WMV2 + WMA | 暂不支持 |
+| MP4 · VP9 | 暂不支持 |
+| TS / M2TS · HEVC | 暂不支持 |
+| Dolby Vision | 暂不支持 |
+
+AVI/H.264/MP3 样本片尾时间戳异常。WMV2 视频可解码，但 WMA 音轨不可用。HDR10 可解码，HDR/SDR 色彩准确性尚未验证。其余未确认完整播放的组合也归入暂不支持。
+
+音轨与字幕：已测可用组合包括 AAC、AC-3、E-AC-3、ALAC、FLAC、PCM、DTS，以及内嵌 mov_text、外挂 SRT、WebVTT、ASS/SSA。实际支持取决于文件和轨道。
+
+基于合成格式样本验证，其中 24 组解码与寻帧测试有 23 组完整视频通过。实体 Intel 和较旧 macOS 尚待验证。
+
+如果文件打不开，在「设置 → 兼容播放引擎」或「帮助 → 检查依赖…」安装可选播放引擎，再选择「文件 → 使用兼容后端打开…」。仍无法播放时，可用 MP4Flow 转为兼容的 MP4。
+
+[MP4Flow](https://github.com/ixiehao/MP4Flow) · [#formats](https://ixiehao.github.io/NextFramePlayer/zh/#formats)
 
 ## Kit
 
-- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) 就是应用里在用的同一个播放器，以 Swift 包提供，版本 0.2.2（标签 `Kit-v0.3.1`）。ShotMap、VideoLocator 与 MP4Flow 已经接入。
+- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) 就是应用里在用的同一个播放器，以 Swift 包提供，版本 0.3.1（标签 `Kit-v0.3.1`）。ShotMap、VideoLocator 与 MP4Flow 已经接入。
 
 ## 下载
 
-**NextFramePlayer 0.2.0 · Kit 0.3.1 · macOS 13+**
+**NextFramePlayer 0.2.0 (21) · Kit 0.3.1 · macOS 13+**
 
-- [Apple 芯片 ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
-- [Intel 芯片 ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
+- [Apple 芯片 Mac DMG · 1.38 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.dmg) · [可选播放引擎 ZIP · 13.12 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon-CompatibilityEngine.zip)
+- [Intel 芯片 Mac DMG · 1.46 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.dmg) · [可选播放引擎 ZIP · 14.18 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel-CompatibilityEngine.zip)
 - [SHA-256 校验值](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt)
 
-按 Mac 芯片选择 ZIP，解压后将 App 拖入「应用程序」。两版均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及旧版支持系统仍待验收。
+按 Mac 芯片选择 DMG，打开镜像并将 NextFramePlayer 拖入「应用程序」。两份 DMG 及应用均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及较旧 macOS 仍待验收。
 
-可选兼容后端采用 LGPL 2.1 或更新版本许可的 FFmpeg 与 libmpv。每份应用内均附对应源码、许可证、补丁及本地替换说明。 [对应源码及运行时 (arm64)](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [构建工具](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL 分发声明](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt).
+1. 打开 DMG，将 NextFramePlayer 拖入「应用程序」，然后从应用程序启动。
+2. 需要更多格式时，打开「设置 → 兼容播放引擎」或「帮助 → 检查依赖…」，点击「下载安装兼容引擎」。
+3. 也可下载对应 Mac 芯片的引擎 ZIP，在「从本地安装引擎…」中选择。第三方源码可单独下载。
+
+可选播放引擎采用 LGPL 2.1 或更新版本许可的 FFmpeg 与 libmpv。独立源码附件包含双架构对应源码、许可证、补丁、构建工具及替换说明。播放不需要安装源码。 [第三方对应源码 ZIP · 68.23 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-CompatibilitySource.zip).
 
 ## 源码
 
 - [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT 许可](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [第三方声明](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
-- [v0.1.0 发布页](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0)
+- [v0.2.0 发布页](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0)
 
 ## 演示素材
 

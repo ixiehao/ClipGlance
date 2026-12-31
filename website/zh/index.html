@@ -112,8 +112,8 @@
       "applicationSubCategory": "视频播放器",
       "operatingSystem": "macOS 13.0 或更新",
       "processorRequirements": "Apple 芯片或 Intel",
-      "softwareVersion": "0.2.0 (17)",
-      "fileSize": "75–76 MiB (ZIP)",
+      "softwareVersion": "0.2.0 (21)",
+      "fileSize": "1.38–1.46 MB (DMG)",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -207,7 +207,7 @@
           "name": "和 IINA 比呢？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "IINA 基于 mpv，强在格式覆盖和插件；NextFramePlayer 基于 AVFoundation，MIT 开源，专注逐帧审片，而且同一个播放器还能以 NextFramePlayerKit 嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入选 NextFramePlayer。"
+            "text": "IINA 基于 mpv，面向通用播放并提供插件。NextFramePlayer 默认采用 AVFoundation，0.2.0 加入可选 libmpv 兼容后端，专注逐帧审片、胶片预览、时间码跳转和可嵌入的 NextFramePlayerKit。"
           }
         },
         {
@@ -215,7 +215,7 @@
           "name": "它会把我的视频上传到什么地方吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "不会。你的视频不会被上传：没有账号，也没有遥测，视频只在你自己的 Mac 上播放。唯一的网络请求是启动时和「帮助 → 检查更新…」时向 GitHub 查询是否有新的正式版；只有你选择时才打开发布页，且从不自行下载安装包。历史记录默认关闭，开启后再关掉会立刻清空最近视频和续播位置。"
+            "text": "不会。视频只在你的 Mac 上播放，无账号、无遥测。应用启动时与「帮助 → 检查更新…」会向 GitHub 查询新的正式版，只有你主动选择时才会下载播放引擎或第三方源码。历史记录默认关闭，关闭时清空最近视频与续播位置。"
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "macOS 提示无法打开、无法验证开发者，怎么办？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "按 Mac 芯片选择 ZIP，解压后将 App 拖入「应用程序」。两版均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及旧版支持系统仍待验收。"
+            "text": "按 Mac 芯片选择 DMG，打开镜像并将 NextFramePlayer 拖入「应用程序」。两份 DMG 及应用均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及较旧 macOS 仍待验收。"
           }
         },
         {
@@ -239,7 +239,7 @@
           "name": "支持哪些视频格式？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 格式与比较表记录的是此前原生 AVFoundation 的实测基线。"
+            "text": "NextFramePlayer 0.2.0 支持常见的 MP4、MOV、M4V，以及实测的 MKV、WebM、AVI、FLV、TS/M2TS、MPG、OGV 和 AV1 组合。具体编码及暂不支持的组合见格式列表。"
           }
         },
         {
@@ -247,7 +247,7 @@
           "name": "文件打不开怎么办？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "多半是封装的问题，不是文件坏了。AVFoundation 没有 MKV、WebM、AVI、WMV、FLV 的解封装器，也会拒绝标签为 hev1 的 HEVC。用 MP4Flow 转成 MP4，再打开转出来的文件即可。"
+            "text": "如果文件打不开，在「设置 → 兼容播放引擎」或「帮助 → 检查依赖…」安装可选播放引擎，再选择「文件 → 使用兼容后端打开…」。仍无法播放时，可用 MP4Flow 转为兼容的 MP4。"
           }
         },
         {
@@ -279,7 +279,7 @@
           "name": "它到底有多轻？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "每份 ZIP 约 75–76 MiB，包含对应运行时源码。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 macOS 13+"
+            "text": "主程序 DMG 约 1.38 MB 或 1.46 MB。可选播放引擎按需独立下载安装（13.12 MB 或 14.18 MB）。"
           }
         },
         {
@@ -303,7 +303,7 @@
           "name": "运行 NextFramePlayer 需要什么？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "每份 ZIP 约 75–76 MiB，包含对应运行时源码。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 macOS 13+"
+            "text": "macOS 13.0 或更新版本，支持 Apple 芯片与 Intel Mac。播放器可以离线使用；检查更新和在线安装可选引擎需要网络，也可使用本地引擎包。"
           }
         }
       ]
@@ -351,7 +351,7 @@
               <a class="button button-ghost" href="#kit">嵌进你的 Mac 应用</a>
             </div>
             <ul class="hero-meta">
-              <li>正式版 · 0.2.0 (17)</li>
+              <li>正式版 · 0.2.0 (21)</li>
               <li>macOS 13 或更新</li>
               <li>免费开源（MIT）</li>
               <li>Kit 0.3.1</li>
@@ -362,8 +362,8 @@
             </p>
             <aside class="hero-convert" aria-label="打不开的文件">
               <p>
-                <span class="hero-convert-tag">打不开？</span>MKV、WebM、AVI、WMV、FLV 在 macOS
-                上放不了。用 <strong>MP4Flow</strong> 转成 MP4——免费、开源、本地运行——再拿到这里打开。<a class="hero-convert-link" href="https://github.com/ixiehao/MP4Flow">获取 MP4Flow →</a>
+                <span class="hero-convert-tag">打不开？</span> MKV、WebM、AVI、WMV、FLV、AV1 的支持情况请见<a href="#formats">格式兼容表</a>。仍打不开时，可用 <strong>MP4Flow</strong> 转成 MP4。
+                <a class="hero-convert-link" href="https://github.com/ixiehao/MP4Flow">获取 MP4Flow →</a>
               </p>
             </aside>
           </div>
@@ -409,7 +409,7 @@
           </figure>
 
           <ul class="evidence">
-            <li>原生胶片预览最多使用两个缩略图生成器，缓存预算 24 MiB，并支持空闲回收。可选兼容运行时已内置。</li>
+            <li>胶片预览最多使用两个缩略图生成器，缓存预算 24 MiB，并支持空闲回收。可选播放引擎按需安装。</li>
             <li>
               <strong>快，也是结构决定的：</strong>由 AVFoundation 做硬件解码，主窗口与系统画中画共用同一个播放会话，时间轴跟着你的输入走。
             </li>
@@ -447,7 +447,7 @@
             <article class="card">
               <h3>默认私密</h3>
               <p>
-                历史记录默认关闭，开启后才会记录；一关即清空最近视频与续播位置。打开文件默认暂停，可在设置中改为自动播放。不设账号、不做遥测；唯一的网络请求是向 GitHub 查询是否有新的正式版。
+                历史记录默认关闭，关闭时清空最近视频与续播位置。打开文件默认暂停。不设账号、不做遥测；应用检查更新，仅在你主动选择时下载播放引擎或第三方源码。
               </p>
             </article>
           </div>
@@ -475,53 +475,60 @@
 
       <section class="on-paper band-tint" id="formats">
         <div class="wrap">
-          <p class="fine">格式与比较表记录的是此前原生 AVFoundation 的实测基线。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。</p>
           <div class="section-head">
             <p class="kicker">格式</p>
-            <h2>能打开什么，打不开时怎么办。</h2>
-            <p>能不能播，扩展名说了不算：AVFoundation 认这个封装、也有对应编码的解码器，macOS 才播得动。下面两张表在 macOS 27.3、M1 Pro 上逐项实测；按 ⌘I 可以查看它从你的文件读出的信息。</p>
+            <h2>支持哪些视频格式？</h2>
+            <p>以下为 NextFramePlayer 0.2.0 配齐播放组件后的实测支持范围。同一扩展名的文件可能采用不同编码与音轨。</p>
           </div>
-
           <div class="format-tables">
             <div class="format-col format-col--yes">
-              <h3 class="format-title">能播放 <span class="format-count">8 项</span></h3>
+              <h3 class="format-title">支持的格式</h3>
               <table class="ftable">
-                <caption class="vh">NextFramePlayer 能播放的封装、编码与字幕，在 macOS 27.3、Apple M1 Pro 上实测</caption>
+                <caption class="vh">支持的格式</caption>
                 <tbody>
-                <tr><th scope="row">H.264（avc1）：.mp4 / .mov / .m4v / .ts</th><td><span class="tag tag-yes">能</span></td></tr>
-                <tr><th scope="row">H.264 High 10（10 位）</th><td><span class="tag tag-yes">能</span></td></tr>
-                <tr><th scope="row">HEVC（hvc1）：.mp4 / .mov</th><td><span class="tag tag-yes">能</span></td></tr>
-                <tr><th scope="row">HEVC HDR10（10 位）</th><td><span class="tag tag-yes">能</span></td></tr>
-                <tr><th scope="row">ProRes 422 HQ（apch）：.mov</th><td><span class="tag tag-yes">能</span></td></tr>
-                <tr><th scope="row">MPEG-2（mp2v）：.mpg</th><td><span class="tag tag-yes">能</span></td></tr>
-                <tr><th scope="row">AAC 音轨，可切换多条</th><td><span class="tag tag-yes">能</span></td></tr>
-                <tr><th scope="row">内嵌 mov_text 与 SRT / WebVTT / ASS 外挂字幕</th><td><span class="tag tag-yes">能</span></td></tr>
+                <tr><th scope="row">MP4 · H.264 (8/10-bit), HEVC (hvc1 / hev1), MPEG-4 Part 2, AV1</th><td><span class="tag tag-yes">支持</span></td></tr>
+                <tr><th scope="row">M4V · H.264, MPEG-4 Part 2</th><td><span class="tag tag-yes">支持</span></td></tr>
+                <tr><th scope="row">MOV · H.264, HEVC (hvc1), ProRes 422 HQ, MJPEG, DV</th><td><span class="tag tag-yes">支持</span></td></tr>
+                <tr><th scope="row">MKV · H.264, HEVC, AV1</th><td><span class="tag tag-yes">支持</span></td></tr>
+                <tr><th scope="row">WebM · VP8, VP9</th><td><span class="tag tag-yes">支持</span></td></tr>
+                <tr><th scope="row">AVI · MJPEG + PCM</th><td><span class="tag tag-yes">支持</span></td></tr>
+                <tr><th scope="row">FLV · H.264, H.263</th><td><span class="tag tag-yes">支持</span></td></tr>
+                <tr><th scope="row">TS · H.264, MPEG-2</th><td><span class="tag tag-yes">支持</span></td></tr>
+                <tr><th scope="row">M2TS · H.264</th><td><span class="tag tag-yes">支持</span></td></tr>
+                <tr><th scope="row">MPG · MPEG-1, MPEG-2</th><td><span class="tag tag-yes">支持</span></td></tr>
+                <tr><th scope="row">OGV · VP8</th><td><span class="tag tag-yes">支持</span></td></tr>
+                <tr><th scope="row">HEVC HDR10 (10-bit)</th><td><span class="tag tag-yes">支持</span></td></tr>
                 </tbody>
               </table>
             </div>
             <div class="format-col format-col--no">
-              <h3 class="format-title">打不开 <span class="format-count">7 项</span></h3>
+              <h3 class="format-title">暂不支持的格式</h3>
               <table class="ftable">
-                <caption class="vh">NextFramePlayer 打不开的封装与编码，在 macOS 27.3、Apple M1 Pro 上实测</caption>
+                <caption class="vh">暂不支持的格式</caption>
                 <tbody>
-                <tr><th scope="row">HEVC（标签 <code>hev1</code>）</th><td><span class="tag tag-tag-no">不能</span></td></tr>
-                <tr><th scope="row">Matroska <code>.mkv</code></th><td><span class="tag tag-tag-no">不能</span></td></tr>
-                <tr><th scope="row">WebM（VP9）</th><td><span class="tag tag-tag-no">不能</span></td></tr>
-                <tr><th scope="row">AVI（MPEG-4 Part 2）</th><td><span class="tag tag-tag-no">不能</span></td></tr>
-                <tr><th scope="row">WMV（WMV2）</th><td><span class="tag tag-tag-no">不能</span></td></tr>
-                <tr><th scope="row">FLV（H.264 封装）</th><td><span class="tag tag-tag-no">不能</span></td></tr>
-                <tr><th scope="row">AV1（av01）：.mp4</th><td><span class="tag tag-tag-partial">这台不能</span></td></tr>
+                <tr><th scope="row">AVI · H.264 + MP3</th><td><span class="tag tag-no">暂不支持</span></td></tr>
+                <tr><th scope="row">AVI · MPEG-4 Part 2 + MP3</th><td><span class="tag tag-no">暂不支持</span></td></tr>
+                <tr><th scope="row">AVI · MJPEG + MP3 / DV</th><td><span class="tag tag-no">暂不支持</span></td></tr>
+                <tr><th scope="row">WMV · WMV2 + WMA</th><td><span class="tag tag-no">暂不支持</span></td></tr>
+                <tr><th scope="row">MP4 · VP9</th><td><span class="tag tag-no">暂不支持</span></td></tr>
+                <tr><th scope="row">TS / M2TS · HEVC</th><td><span class="tag tag-no">暂不支持</span></td></tr>
+                <tr><th scope="row">Dolby Vision</th><td><span class="tag tag-no">暂不支持</span></td></tr>
                 </tbody>
               </table>
+              <div class="format-notes">
+                <p>AVI/H.264/MP3 样本片尾时间戳异常。WMV2 视频可解码，但 WMA 音轨不可用。HDR10 可解码，HDR/SDR 色彩准确性尚未验证。其余未确认完整播放的组合也归入暂不支持。</p>
+                <p>音轨与字幕：已测可用组合包括 AAC、AC-3、E-AC-3、ALAC、FLAC、PCM、DTS，以及内嵌 mov_text、外挂 SRT、WebVTT、ASS/SSA。实际支持取决于文件和轨道。</p>
+                <p class="fine">基于合成格式样本验证，其中 24 组解码与寻帧测试有 23 组完整视频通过。实体 Intel 和较旧 macOS 尚待验证。</p>
+              </div>
             </div>
           </div>
 
           <div class="convert-card">
             <div>
-              <p class="kicker">打不开？</p>
+              <p class="kicker">仍然打不开？</p>
               <h3>用 MP4Flow 转成 MP4</h3>
               <p>
-                打不开多半是封装的问题，不是文件坏了。MP4Flow 用 FFmpeg 把 MKV、WebM、AVI、WMV、FLV 转成标准 MP4，这个播放器就能打开。免费、开源、本地运行；第一次转换前需装好 FFmpeg 和 ffprobe。
+                如果文件仍打不开，可用 MP4Flow 转成 H.264 或 hvc1 标签的 HEVC 视频、搭配受支持音轨的 MP4。免费、开源、本地运行；转换前需装好 FFmpeg 和 ffprobe。
               </p>
             </div>
             <div class="cta-row">
@@ -546,7 +553,7 @@
               <thead>
                 <tr>
                   <th scope="col"><span class="vh">项目</span></th>
-                  <th scope="col" class="is-own">NextFramePlayer 0.1.0 (native baseline)</th>
+                  <th scope="col" class="is-own">NextFramePlayer 0.1.0（原生基线）</th>
                   <th scope="col">QuickTime Player</th>
                   <th scope="col">IINA</th>
                   <th scope="col">ffmpeg（命令行）</th>
@@ -733,21 +740,48 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
         </div>
       </section>
 
-      <section class="on-paper" id="download"><div class="wrap"><div class="section-head"><p class="kicker">下载</p><h2>NextFramePlayer 0.2.0 (17) · 下载</h2><p>按 Mac 芯片选择 ZIP，解压后将 App 拖入「应用程序」。两版均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及旧版支持系统仍待验收。</p></div><div class="downloads"><article class="download"><span class="badge">Apple 芯片实测通过</span><h3>Apple 芯片 Mac</h3><p class="detail">macOS 13.0+ · Developer ID 签名并通过 Apple 公证</p><a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip">下载 ZIP</a><p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256">SHA-256</a></p></article>
-<article class="download"><span class="badge">Rosetta 实测通过</span><h3>Intel 芯片 Mac</h3><p class="detail">macOS 13.0+ · Developer ID 签名并通过 Apple 公证</p><a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip">下载 ZIP</a><p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256">SHA-256</a></p></article>
-</div><p class="chip-hint">每份 ZIP 约 75–76 MiB，包含对应运行时源码。</p><h3 class="sub-head">安装</h3><ol class="steps"><li>解压 ZIP、将应用移入「应用程序」后启动。</li><li>正常打开视频，或通过文件菜单选择兼容后端打开。</li></ol><div class="specs" id="requirements">
+      <section class="on-paper" id="download">
+        <div class="wrap">
+          <div class="section-head">
+            <p class="kicker">下载</p>
+            <h2>NextFramePlayer 0.2.0 (21) · 下载</h2>
+            <p>按 Mac 芯片选择 DMG，打开镜像并将 NextFramePlayer 拖入「应用程序」。两份 DMG 及应用均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及较旧 macOS 仍待验收。</p>
+          </div>
+          <div class="downloads">
+            <article class="download">
+              <span class="badge">Apple 芯片实测通过</span>
+              <h3>Apple 芯片 Mac</h3>
+              <p class="detail">macOS 13.0+ · Developer ID 签名并通过 Apple 公证 · 1.38 MB</p>
+              <a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.dmg">下载 DMG</a>
+              <p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon-CompatibilityEngine.zip">可选播放引擎 ZIP · 13.12 MB</a></p>
+            </article>
+            <article class="download">
+              <span class="badge">Rosetta 实测通过</span>
+              <h3>Intel 芯片 Mac</h3>
+              <p class="detail">macOS 13.0+ · Developer ID 签名并通过 Apple 公证 · 1.46 MB</p>
+              <a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.dmg">下载 DMG</a>
+              <p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel-CompatibilityEngine.zip">可选播放引擎 ZIP · 14.18 MB</a></p>
+            </article>
+          </div>
+          <h3 class="sub-head">安装</h3>
+          <ol class="steps">
+            <li>打开 DMG，将 NextFramePlayer 拖入「应用程序」，然后从应用程序启动。</li>
+            <li>需要更多格式时，打开「设置 → 兼容播放引擎」或「帮助 → 检查依赖…」，点击「下载安装兼容引擎」。</li>
+            <li>也可下载对应 Mac 芯片的引擎 ZIP，在「从本地安装引擎…」中选择。第三方源码可单独下载。</li>
+          </ol>
+          <div class="specs" id="requirements">
             <div>
               <p class="kicker">规格与限制</p>
               <h2>规格一览</h2>
               <dl class="spec-list">
                 <div><dt>系统</dt><dd>macOS 13.0 或更新，Apple 芯片或 Intel</dd></div>
-                <div><dt>格式</dt><dd>默认使用 AVFoundation；内置可选 libmpv/FFmpeg 兼容播放。</dd></div>
-                <div><dt>技术栈</dt><dd>默认使用 AVFoundation；内置可选 libmpv/FFmpeg 兼容播放。</dd></div>
+                <div><dt>格式</dt><dd>见<a href="#formats">支持与暂不支持的格式列表</a>。</dd></div>
+                <div><dt>技术栈</dt><dd>Swift、SwiftUI、AppKit 与 AVFoundation。可选 FFmpeg/libmpv 播放引擎独立安装。</dd></div>
                 <div><dt>签名</dt><dd>Developer ID 签名并通过 Apple 公证</dd></div>
                 <div><dt>界面语言</dt><dd>英语、简体中文、繁體中文和日语，可在运行时切换</dd></div>
-                <div><dt>体积</dt><dd>ZIP 约 75–76 MiB，包含对应运行时源码</dd></div>
-                <div><dt>网络</dt><dd>无账号、无遥测。启动时与「帮助 → 检查更新…」会向 GitHub 查询是否有新的正式版；只有你选择时才打开发布页，且从不自行下载安装包</dd></div>
-                <div><dt>写入范围</dt><dd>只写自己的偏好设置；开启历史记录后，才额外记录最近视频与续播位置。⇧⌘S 会把 PNG 写到你选择的位置，并拒绝覆盖源视频</dd></div>
+                <div><dt>体积</dt><dd>DMG：Apple 芯片 1.38 MB，Intel 1.46 MB。可选播放引擎：13.12 MB / 14.18 MB。</dd></div>
+                <div><dt>网络</dt><dd>无账号、无遥测。向 GitHub 检查更新，按用户操作下载播放引擎或第三方源码。</dd></div>
+                <div><dt>写入范围</dt><dd>写入偏好设置、按用户操作安装播放引擎所需的文件。开启历史记录后才记录最近视频及续播位置；⇧⌘S 将 PNG 保存至你选择的位置，拒绝覆盖源视频。</dd></div>
               </dl>
             </div>
             <div>
@@ -760,7 +794,9 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
               </div>
             </div>
           </div>
-<p class="download-alt"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt">SHA-256 校验值</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0">0.2.0</a></p><p class="fine">可选兼容后端采用 LGPL 2.1 或更新版本许可的 FFmpeg 与 libmpv。每份应用内均附对应源码、许可证、补丁及本地替换说明。 <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip">对应源码及运行时 (arm64)</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip">x86_64</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip">构建工具</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt">LGPL 分发声明</a>.</p></div><p class="fine">感谢 Paweł Kuna 与 Tabler Icons 贡献者提供 MIT 许可的界面图标。 <a href="https://github.com/tabler/tabler-icons">Tabler Icons</a> · <a href="../assets/tabler-icons-LICENSE.txt">MIT</a>.</p>
+<p class="download-alt"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt">SHA-256 校验值</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0">0.2.0</a></p><p class="fine">可选播放引擎采用 LGPL 2.1 或更新版本许可的 FFmpeg 与 libmpv。独立源码附件包含双架构对应源码、许可证、补丁、构建工具及替换说明。播放不需要安装源码。 <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-CompatibilitySource.zip">第三方对应源码 ZIP · 68.23 MB</a>.</p>
+          <p class="fine">感谢 Paweł Kuna 与 Tabler Icons 贡献者提供 MIT 许可的界面图标。 <a href="https://github.com/tabler/tabler-icons">Tabler Icons</a> · <a href="../assets/tabler-icons-LICENSE.txt">MIT</a>.</p>
+        </div>
 </section>
 
       <section class="on-paper band-tint" id="faq">
@@ -783,11 +819,11 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           </details>
           <details class="faq-item" id="faq-iina">
             <summary><h3>和 IINA 比呢？</h3></summary>
-            <p>IINA 基于 mpv，强在格式覆盖和插件；NextFramePlayer 基于 AVFoundation，MIT 开源，专注逐帧审片，而且同一个播放器还能以 NextFramePlayerKit 嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入选 NextFramePlayer。</p>
+            <p>IINA 基于 mpv，面向通用播放并提供插件。NextFramePlayer 默认采用 AVFoundation，0.2.0 加入可选 libmpv 兼容后端，专注逐帧审片、胶片预览、时间码跳转和可嵌入的 NextFramePlayerKit。</p>
           </details>
           <details class="faq-item" id="faq-privacy">
             <summary><h3>它会把我的视频上传到什么地方吗？</h3></summary>
-            <p>不会。你的视频不会被上传：没有账号，也没有遥测，视频只在你自己的 Mac 上播放。唯一的网络请求是启动时和「帮助 → 检查更新…」时向 GitHub 查询是否有新的正式版；只有你选择时才打开发布页，且从不自行下载安装包。历史记录默认关闭，开启后再关掉会立刻清空最近视频和续播位置。</p>
+            <p>不会。视频只在你的 Mac 上播放，无账号、无遥测。应用启动时与「帮助 → 检查更新…」会向 GitHub 查询新的正式版，只有你主动选择时才会下载播放引擎或第三方源码。历史记录默认关闭，关闭时清空最近视频与续播位置。</p>
           </details>
           <details class="faq-item" id="faq-intel">
             <summary><h3>Intel 的 Mac 能用吗？</h3></summary>
@@ -795,15 +831,15 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           </details>
           <details class="faq-item" id="faq-gatekeeper">
             <summary><h3>macOS 提示无法打开、无法验证开发者，怎么办？</h3></summary>
-            <p>按 Mac 芯片选择 ZIP，解压后将 App 拖入「应用程序」。两版均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及旧版支持系统仍待验收。</p>
+            <p>按 Mac 芯片选择 DMG，打开镜像并将 NextFramePlayer 拖入「应用程序」。两份 DMG 及应用均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及较旧 macOS 仍待验收。</p>
           </details>
           <details class="faq-item" id="faq-formats">
             <summary><h3>支持哪些视频格式？</h3></summary>
-            <p>默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 格式与比较表记录的是此前原生 AVFoundation 的实测基线。</p>
+            <p>NextFramePlayer 0.2.0 支持常见的 MP4、MOV、M4V，以及实测的 MKV、WebM、AVI、FLV、TS/M2TS、MPG、OGV 和 AV1 组合。具体编码及暂不支持的组合见格式列表。</p>
           </details>
           <details class="faq-item" id="faq-unplayable">
             <summary><h3>文件打不开怎么办？</h3></summary>
-            <p>多半是封装的问题，不是文件坏了。AVFoundation 没有 MKV、WebM、AVI、WMV、FLV 的解封装器，也会拒绝标签为 hev1 的 HEVC。用 MP4Flow 转成 MP4，再打开转出来的文件即可。</p>
+            <p>如果文件打不开，在「设置 → 兼容播放引擎」或「帮助 → 检查依赖…」安装可选播放引擎，再选择「文件 → 使用兼容后端打开…」。仍无法播放时，可用 MP4Flow 转为兼容的 MP4。</p>
           </details>
           <details class="faq-item" id="faq-embed">
             <summary><h3>能把这个播放器嵌进我自己的 Mac 应用吗？</h3></summary>
@@ -819,7 +855,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           </details>
           <details class="faq-item" id="faq-lightweight">
             <summary><h3>它到底有多轻？</h3></summary>
-            <p>每份 ZIP 约 75–76 MiB，包含对应运行时源码。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 macOS 13+</p>
+            <p>主程序 DMG 约 1.38 MB 或 1.46 MB。可选播放引擎按需独立下载安装（13.12 MB 或 14.18 MB）。</p>
           </details>
           <details class="faq-item" id="faq-native">
             <summary><h3>它是原生 Mac 应用，还是网页套壳？</h3></summary>
@@ -831,7 +867,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           </details>
           <details class="faq-item" id="faq-requirements">
             <summary><h3>运行 NextFramePlayer 需要什么？</h3></summary>
-            <p>每份 ZIP 约 75–76 MiB，包含对应运行时源码。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 macOS 13+</p>
+            <p>macOS 13.0 或更新版本，支持 Apple 芯片与 Intel Mac。播放器可以离线使用；检查更新和在线安装可选引擎需要网络，也可使用本地引擎包。</p>
           </details>
           </div>
         </div>
@@ -894,7 +930,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
         </div>
         <p class="star-ask"><a href="https://github.com/ixiehao/NextFramePlayer" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z"/></svg><span>如果 NextFramePlayer 对你有用，欢迎在 GitHub 上点一颗 star，让更多人发现它。</span></a></p>
         <p class="legal">
-          NextFramePlayer 0.2.0 (17) · MIT 许可 · MediaPlayback 与 Tabler Icons 亦为 MIT · © 2026
+          NextFramePlayer 0.2.0 (21) · MIT 许可 · MediaPlayback 与 Tabler Icons 亦为 MIT · © 2026
           <a href="https://github.com/ixiehao">ixiehao</a>
         </p>
         <p class="demo-credit foot-credit">演示图片使用 <a href="https://mango.blender.org/" rel="noreferrer">《Tears of Steel》</a>（2012），由 Blender Foundation / Blender Institute 制作，采用 <a href="https://creativecommons.org/licenses/by/3.0/" rel="license noreferrer">CC BY 3.0</a> 许可；该视频不随应用分发。</p>

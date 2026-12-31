@@ -14,16 +14,50 @@ NextFramePlayer is a free, MIT-licensed macOS video player built to stop on one 
 - **Picture in picture and full screen**: the system picture-in-picture window shares one playback session with the main window.
 - **A–B range loop**: mark A and B on the timeline to watch one moment again.
 - **Save a frame**: ⇧⌘S writes the confirmed frame as a full-resolution PNG to the location you choose, with rotation applied and no subtitles or controls; ⌥⌘C copies it instead. The source video is never modified.
-- **Private by default**: history is off until you enable it; no account, no telemetry. The only network request checks GitHub for a newer stable release, at launch and from Help → Check for Updates….
+- **Private by default**: History is off until you enable it; turning it off clears recent videos and positions. Opening a file starts paused by default. No account or telemetry; the app checks for updates and downloads the optional engine or source only when requested.
 
 ## Formats
 
-Native AVFoundation baseline (earlier measurements). The current optional compatibility playback mode broadens container and codec support.
+NextFramePlayer 0.2.0 supports the tested combinations below when its full playback components are available. Files with the same extension may use different codecs.
 
-- Opens: H.264 (avc1, including High 10 10-bit) in .mp4, .mov, .m4v and .ts; HEVC tagged hvc1 in .mp4 and .mov, including HDR10 10-bit; ProRes 422 HQ in .mov; MPEG-2 in .mpg; AAC audio tracks; embedded mov_text and sidecar SRT, WebVTT and ASS/SSA.
-- Does not open: HEVC tagged hev1, MKV, WebM (VP9), AVI (MPEG-4 Part 2), WMV and FLV; AV1 (av01) does not decode on an M1 Pro.
-- Files that will not open can be converted to MP4 with [MP4Flow](https://github.com/ixiehao/MP4Flow).
-- Measured on 2026-12-26 with macOS 27.3 on an Apple M1 Pro; the page carries both tables at [#formats](https://ixiehao.github.io/NextFramePlayer/#formats).
+### Supported
+
+| Format / codec | Support |
+| --- | --- |
+| MP4 · H.264 (8/10-bit), HEVC (hvc1 / hev1), MPEG-4 Part 2, AV1 | Supported |
+| M4V · H.264, MPEG-4 Part 2 | Supported |
+| MOV · H.264, HEVC (hvc1), ProRes 422 HQ, MJPEG, DV | Supported |
+| MKV · H.264, HEVC, AV1 | Supported |
+| WebM · VP8, VP9 | Supported |
+| AVI · MJPEG + PCM | Supported |
+| FLV · H.264, H.263 | Supported |
+| TS · H.264, MPEG-2 | Supported |
+| M2TS · H.264 | Supported |
+| MPG · MPEG-1, MPEG-2 | Supported |
+| OGV · VP8 | Supported |
+| HEVC HDR10 (10-bit) | Supported |
+
+### Not supported yet
+
+| Format / codec | Support |
+| --- | --- |
+| AVI · H.264 + MP3 | Not supported |
+| AVI · MPEG-4 Part 2 + MP3 | Not supported |
+| AVI · MJPEG + MP3 / DV | Not supported |
+| WMV · WMV2 + WMA | Not supported |
+| MP4 · VP9 | Not supported |
+| TS / M2TS · HEVC | Not supported |
+| Dolby Vision | Not supported |
+
+AVI/H.264/MP3: the tested file has invalid timestamps at the end. WMV2: the picture decodes, but WMA audio was unavailable. For HDR10, video decoding works; correct HDR/SDR colours are unverified. Other entries without confirmed full playback support are listed as not supported yet.
+
+Audio and subtitles: AAC, AC-3, E-AC-3, ALAC, FLAC, PCM and DTS have working tested combinations; embedded mov_text and external SRT, WebVTT and ASS/SSA have been tested. Support depends on the file and track.
+
+Based on synthetic format samples, including 24 decoder and seek tests (23 complete video samples). Actual support varies with the codec and tracks; physical Intel and older macOS remain unverified.
+
+If the file does not open, use Settings → Compatibility Engine or Help → Check Dependencies… to install the optional playback engine, then choose File → Open with Compatibility Backend…. If it still fails, MP4Flow can convert it to a compatible MP4.
+
+[MP4Flow](https://github.com/ixiehao/MP4Flow) · [#formats](https://ixiehao.github.io/NextFramePlayer/#formats)
 
 ## Kit
 
@@ -31,20 +65,24 @@ Native AVFoundation baseline (earlier measurements). The current optional compat
 
 ## Download
 
-**NextFramePlayer 0.2.0 · Kit 0.3.1 · macOS 13+**
+**NextFramePlayer 0.2.0 (21) · Kit 0.3.1 · macOS 13+**
 
-- [Apple Silicon ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
-- [Intel ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
+- [Mac with Apple silicon DMG · 1.38 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.dmg) · [Optional engine ZIP · 13.12 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon-CompatibilityEngine.zip)
+- [Intel Mac DMG · 1.46 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.dmg) · [Optional engine ZIP · 14.18 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel-CompatibilityEngine.zip)
 - [SHA-256 checksums](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt)
 
-Choose the ZIP for your Mac, extract it, and drag the app to Applications. Both apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; native Intel hardware and older supported macOS versions await verification.
+Choose the DMG for your Mac, open it and drag NextFramePlayer to Applications. Both DMGs and apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; physical Intel hardware and older supported macOS versions await verification.
 
-The optional compatibility backend uses FFmpeg and libmpv under LGPL 2.1 or later. Corresponding source, license texts, patches and local replacement instructions are included in each app. [Corresponding source and runtime (arm64)](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [Build tools](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL notice](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt).
+1. Open the DMG and drag NextFramePlayer to Applications. Launch it from Applications.
+2. For additional video formats, open Settings → Compatibility Engine or Help → Check Dependencies… and select Download Compatibility Engine.
+3. For offline installation, download the engine ZIP for your Mac and select it from Install Local Engine…. The third-party source archive is available separately.
+
+The optional playback engine uses FFmpeg and libmpv under LGPL 2.1 or later. The corresponding source archive includes both architectures, license texts, patches, build tools and replacement instructions. Source installation is unnecessary for playback. [Third-party corresponding source ZIP · 68.23 MB](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-CompatibilitySource.zip).
 
 ## Source
 
 - [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT License](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [Third-party notices](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
-- [Release v0.1.0](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0)
+- [Release v0.2.0](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0)
 
 ## Demo footage
 
