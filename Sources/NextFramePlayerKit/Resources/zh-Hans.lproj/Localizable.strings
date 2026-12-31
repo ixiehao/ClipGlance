@@ -284,3 +284,6 @@
 "Source changed or frame has not been confirmed." = "源文件已变化或当前帧未经确认。";
 "Previous Frame" = "上一帧";
 "Next Frame" = "下一帧";
+
+"Compatibility libraries notice" = "可选运行时使用 LGPL 2.1 或更新版本许可的 FFmpeg 和 libmpv，随附对应源码、许可及本地重建说明。";
+"Show compatibility licenses and source" = "查看许可与源码";

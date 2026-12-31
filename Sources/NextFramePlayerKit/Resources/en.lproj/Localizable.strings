@@ -284,3 +284,6 @@
 "Source changed or frame has not been confirmed." = "Source changed or frame has not been confirmed.";
 "Previous Frame" = "Previous Frame";
 "Next Frame" = "Next Frame";
+
+"Compatibility libraries notice" = "The optional runtime uses FFmpeg and libmpv under LGPL 2.1 or later. Corresponding source, licenses and local rebuild instructions are included.";
+"Show compatibility licenses and source" = "Show licenses and source";

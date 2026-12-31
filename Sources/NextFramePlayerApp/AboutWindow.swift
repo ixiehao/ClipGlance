@@ -198,6 +198,7 @@ private struct AboutLicensesView: View {
                     license("MediaPlayback", url: mediaPlaybackLicense)
                     Divider()
                     license("Tabler Icons Outline v3.57.0", url: tablerLicense)
+                    CompatibilityLicenseNotice(language: model.language)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }

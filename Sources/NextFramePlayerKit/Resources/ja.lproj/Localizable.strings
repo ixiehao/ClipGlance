@@ -281,3 +281,6 @@
 "Source changed or frame has not been confirmed." = "ソースが変更されたか、フレームが未確認です。";
 "Previous Frame" = "前のフレーム";
 "Next Frame" = "次のフレーム";
+
+"Compatibility libraries notice" = "オプションのランタイムは LGPL 2.1 以降の FFmpeg と libmpv を使用します。対応するソースコード、ライセンス、ローカル再ビルド手順を同梱しています。";
+"Show compatibility licenses and source" = "ライセンスとソースを表示";
