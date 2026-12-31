@@ -1,6 +1,6 @@
 # Licenses
 
-NextFramePlayer is distributed under the [MIT license](LICENSE).
+ClipGlance (formerly NextFramePlayer) is distributed under the [MIT license](LICENSE).
 
 ## Third-party components
 
@@ -12,7 +12,7 @@ The project license and all included third-party license texts are carried in th
 
 ## Optional compatibility runtime and acknowledgements
 
-Thanks to Paweł Kuna and the Tabler Icons contributors, MediaPlayback contributors, the FFmpeg project and the mpv project. The optional runtime bundles FFmpeg and libmpv (LGPL 2.1 or later) with exact corresponding source, patches, licenses and local replacement instructions. See the [LGPL distribution notice](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt). The project app icon is the maintainer-approved custom design in `Packaging/AppIcon.sketch`.
+Thanks to Paweł Kuna and the Tabler Icons contributors, MediaPlayback contributors, the FFmpeg project and the mpv project. The optional runtime bundles FFmpeg and libmpv (LGPL 2.1 or later) with exact corresponding source, patches, licenses and local replacement instructions. See the [LGPL distribution notice](https://github.com/ixiehao/ClipGlance/releases/download/v0.2.0/LGPL-NOTICE.txt). The project app icon is the maintainer-approved custom design in `Packaging/AppIcon.sketch`.
 
 ## Demonstration media
 

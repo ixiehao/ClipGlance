@@ -1,4 +1,4 @@
-# NextFramePlayer 开发与集成
+# ClipGlance 开发与集成
 
 ## 组件结构
 
@@ -9,7 +9,7 @@
 | `VideoLocatorBridge` | 当前视频的本地主库只读验证和时间标记查询。 |
 | `NextFramePlayerApp` | 独立窗口、播放列表、视图及语言菜单、数据库连接和标签筛选、关于窗口。 |
 
-应用菜单的「关于 NextFramePlayer」由 `AboutWindow` 提供紧凑单页，`AboutVersion` 读取运行包的名称、版本和独立构建号，版本复制入口位于版本行。简介下方按「官网 · 源代码 · 报告问题」排列三项官方入口，与工作区其他项目一致：官网 `https://ixiehao.github.io/NextFramePlayer/` 跟随界面语言（中文走 `/zh/`），源码指向 `https://github.com/ixiehao/NextFramePlayer`，反馈指向该仓库的 `issues/new/choose`。三项地址集中在 `ProjectLinks` 中定义，测试锁定语言映射与地址形态；站点源文件在 `website/`，由 `.github/workflows/deploy-pages.yml` 发布到 GitHub Pages。许可详情直接读取包内 `MediaPlayback-MIT.txt` 及 Kit 资源包 `Tabler/LICENSE.txt`，可离线查看。
+应用菜单的「关于 ClipGlance」（旧版发行包显示 NextFramePlayer）由 `AboutWindow` 提供紧凑单页，`AboutVersion` 读取运行包的名称、版本和独立构建号，版本复制入口位于版本行。简介下方按「官网 · 源代码 · 报告问题」排列三项官方入口，与工作区其他项目一致：官网 `https://ixiehao.github.io/ClipGlance/` 跟随界面语言（中文走 `/zh/`），源码指向 `https://github.com/ixiehao/ClipGlance`，反馈指向该仓库的 `issues/new/choose`。三项地址集中在 `ProjectLinks` 中定义，测试锁定语言映射与地址形态；站点源文件在 `website/`，由 `.github/workflows/deploy-pages.yml` 发布到 GitHub Pages。许可详情直接读取包内 `MediaPlayback-MIT.txt` 及 Kit 资源包 `Tabler/LICENSE.txt`，可离线查看。
 
 设置中的「隐私 → 保存历史记录」由 `PlayerModel.savesHistory` 控制，使用 `privacy.saveHistory` 偏好，缺失时默认关闭。已有明确选择予以保留；没有明确开启的旧版本记录在启动时删除。关闭时同步移除 `recent.videos` 和 `playback.positionRecords` 两项持久化数据及内存列表和恢复检查点，停止自动保存，并取消仍在加载中的历史续播请求。启动时若已关闭也清除残留数据。重新开启后当前媒体历史资格维持关闭，下次打开才重新记录；恢复默认保留该隐私偏好。当前播放队列和已打开媒体仍供会话使用。该开关范围为本应用记录的最近打开与续播位置。
 
@@ -47,26 +47,26 @@
 
 ```swift
 // Package dependencies
-.package(path: "../NextFramePlayer")
+.package(path: "../ClipGlance")
 
 // Host target dependencies
-.product(name: "NextFramePlayerKit", package: "NextFramePlayer")
+.product(name: "NextFramePlayerKit", package: "ClipGlance")
 // Optional local catalog access:
-// .product(name: "VideoLocatorBridge", package: "NextFramePlayer")
+// .product(name: "VideoLocatorBridge", package: "ClipGlance")
 ```
 
 公开源码的 SwiftPM 依赖可固定同一冻结提交，避免将独立 App 的发布版本误用作 Kit 版本选择：
 
 ```swift
-.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
+.package(url: "https://github.com/ixiehao/ClipGlance.git",
          revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
 // 宿主 target dependencies
-.product(name: "NextFramePlayerKit", package: "NextFramePlayer")
+.product(name: "NextFramePlayerKit", package: "ClipGlance")
 ```
 
 公开 Kit 标签下的本项目源码同样适用仓库根目录的 [MIT 许可](../LICENSE)。旧 `Kit-v0.2.1` 源码归档缺少该文件，使用时需另附 `839b0ff` 中的项目许可；新冻结提交的归档和宿主发行包许可检查见 [Kit接入与更新规范](Kit接入与更新规范.md#32-基线冻结规则)。
 
-Kit 不依赖独立 App target；宿主保留自身 MediaPlayback target、窗口菜单、数据存储和播放列表策略。实际接入 ShotMap 时按其 release 构建规则验证 Kit 的完整并发诊断和 warnings-as-errors，原生解码取消、PiP delegate 回调及事件 monitor 生命周期明确隔离。Kit 会话默认只按宿主显式调用打开媒体与定位，独立 App 历史偏好留在 App 层。多播放器同一窗口时，宿主用 `keyboardEnabled` 让当前活动播放器接收播放快捷键，语言用 `PlayerView(language:)` 按实例传入，`PlayerText.string(_:language:)` 可用于宿主自定义控件。
+Kit 不依赖独立 App target；宿主保留自身 MediaPlayback target、窗口菜单、数据存储和播放列表策略。实际接入 ClipArray（原 ShotMap）时按其 release 构建规则验证 Kit 的完整并发诊断和 warnings-as-errors，原生解码取消、PiP delegate 回调及事件 monitor 生命周期明确隔离。Kit 会话默认只按宿主显式调用打开媒体与定位，独立 App 历史偏好留在 App 层。多播放器同一窗口时，宿主用 `keyboardEnabled` 让当前活动播放器接收播放快捷键，语言用 `PlayerView(language:)` 按实例传入，`PlayerText.string(_:language:)` 可用于宿主自定义控件。
 
 以下为 SwiftUI 宿主视图示例。
 

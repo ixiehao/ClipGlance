@@ -8,6 +8,7 @@ is hand-edited afterwards, so the site can never drift from the shipped build
 without this script being re-run.
 
     python3 Scripts/make-site-assets.py --shot <capture.png>
+    python3 Scripts/make-site-assets.py --cards-only  # regenerate from published images
 
 The capture is the real app showing the demo excerpt of *Tears of Steel* (2012)
 (Blender Foundation / Blender Institute, CC BY 3.0) at 00:00:21.000. That
@@ -25,6 +26,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -66,7 +68,7 @@ DEMO_FOOTAGE = {
 # Palette: the project VI ink #12161C, warmed towards the icon's amber in the corner,
 # with #E6A64E as the headline accent and #CBD0D6 for supporting text.
 PRODUCT = {
-    "name": "NextFramePlayer",
+    "name": "ClipGlance",
     "icon": ASSETS / "icon-512.png",
     "screen": ASSETS / "player-full.webp",
     "palette": {
@@ -166,15 +168,57 @@ def save_webp(image: Image.Image, out: Path, quality: int = 88) -> int:
     return out.stat().st_size
 
 
+def sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def render_social_cards() -> dict:
+    cards = {}
+    for lang in ("en", "zh", "ja"):
+        out = SOCIAL / f"og-{lang}.png"
+        cards[lang] = render_checked(lang, out, github=False)
+        cards[lang]["bytes"] = out.stat().st_size
+
+    out = SOCIAL / "github-preview.png"
+    cards["github"] = render_checked("en", out, github=True)
+    cards["github"]["bytes"] = out.stat().st_size
+    return cards
+
+
+def refresh_card_record() -> None:
+    """Update the four card rows while retaining the historical source record."""
+    record = ASSETS / "EXPORTS.md"
+    text = record.read_text(encoding="utf-8")
+    for name, size in (("og-en.png", "1200×630"), ("og-zh.png", "1200×630"),
+                       ("og-ja.png", "1200×630"), ("github-preview.png", "1280×640")):
+        path = SOCIAL / name
+        row = f"| `social/{name}` | {size} | {path.stat().st_size:,} | `{sha(path)[:16]}` |"
+        text, count = re.subn(r"^\| `social/" + re.escape(name) + r"` [^\n]+$", row, text, flags=re.M)
+        if count != 1:
+            raise ValueError(f"{record}: missing or duplicate row for {name}")
+    original = "全部位图由 `python3 Scripts/make-site-assets.py --shot <capture>` 生成，脚本即设计源。"
+    expanded = original + " 当前分享图由 `python3 Scripts/make-site-assets.py --cards-only` 复用已发布的图标与原始演示截图重新生成。"
+    if expanded not in text:
+        text = text.replace(original, expanded, 1)
+    record.write_text(text, encoding="utf-8")
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--shot", required=True, help="full-window 2160x902 capture of 0.1.0 (16) showing the Tears of Steel excerpt")
+    mode = parser.add_mutually_exclusive_group(required=True)
+    mode.add_argument("--shot", help="full-window 2160x902 capture of 0.1.0 (16) showing the Tears of Steel excerpt")
+    mode.add_argument("--cards-only", action="store_true", help="regenerate social cards from the published icon and player screenshot without changing screenshots")
     parser.add_argument("--icon", default=str(REPO / "Packaging" / "AppIcon.icns"))
-    parser.add_argument("--shotmap", default=str(WORKSPACE / "ShotMap/website/assets/workspace-en-1280.webp"))
-    parser.add_argument("--shotmap-zh", default=str(WORKSPACE / "ShotMap/website/assets/workspace-zh-1280.webp"))
+    parser.add_argument("--shotmap", default=str(WORKSPACE / "ClipArray/website/assets/workspace-en-1280.webp"))
+    parser.add_argument("--shotmap-zh", default=str(WORKSPACE / "ClipArray/website/assets/workspace-zh-1280.webp"))
     parser.add_argument("--mp4flow", default=str(WORKSPACE / "MP4Flow/website/assets/mp4flow-working-screen-en.png"))
-    parser.add_argument("--videolocator", default=str(WORKSPACE / "VideoLocator/website/assets/library-en.webp"))
+    parser.add_argument("--videolocator", default=str(WORKSPACE / "ClipLocate/website/assets/library-en.webp"))
     args = parser.parse_args()
+    if args.cards_only:
+        cards = render_social_cards()
+        refresh_card_record()
+        print(json.dumps(cards, indent=2, ensure_ascii=False))
+        return 0
 
     shot_path = Path(args.shot).expanduser()
     shot = Image.open(shot_path).convert("RGB")
@@ -222,18 +266,8 @@ def main() -> int:
         resized.save(out, "WEBP", quality=86, method=6)
         host_records[key] = {"file": f"hosts/{name}", "source": str(path), "size": resized.size, "bytes": out.stat().st_size}
 
-    cards = {}
-    for lang in ("en", "zh", "ja"):
-        out = SOCIAL / f"og-{lang}.png"
-        cards[lang] = render_checked(lang, out, github=False)
-        cards[lang]["bytes"] = out.stat().st_size
-
+    cards = render_social_cards()
     gh_out = SOCIAL / "github-preview.png"
-    cards["github"] = render_checked("en", gh_out, github=True)
-    cards["github"]["bytes"] = gh_out.stat().st_size
-
-    def sha(path: Path) -> str:
-        return hashlib.sha256(path.read_bytes()).hexdigest()
 
     manifest = {
         "source_capture": shot_path.name,

@@ -29,7 +29,7 @@ ClipGlance は MIT ライセンスの無料 macOS 動画プレーヤーで、1 �
 
 ## Kit
 
-- [NextFramePlayerKit](https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md) はアプリ本体が使っているのと同じプレーヤーを Swift パッケージにしたものです。バージョン 0.2.2（タグ `Kit-v0.3.1`）。ClipArray、ClipLocate、MP4Flow が組み込んでいます。
+- [NextFramePlayerKit](https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md) はアプリ本体が使っているのと同じプレーヤーを Swift パッケージにしたものです。バージョン 0.3.1（タグ `Kit-v0.3.1`）。ClipArray、ClipLocate、MP4Flow が組み込んでいます。
 
 ## ダウンロード
 

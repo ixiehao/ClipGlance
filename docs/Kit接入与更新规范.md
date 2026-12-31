@@ -1,6 +1,6 @@
 # NextFramePlayerKit 接入与更新规范（公用）
 
-本规范面向所有希望接入 `NextFramePlayerKit` 播放模块的宿主软件——现有的 ShotMap、MP4Flow、VideoLocator，以及未来任何项目。目标是让「接入一次、之后按版本升级」成为标准流程，宿主不需要每次重新开发适配层。
+本规范面向所有希望接入 `NextFramePlayerKit` 播放模块的宿主软件——现有的 ClipArray（原 ShotMap）、MP4Flow、ClipLocate（原 VideoLocator），以及未来任何项目。目标是让「接入一次、之后按版本升级」成为标准流程，宿主不需要每次重新开发适配层。
 
 维护入口：
 
@@ -123,7 +123,7 @@ permissions:
   issues: write
 jobs:
   kit-update:
-    uses: ixiehao/NextFramePlayer/.github/workflows/check-host-kit.yml@main
+    uses: ixiehao/ClipGlance/.github/workflows/check-host-kit.yml@main
     permissions:
       contents: read
       issues: write
@@ -197,4 +197,4 @@ Kit 侧发布新版本时额外执行本仓库全量测试、兼容矩阵与区�
 
 ## 6. 未来方向
 
-Kit 公开源码由 [ixiehao/NextFramePlayer](https://github.com/ixiehao/NextFramePlayer) 提供，已冻结的 Kit 版本标签采用 `Kit-v` 前缀。新宿主可使用明确 commit revision 的 SwiftPM 远程依赖，并保留 `Package.resolved`（[示例](README.md#swiftpm-接入)）。三款现有宿主继续按已经验收的本地路径和锁文件更新。未来支持 SwiftPM 语义版本范围及远端升级脚本时，采用本规范相同的回归门槛。
+Kit 公开源码由 [ixiehao/ClipGlance](https://github.com/ixiehao/ClipGlance) 提供，已冻结的 Kit 版本标签采用 `Kit-v` 前缀。新宿主可使用明确 commit revision 的 SwiftPM 远程依赖，并保留 `Package.resolved`（[示例](README.md#swiftpm-接入)）。三款现有宿主继续按已经验收的本地路径和锁文件更新。未来支持 SwiftPM 语义版本范围及远端升级脚本时，采用本规范相同的回归门槛。

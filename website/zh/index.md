@@ -29,7 +29,7 @@ ClipGlance 是免费、MIT 许可的 macOS 视频播放器，为必须停在某�
 
 ## Kit
 
-- [NextFramePlayerKit](https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md) 就是应用里在用的同一个播放器，以 Swift 包提供，版本 0.2.2（标签 `Kit-v0.3.1`）。ClipArray、ClipLocate 与 MP4Flow 已经接入。
+- [NextFramePlayerKit](https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md) 就是应用里在用的同一个播放器，以 Swift 包提供，版本 0.3.1（标签 `Kit-v0.3.1`）。ClipArray、ClipLocate 与 MP4Flow 已经接入。
 
 ## 下载
 
