@@ -258,3 +258,29 @@
 "History is off by default. Turn it on in Settings if you want to save recently opened videos and playback positions on this Mac." = "History is off by default. Turn it on in Settings if you want to save recently opened videos and playback positions on this Mac.";
 
 "About %@" = "About %@";
+
+/* Optional compatibility playback */
+"Compatibility Playback" = "Compatibility Playback";
+"Open with Compatibility Backend…" = "Open with Compatibility Backend…";
+"Open Current Video in Compatibility Mode" = "Open Current Video in Compatibility Mode";
+"Compatibility playback unavailable" = "Compatibility playback unavailable";
+"System A/V Clock" = "System A/V Clock";
+"Use Current Frame" = "Use Current Frame";
+"Select Audio Track" = "Select Audio Track";
+"Reading media timeline…" = "Reading media timeline…";
+"Compatibility runtime verification failed: %@" = "Compatibility runtime verification failed: %@";
+"Compatibility backend could not start: %@" = "Compatibility backend could not start: %@";
+"Source frame %d · %.3f s · %@" = "Source frame %d · %.3f s · %@";
+"Software" = "Software";
+"Seek failed: %@" = "Seek failed: %@";
+"System clock seek failed" = "System clock seek failed";
+"Seeking…" = "Seeking…";
+"Playback failed: %@" = "Playback failed: %@";
+"System clock unavailable. Reopen the source." = "System clock unavailable. Reopen the source.";
+"System audio clock · Buffering…" = "System audio clock · Buffering…";
+"System clock %.3f s · Hardware %llu · Presented %llu" = "System clock %.3f s · Hardware %llu · Presented %llu";
+"System clock stopped. You can continue with libmpv." = "System clock stopped. You can continue with libmpv.";
+"System clock unavailable: %@" = "System clock unavailable: %@";
+"Source changed or frame has not been confirmed." = "Source changed or frame has not been confirmed.";
+"Previous Frame" = "Previous Frame";
+"Next Frame" = "Next Frame";

@@ -30,6 +30,9 @@ for bundle in "$bin_dir"/*.bundle; do
 done
 cp LICENSE "$app/Contents/Resources/NextFramePlayer-MIT.txt"
 cp Vendor/MediaPlayback/LICENSE "$app/Contents/Resources/MediaPlayback-MIT.txt"
+if [[ -n "${NFP_COMPATIBILITY_ARCHIVE:-}" ]]; then
+    python3 Scripts/stage-compatibility-runtime.py "$NFP_COMPATIBILITY_ARCHIVE" "$app"
+fi
 codesign --force --sign - "$app"
 codesign --verify --deep --strict "$app"
 destination="$output_dir/$app_name.app"

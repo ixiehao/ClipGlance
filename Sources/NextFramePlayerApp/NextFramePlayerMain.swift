@@ -286,6 +286,8 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
         let file = NSMenu(title: PlayerText.string("File"))
         file.addItem(item(PlayerText.string("Open Video…"), action: #selector(openVideo), key: "o"))
+        file.addItem(item(PlayerText.string("Open with Compatibility Backend…"), action: #selector(openCompatibilityVideo)))
+        file.addItem(item(PlayerText.string("Open Current Video in Compatibility Mode"), action: #selector(openCurrentCompatibilityVideo)))
         let recent = NSMenu(title: PlayerText.string("Open Recent"))
         recent.delegate = self
         recentMenu = recent
@@ -520,6 +522,8 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
+        case #selector(openCurrentCompatibilityVideo):
+            return model.session.url != nil
         case #selector(toggleSidebar):
             menuItem.title = PlayerText.string(model.showSidebar ? "Hide Sidebar" : "Show Sidebar")
         case #selector(toggleFilmstrip):
@@ -632,6 +636,8 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     @objc private func openVideo() { model.chooseVideo() }
+    @objc private func openCompatibilityVideo() { model.chooseCompatibilityVideo() }
+    @objc private func openCurrentCompatibilityVideo() { model.openCurrentCompatibilityVideo() }
     @objc private func addVideos() { model.chooseVideosForPlaylist() }
     @objc private func previous() { model.navigate(-1) }
     @objc private func next() { model.navigate(1) }

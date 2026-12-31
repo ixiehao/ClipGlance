@@ -258,3 +258,29 @@
 "History is off by default. Turn it on in Settings if you want to save recently opened videos and playback positions on this Mac." = "歷史記錄預設關閉。需要在本機儲存最近打開和播放位置時，可在設定中開啟。";
 
 "About %@" = "關於 %@";
+
+/* Optional compatibility playback */
+"Compatibility Playback" = "相容播放";
+"Open with Compatibility Backend…" = "使用相容後端開啟…";
+"Open Current Video in Compatibility Mode" = "使用相容模式開啟目前影片";
+"Compatibility playback unavailable" = "相容播放無法使用";
+"System A/V Clock" = "系統統一影音時基";
+"Use Current Frame" = "使用目前影格";
+"Select Audio Track" = "選擇音軌";
+"Reading media timeline…" = "正在讀取來源時間軸…";
+"Compatibility runtime verification failed: %@" = "相容執行環境驗證失敗：%@";
+"Compatibility backend could not start: %@" = "相容後端無法就緒：%@";
+"Source frame %d · %.3f s · %@" = "來源影格 %d · %.3f 秒 · %@";
+"Software" = "軟體";
+"Seek failed: %@" = "定位失敗：%@";
+"System clock seek failed" = "統一時基定位失敗";
+"Seeking…" = "正在定位…";
+"Playback failed: %@" = "播放失敗：%@";
+"System clock unavailable. Reopen the source." = "統一時基無法使用，請重新開啟來源檔案。";
+"System audio clock · Buffering…" = "系統音訊時基 · 正在預先緩衝…";
+"System clock %.3f s · Hardware %llu · Presented %llu" = "統一時基 %.3f 秒 · 硬體解碼 %llu · 顯示 %llu";
+"System clock stopped. You can continue with libmpv." = "統一時基播放已停止，可繼續使用 libmpv。";
+"System clock unavailable: %@" = "統一時基無法使用：%@";
+"Source changed or frame has not been confirmed." = "來源檔案已變更或目前影格未經確認。";
+"Previous Frame" = "上一個影格";
+"Next Frame" = "下一個影格";

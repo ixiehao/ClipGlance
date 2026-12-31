@@ -255,3 +255,29 @@
 "ch" = "ch";
 
 "About %@" = "%@ について";
+
+/* Optional compatibility playback */
+"Compatibility Playback" = "互換再生";
+"Open with Compatibility Backend…" = "互換バックエンドで開く…";
+"Open Current Video in Compatibility Mode" = "現在の動画を互換モードで開く";
+"Compatibility playback unavailable" = "互換再生を利用できません";
+"System A/V Clock" = "システム映像・音声クロック";
+"Use Current Frame" = "現在のフレームを使用";
+"Select Audio Track" = "音声トラックを選択";
+"Reading media timeline…" = "メディアのタイムラインを読み込み中…";
+"Compatibility runtime verification failed: %@" = "互換ランタイムの検証に失敗しました：%@";
+"Compatibility backend could not start: %@" = "互換バックエンドを開始できません：%@";
+"Source frame %d · %.3f s · %@" = "ソースフレーム %d · %.3f 秒 · %@";
+"Software" = "ソフトウェア";
+"Seek failed: %@" = "シークに失敗しました：%@";
+"System clock seek failed" = "システムクロックのシークに失敗しました";
+"Seeking…" = "シーク中…";
+"Playback failed: %@" = "再生に失敗しました：%@";
+"System clock unavailable. Reopen the source." = "システムクロックが利用できません。ソースを開き直してください。";
+"System audio clock · Buffering…" = "システム音声クロック · バッファリング中…";
+"System clock %.3f s · Hardware %llu · Presented %llu" = "システムクロック %.3f 秒 · ハードウェア %llu · 表示 %llu";
+"System clock stopped. You can continue with libmpv." = "システムクロックを停止しました。libmpv で再生を続けられます。";
+"System clock unavailable: %@" = "システムクロックを利用できません：%@";
+"Source changed or frame has not been confirmed." = "ソースが変更されたか、フレームが未確認です。";
+"Previous Frame" = "前のフレーム";
+"Next Frame" = "次のフレーム";

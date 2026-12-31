@@ -1,0 +1,9 @@
+# Optional libmpv runtime
+
+`NextFramePlayerKit` contains the optional compatibility window and the small trusted C boundary. The original AVFoundation playback session remains the default. The compatibility runtime is loaded only when the user opens the compatibility window, and the packaged runtime is verified against `Sources/NextFramePlayerCompatibilityCore/TrustedManifestID.h` before any worker or library is loaded. No system-wide libmpv installation is required for that window.
+
+This directory contains the project-owned launcher, seek worker, media worker and coordinating code from the qualified G0 implementation. The fixed release runtime targets Apple Silicon macOS 13.0, with the same LGPL build configuration, a CoreAudio-enabled mpv, and the exact upstream fast_float fallback for older libc++. Its compiled minimum is verified in each runtime binary; physical execution on earlier macOS versions requires a suitable host. The separate Intel native path remains available; an Intel compatibility runtime requires a distinct qualified build.
+
+For the compatibility release, `Scripts/stage-compatibility-runtime.py` accepts the verified candidate ZIP defined by its SHA-256 and stages its trusted runtime and distribution materials into a newly staged App. `NFP_COMPATIBILITY_ARCHIVE` selects this optional packaging step for NextFramePlayer. The three host development builds use their normal local Kit override plus `NFP_ENABLE_LIBMPV=1`; their optional packaging step takes the same archive. The separate LGPL upstream build-tools archive accompanies the release packages.
+
+A runtime revision requires rebuilding the corresponding project-owned executable or dylib, signing it, generating a new manifest, updating the compiled digest, and signing the launcher and consuming trial apps. The original runtime identity and its evidence remain available. The third-party distribution source and license records stay with the actual libraries in each package.

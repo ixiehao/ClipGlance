@@ -14,6 +14,7 @@ final class PlayerModel: ObservableObject {
     static let savesHistoryKey = "privacy.saveHistory"
 
     let session = PlaybackSession()
+    private var compatibilityWindow: CompatibilityWindow?
     private let defaults: UserDefaults
     private let playbackPositions: PlaybackPositionStore
     private let recentStore: RecentVideosStore
@@ -206,6 +207,44 @@ final class PlayerModel: ObservableObject {
 
     func chooseVideo() {
         if let files = selectFiles(title: "Open Video…") { open(files) }
+    }
+
+    func chooseCompatibilityVideo() {
+        let panel = NSOpenPanel()
+        panel.title = PlayerText.string("Open with Compatibility Backend…", language: language)
+        panel.canChooseDirectories = false
+        panel.allowsMultipleSelection = false
+        // libmpv/ffprobe determine support from the selected local file, including
+        // containers that do not map to a native macOS movie type.
+        if let url = session.url { panel.directoryURL = url.deletingLastPathComponent() }
+        guard panel.runModal() == .OK, let url = panel.url else { return }
+        openCompatibilityVideo(url)
+    }
+
+    func openCurrentCompatibilityVideo() {
+        guard let url = session.url else { return }
+        openCompatibilityVideo(url, start: session.confirmedTime)
+    }
+
+    @discardableResult
+    func openCompatibilityVideo(_ url: URL, start: Double = 0,
+                                runtime: CompatibilityRuntime? = nil, showError: Bool = true) -> CompatibilityWindow? {
+        let canReturn = session.isReady && session.url == url.standardizedFileURL
+        do {
+            let window = try CompatibilityWindow.open(source: url, start: start, runtime: runtime, language: language) { [weak self] selection in
+                guard let self, self.session.isReady, self.session.url == selection.source.standardizedFileURL else { return }
+                self.session.seek(to: selection.relativeSeconds)
+            }
+            window.panel.applyButton.isHidden = !canReturn
+            // A missing or rejected optional runtime leaves the current native session alone.
+            session.pauseAndCancelPendingTransport()
+            compatibilityWindow?.close()
+            compatibilityWindow = window
+            return window
+        } catch {
+            if showError { CompatibilityWindow.showError(error, language: language) }
+            return nil
+        }
     }
 
     func chooseVideosForPlaylist() {
@@ -602,6 +641,8 @@ final class PlayerModel: ObservableObject {
     }
 
     func close() {
+        compatibilityWindow?.close()
+        compatibilityWindow = nil
         savePlaybackPosition()
         recordsCurrentMedia = false
         historyTimer?.cancel()

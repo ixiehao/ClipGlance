@@ -17,7 +17,10 @@ let package = Package(
         .target(name: "NextFrameMediaPlayback", path: "Vendor/MediaPlayback/Sources", exclude: ["PlaybackWheel.swift"]),
         .target(name: "NextFrameMediaPlaybackWheelTestSupport", path: "Vendor/MediaPlayback/Sources",
                 exclude: ["PlaybackSeek.swift", "PlaybackTime.swift"]),
-        .target(name: "NextFramePlayerKit", dependencies: ["NextFrameMediaPlayback"],
+        // The compatibility engine is loaded only from a separately verified runtime.
+        .target(name: "NextFramePlayerCompatibilityCore", publicHeadersPath: "include",
+                linkerSettings: [.linkedFramework("Security"), .linkedFramework("CoreFoundation")]),
+        .target(name: "NextFramePlayerKit", dependencies: ["NextFrameMediaPlayback", "NextFramePlayerCompatibilityCore"],
                 resources: [.copy("Resources/Tabler"), .process("Resources/en.lproj"), .process("Resources/zh-Hans.lproj"), .process("Resources/zh-Hant.lproj"), .process("Resources/ja.lproj")]),
         .target(name: "VideoLocatorBridge", dependencies: ["NextFramePlayerKit"], linkerSettings: [.linkedLibrary("sqlite3")]),
         .executableTarget(name: "NextFramePlayerApp", dependencies: ["NextFramePlayerKit", "VideoLocatorBridge"]),

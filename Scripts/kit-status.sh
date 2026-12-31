@@ -46,7 +46,7 @@ VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["versi
 TAG=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tag"])' "$MANIFEST")
 BASELINE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["baselineCommit"])' "$MANIFEST")
 HEAD_SHA=$(git rev-parse HEAD)
-KIT_INPUTS=(Package.swift Package.resolved Sources/NextFramePlayerKit Vendor)
+KIT_INPUTS=(Package.swift Package.resolved Sources/NextFramePlayerKit Sources/NextFramePlayerCompatibilityCore CompatibilityRuntime Scripts/stage-compatibility-runtime.py Vendor)
 
 printf '== NextFramePlayerKit 版本状态 ==\n'
 printf '清单版本:     %s  (标签 %s)\n冻结基线:     %s\n当前 HEAD:    %s\n' "$VERSION" "$TAG" "$BASELINE" "$HEAD_SHA"

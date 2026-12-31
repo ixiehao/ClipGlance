@@ -91,7 +91,7 @@ fi
 printf '[1/5] 目标 Kit %s%s → %s\n' "$VERSION" "${TAG:+ ($TAG)}" "$TARGET"
 
 # ---------- 2. 校验冻结输入或生成独立快照 ----------
-KIT_INPUTS=(Package.swift Package.resolved Sources/NextFramePlayerKit Vendor)
+KIT_INPUTS=(Package.swift Package.resolved Sources/NextFramePlayerKit Sources/NextFramePlayerCompatibilityCore CompatibilityRuntime Scripts/stage-compatibility-runtime.py Vendor)
 KIT_SOURCE="$KIT"
 if [[ "$DO_CHECKOUT" == 1 ]]; then
     SNAPSHOT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/nextframe-kit-source.XXXXXX")
