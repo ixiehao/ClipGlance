@@ -10,7 +10,7 @@ final class UpdateChecker {
     }
     private let defaults: UserDefaults
     private var task: Task<Result, Never>?
-    private let endpoint = URL(string: "https://github.com/ixiehao/NextFramePlayer/releases/latest")!
+    private let endpoint = URL(string: "https://github.com/ixiehao/ClipGlance/releases/latest")!
     private let backoffKey = "update.retryAfter"
     private let notifiedKey = "update.notifiedVersion"
 
@@ -81,9 +81,9 @@ final class UpdateChecker {
                   url.scheme == "https", url.host?.lowercased() == "github.com",
                   url.user == nil, url.password == nil, url.port == nil,
                   url.query == nil, url.fragment == nil else { return .failed }
-            if url.path == "/ixiehao/NextFramePlayer/releases" { return .noRelease }
-            let prefix = "/ixiehao/NextFramePlayer/releases/tag/"
-            guard url.path.hasPrefix(prefix) else { return .failed }
+            let releasePaths = ["/ixiehao/ClipGlance/releases", "/ixiehao/NextFramePlayer/releases"]
+            if releasePaths.contains(url.path) { return .noRelease }
+            guard let prefix = releasePaths.map({ $0 + "/tag/" }).first(where: { url.path.hasPrefix($0) }) else { return .failed }
             let tag = String(url.path.dropFirst(prefix.count))
             guard let version = Self.version(tag) else { return .noRelease }
             guard let installed = Self.version(current) else { return .failed }

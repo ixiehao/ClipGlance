@@ -27,12 +27,12 @@ final class UpdateAndAutoplayTests: XCTestCase {
 
     @MainActor
     func testUpdateResponsesRejectUnexpectedDestinationsAndPrereleases() throws {
-        let endpoint = URL(string: "https://github.com/ixiehao/NextFramePlayer/releases/latest")!
+        let endpoint = URL(string: "https://github.com/ixiehao/ClipGlance/releases/latest")!
         func response(_ status: Int, _ location: String? = nil) -> HTTPURLResponse {
             HTTPURLResponse(url: endpoint, statusCode: status, httpVersion: nil,
                             headerFields: location.map { ["Location": $0] })!
         }
-        let url = URL(string: "https://github.com/ixiehao/NextFramePlayer/releases/tag/v1.2.0")!
+        let url = URL(string: "https://github.com/ixiehao/ClipGlance/releases/tag/v1.2.0")!
         XCTAssertEqual(UpdateChecker.interpret(response(302, url.absoluteString), endpoint: endpoint, current: "1.1.0"), .available("v1.2.0", url))
         XCTAssertEqual(UpdateChecker.interpret(response(302, url.absoluteString), endpoint: endpoint, current: "1.2.0"), .current)
         XCTAssertEqual(UpdateChecker.interpret(response(404), endpoint: endpoint, current: "1"), .noRelease)

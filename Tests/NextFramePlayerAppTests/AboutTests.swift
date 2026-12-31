@@ -31,16 +31,16 @@ final class AboutTests: XCTestCase {
 
     @MainActor
     func testProjectLinksFollowLanguageAndExposeOfficialEntries() {
-        XCTAssertEqual(ProjectLinks.website(for: .english).absoluteString, "https://ixiehao.github.io/NextFramePlayer/")
+        XCTAssertEqual(ProjectLinks.website(for: .english).absoluteString, "https://ixiehao.github.io/ClipGlance/")
         XCTAssertEqual(ProjectLinks.website(for: .simplifiedChinese).absoluteString,
-                       "https://ixiehao.github.io/NextFramePlayer/zh/")
+                       "https://ixiehao.github.io/ClipGlance/zh/")
         XCTAssertEqual(ProjectLinks.website(for: .japanese).absoluteString,
-                       "https://ixiehao.github.io/NextFramePlayer/ja/")
-        XCTAssertTrue(["https://ixiehao.github.io/NextFramePlayer/",
-                      "https://ixiehao.github.io/NextFramePlayer/zh/",
-                      "https://ixiehao.github.io/NextFramePlayer/ja/"]
+                       "https://ixiehao.github.io/ClipGlance/ja/")
+        XCTAssertTrue(["https://ixiehao.github.io/ClipGlance/",
+                      "https://ixiehao.github.io/ClipGlance/zh/",
+                      "https://ixiehao.github.io/ClipGlance/ja/"]
             .contains(ProjectLinks.website(for: .system).absoluteString))
-        XCTAssertEqual(ProjectLinks.repository.absoluteString, "https://github.com/ixiehao/NextFramePlayer")
+        XCTAssertEqual(ProjectLinks.repository.absoluteString, "https://github.com/ixiehao/ClipGlance")
         XCTAssertEqual(ProjectLinks.issues.absoluteString,
                        ProjectLinks.repository.absoluteString + "/issues/new/choose")
         XCTAssertEqual(ProjectLinks.developer.absoluteString, "https://github.com/ixiehao")

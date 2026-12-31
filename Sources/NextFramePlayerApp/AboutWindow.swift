@@ -46,9 +46,9 @@ struct AboutVersion {
 /// Official entry points listed in the About window. The order the window
 /// renders them in is the workspace convention: website, source, feedback.
 enum ProjectLinks {
-    static let websiteRoot = "https://ixiehao.github.io/NextFramePlayer/"
-    static let repository = URL(string: "https://github.com/ixiehao/NextFramePlayer")!
-    static let issues = URL(string: "https://github.com/ixiehao/NextFramePlayer/issues/new/choose")!
+    static let websiteRoot = "https://ixiehao.github.io/ClipGlance/"
+    static let repository = URL(string: "https://github.com/ixiehao/ClipGlance")!
+    static let issues = URL(string: "https://github.com/ixiehao/ClipGlance/issues/new/choose")!
     static let developer = URL(string: "https://github.com/ixiehao")!
 
     /// The website follows the interface language. English is the default
