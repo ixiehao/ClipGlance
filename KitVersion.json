@@ -1,10 +1,10 @@
 {
   "kit": "NextFramePlayerKit",
-  "version": "0.2.2",
-  "tag": "Kit-v0.2.2",
-  "baselineCommit": "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed",
-  "baselineDate": "2026-12-26",
-  "description": "NextFramePlayerKit 0.2.2 兼容修订：修复取消在途 seek 后，同目标开始 scrub 时预览未实际定位的问题。各已登记宿主的锁定状态见 integratedHosts。",
+  "version": "0.3.1",
+  "tag": "Kit-v0.3.1",
+  "baselineCommit": "1951fbce7e7502d63e89b4f0ef4404fec0188a58",
+  "baselineDate": "2026-12-31",
+  "description": "NextFramePlayerKit 0.3.1：可选 libmpv 后端支持 arm64 与 x86_64 构建，各架构固定独立运行时，部署下限 macOS 13.0；Intel Rosetta 定向入口已通过，实体旧系统与物理 Intel 硬件待验。",
   "products": [
     "NextFramePlayerKit"
   ],
@@ -13,7 +13,9 @@
     "minimum": "13.0"
   },
   "externalPackageDependencies": [],
-  "runtimeExternalPrograms": [],
+  "runtimeExternalPrograms": [
+    "可选受信任 G0Runtime 内置 ffprobe、media-worker、seek-worker、trusted-launcher"
+  ],
   "vendoredSources": [
     {
       "name": "NextFrameMediaPlayback",
@@ -33,41 +35,65 @@
     "CoreMedia",
     "Foundation",
     "ImageIO",
-    "UniformTypeIdentifiers"
+    "UniformTypeIdentifiers",
+    "Security",
+    "Metal",
+    "QuartzCore",
+    "CoreAudio",
+    "AudioToolbox",
+    "VideoToolbox"
   ],
   "integratedHosts": [
     {
       "host": "ShotMap",
-      "branch": "main",
-      "commit": "3ef3fbb2bc8cd540c7215a7b09fcdce24a389bcd",
-      "lockCommit": "ea2498f59c23e42e951a39b802f384fef34312d6",
+      "branch": "codex/libmpv-platform-20261231",
+      "commit": "3e91d722822730abbb772bb4bd30be4fdfe2884c",
+      "lockCommit": "26980e75f9e519a86c62f0ca65f7ffd98f179b6d",
       "env": "SHOTMAP_NEXTFRAMEPLAYER_PATH",
-      "kitCommit": "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed",
+      "kitCommit": "1951fbce7e7502d63e89b4f0ef4404fec0188a58",
       "publicReleaseContainsKit": true,
       "publicRelease": "v0.2.28"
     },
     {
       "host": "MP4Flow",
-      "branch": "codex/nextframeplayer-integration",
-      "commit": "a7e592d10b99e2cfaa9ae2663b85194bd3fffc99",
-      "lockCommit": "b47faba3e026e1fe09317e3100c1d72f6d58d36d",
+      "branch": "codex/libmpv-platform-20261231",
+      "commit": "4fc0cd2ede59656437d4b1b25ea7216b7646d892",
+      "lockCommit": "0054e230961511926cac7da3509be91489477689",
       "env": "MP4FLOW_NEXTFRAMEPLAYER_PATH",
-      "kitCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654",
+      "kitCommit": "1951fbce7e7502d63e89b4f0ef4404fec0188a58",
       "publicReleaseContainsKit": false,
       "publicRelease": "v1.6.1"
     },
     {
       "host": "VideoLocator",
-      "branch": "codex/nextframeplayer-integration",
-      "commit": "35c904a2e307913ad74282da92e3bfc89444a5a2",
-      "lockCommit": "35c904a2e307913ad74282da92e3bfc89444a5a2",
+      "branch": "codex/libmpv-platform-20261231",
+      "commit": "76e7c81a12b10ab9ac18f24843f05eeb60cb63e0",
+      "lockCommit": "1f44c5e0ff5ea04e9d5125af8cc554821ab1a3db",
       "env": "VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH",
-      "kitCommit": "9ab121ebb17436205b4ce6faa9e184a7dc0e9654",
+      "kitCommit": "1951fbce7e7502d63e89b4f0ef4404fec0188a58",
       "publicReleaseContainsKit": false,
       "publicRelease": "v0.4.0"
     }
   ],
-  "hostReleaseStatus": "integratedHosts 记录各宿主登记分支上的验收提交与版本锁（ShotMap 为 main）。ShotMap 公开发行版 v0.2.28 已包含 NextFramePlayerKit 0.2.2；MP4Flow v1.6.1、VideoLocator v0.4.0 公开发行版尚未包含 Kit。各宿主状态见 publicReleaseContainsKit 与 publicRelease。",
+  "hostReleaseStatus": "两种架构本地正式发行候选均统一 Kit 0.3.1。Intel Rosetta 定向入口通过，实体旧系统未执行；publicRelease 保留以前真实公开发行状态。未推送、未公开发布。",
   "compatibilityContract": "Kit 0.x 阶段仅做向后兼容的增量修改；破坏性变更必须升主版本号并同步通知全部宿主。规范详见 docs/Kit接入与更新规范.md。",
-  "spec": "docs/Kit接入与更新规范.md"
+  "spec": "docs/Kit接入与更新规范.md",
+  "optionalCompatibility": {
+    "backend": "libmpv",
+    "architectures": [
+      "arm64",
+      "x86_64"
+    ],
+    "minimumMacOS": "13.0",
+    "runtimes": {
+      "arm64": {
+        "manifestSHA256": "32b04a696010d0f2e173c5cf320392a2202274b377fccfa649942165964cba8b",
+        "archiveSHA256": "79be078b1d2bd3ef570997cfd586b451d248d27b7ec84423f81d7bf9c5dc2e28"
+      },
+      "x86_64": {
+        "manifestSHA256": "ff3db4353f508e5632e26cbb57be5fc03c9dd3bdd9d90904e1cf14dba4c3152c",
+        "archiveSHA256": "82e5a1ba25db2e89fc4d584f5b666adb279ce3e4951e8bddcd07da925260539a"
+      }
+    }
+  }
 }
