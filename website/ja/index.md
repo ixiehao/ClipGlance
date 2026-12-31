@@ -18,6 +18,8 @@ NextFramePlayer は MIT ライセンスの無料 macOS 動画プレーヤーで�
 
 ## 対応形式
 
+下表は以前の AVFoundation 標準再生の測定値です。現在のオプション互換再生はコンテナとコーデックの対応範囲を広げます。
+
 - 再生できる：.mp4、.mov、.m4v、.ts の H.264（avc1、High 10 10-bit を含む）、.mp4、.mov の hvc1 タグ付き HEVC（HDR10 10-bit を含む）、.mov の ProRes 422 HQ、.mpg の MPEG-2、AAC 音声、内蔵 mov_text と外部の SRT・WebVTT・ASS/SSA。
 - 再生できない：hev1 タグの HEVC、MKV、WebM（VP9）、AVI（MPEG-4 Part 2）、WMV、FLV。AV1（av01）は M1 Pro ではデコードされません。
 - 開けないファイルは [MP4Flow](https://github.com/ixiehao/MP4Flow) で標準的な MP4 に変換できます。
@@ -25,19 +27,24 @@ NextFramePlayer は MIT ライセンスの無料 macOS 動画プレーヤーで�
 
 ## Kit
 
-- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) はアプリ本体が使っているのと同じプレーヤーを Swift パッケージにしたものです。バージョン 0.2.2（タグ `Kit-v0.2.2`）。ShotMap、VideoLocator、MP4Flow が組み込んでいます。
+- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) はアプリ本体が使っているのと同じプレーヤーを Swift パッケージにしたものです。バージョン 0.2.2（タグ `Kit-v0.3.1`）。ShotMap、VideoLocator、MP4Flow が組み込んでいます。
 
 ## ダウンロード
 
-- バージョン 0.1.0 (16)、タグ v0.1.0 の安定版。MIT ライセンス、インストール後約 2 MB、macOS 13.0 以降、Apple シリコンまたは Intel。
-- [Apple シリコン用 DMG](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256)
-- [Intel 用 DMG](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256)
-- アドホック署名・未公証のため、初回起動は「システム設定 → プライバシーとセキュリティ」で「このまま開く」を選びます。
+**NextFramePlayer 0.2.0 · Kit 0.3.1 · macOS 13+**
+
+- [Apple シリコン ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
+- [Intel ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
+- [SHA-256 チェックサム](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt)
+
+Mac のチップに合う ZIP を展開し、アプリを「アプリケーション」に移動してください。両版とも Developer ID 署名・Apple 公証済みです。Intel 版は Rosetta で検証済みですが、Intel 実機と旧対応 macOS は未検証です。
+
+オプションの互換バックエンドには LGPL 2.1 以降の FFmpeg と libmpv を使用しています。対応するソース、ライセンス、パッチ、ローカル置換手順を各アプリに同梱しています。 [対応するソースとランタイム (arm64)](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [ビルドツール](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL の配布通知](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt).
 
 ## ソース
 
 - [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT ライセンス](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [サードパーティ通知](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
-- [v0.1.0 リリース](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0)
+- [v0.1.0 リリース](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0)
 
 ## デモ映像
 
@@ -47,3 +54,5 @@ NextFramePlayer は MIT ライセンスの無料 macOS 動画プレーヤーで�
 
 - [English](https://ixiehao.github.io/NextFramePlayer/index.md)
 - [简体中文](https://ixiehao.github.io/NextFramePlayer/zh/index.md)
+
+MIT ライセンスのインターフェースアイコンを提供する Paweł Kuna と Tabler Icons の貢献者に感謝します。 [Tabler Icons](https://github.com/tabler/tabler-icons) · [MIT](../assets/tabler-icons-LICENSE.txt).

@@ -9,3 +9,11 @@ NextFramePlayer is distributed under the [MIT license](LICENSE).
 - The prototype depends on system frameworks AppKit, SwiftUI, AVFoundation, AVKit, ImageIO, CryptoKit and SQLite. FFmpeg may be used to generate synthetic QA fixtures during development.
 
 The project license and all included third-party license texts are carried in the local application bundle.
+
+## Optional compatibility runtime and acknowledgements
+
+Thanks to Paweł Kuna and the Tabler Icons contributors, MediaPlayback contributors, the FFmpeg project and the mpv project. The optional runtime bundles FFmpeg and libmpv (LGPL 2.1 or later) with exact corresponding source, patches, licenses and local replacement instructions. See the [LGPL distribution notice](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt). The project app icon is the maintainer-approved custom design in `Packaging/AppIcon.sketch`.
+
+## Demonstration media
+
+Website demonstration screenshots and share artwork may show frames from *Tears of Steel* (2012), © Blender Foundation / Blender Institute, under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Source: [Blender Studio](https://studio.blender.org/projects/tears-of-steel/). The frames are displayed in our application screenshots or cropped/resized for layout. We thank the film creators. This attribution does not imply their endorsement. The film soundtrack is not distributed in these App packages.

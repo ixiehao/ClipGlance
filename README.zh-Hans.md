@@ -10,26 +10,15 @@
 
 ## 下载
 
-正式版 **0.1.0 (16)**，需要 macOS 13.0 或更新。按芯片选一个磁盘映像，打开后把应用拖进「应用程序」。
+**NextFramePlayer 0.2.0 · Kit 0.3.1 · macOS 13+**
 
-| 芯片 | 安装包 | 大小 | 签名 | 验证状态 |
-| --- | --- | --- | --- | --- |
-| Apple 芯片（arm64） | [NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256) | 1.1 MB | ad-hoc，未公证 | 已在本机实机安装、启动、播放验证 |
-| Intel（x86_64） | [NextFramePlayer-0.1.0-Mac-Intel.dmg](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256) | 1.2 MB | ad-hoc，未公证 | **仅交叉编译、签名与包结构校验，从未在 Intel 实机运行** |
+- [Apple 芯片 ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
+- [Intel 芯片 ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
+- [SHA-256 校验值](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt)
 
-`SHA256SUMS.txt` 随本次发布附上；此前的测试版 v0.1.0-beta.1（含两个 ZIP）保留在[旧发布页](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1)。
+按 Mac 芯片选择 ZIP，解压后将 App 拖入「应用程序」。两版均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及旧版支持系统仍待验收。
 
-### 安装
-
-1. 打开 DMG，把 **NextFramePlayer** 拖到「应用程序」快捷方式上。
-2. 从「应用程序」启动。这一版是 ad-hoc 签名、未经公证，macOS 可能拦下首次启动：打开「系统设置 → 隐私与安全性」，点「仍要打开」并确认。
-3. 按 ⌘O 打开视频，或把文件拖到窗口上。
-
-校验下载：
-
-```sh
-shasum -a 256 -c SHA256SUMS.txt   # 或与旁边的 .dmg.sha256 对照
-```
+可选兼容后端采用 LGPL 2.1 或更新版本许可的 FFmpeg 与 libmpv。每份应用内均附对应源码、许可证、补丁及本地替换说明。 [对应源码及运行时 (arm64)](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [构建工具](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL 分发声明](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt).
 
 ## 功能
 
@@ -48,7 +37,7 @@ shasum -a 256 -c SHA256SUMS.txt   # 或与旁边的 .dmg.sha256 对照
 
 应用里的播放器就是 `NextFramePlayerKit` 这个 Swift 包。加一条依赖，你的 Mac 应用就有视频画面、胶片预览、手势、字幕、音轨和画中画，而菜单、队列和数据模型仍然是你自己的。
 
-- **无外部依赖。** 不用 FFmpeg，不起辅助进程，不运行时下载；只内嵌 MediaPlayback 源码快照与 Tabler Icons 子集（均为 MIT）。
+- 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 可选兼容后端采用 LGPL 2.1 或更新版本许可的 FFmpeg 与 libmpv。每份应用内均附对应源码、许可证、补丁及本地替换说明。
 - **占用很小。** 最多两个缩略图生成器、24 MiB 缓存预算、三级空闲回收。
 - **控制权留在宿主。** 窗口、菜单、快捷键、语言、存储由宿主决定；Kit 通过稳定 API 暴露会话、标记、截图与 A–B 区间。
 - **版本固定。** 接入方锁定一个确切提交，更新 Kit 不会悄悄改变已经接入的应用。
@@ -56,7 +45,7 @@ shasum -a 256 -c SHA256SUMS.txt   # 或与旁边的 .dmg.sha256 对照
 ```swift
 // Package.swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
+         revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
 
 // 宿主 target 依赖
 .product(name: "NextFramePlayerKit", package: "NextFramePlayer")
@@ -69,7 +58,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
     .onDisappear { session.close() }
 ```
 
-固定的 `07faf3a` 是标签 **Kit-v0.2.2** 的提交。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](docs/README.md) 与 [Kit 接入与更新规范](docs/Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
+固定的 `1951fbc` 是标签 **Kit-v0.3.1** 的提交。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](docs/README.md) 与 [Kit 接入与更新规范](docs/Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
 
 ### 接入的软件
 
@@ -100,8 +89,8 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
 
 - **系统**：macOS 13.0 或更新，Apple 芯片或 Intel。
 - **格式**：AVFoundation 能解的格式——H.264、标签为 `hvc1` 的 HEVC、ProRes、MPEG-2 能播；MKV、WebM、AVI、WMV、FLV 与标签为 `hev1` 的 HEVC 不能。实测表见[官网](https://ixiehao.github.io/NextFramePlayer/zh/#formats)与 [TESTING](docs/TESTING.md)。
-- **签名**：ad-hoc（`codesign --sign -`），未经 Apple 公证，首次启动需一次 Gatekeeper 确认。
-- **Intel**：`x86_64` 包已交叉编译、签名并校验包结构，但从未在 Intel 实机运行。
+- Developer ID 签名并通过 Apple 公证.
+- Intel 安装包在 Rosetta 下通过真实入口测试；实体 Intel 及旧版支持系统尚未验收。
 - **未测**：HDR10 / 10-bit 颜色是否正确、杜比视界；复杂 ASS/SSA 排版按样式文本播放。
 - **写入范围**：只写本应用偏好，开启历史记录后另存最近视频与续播位置；⇧⌘S 只把 PNG 写到你选择的位置。
 

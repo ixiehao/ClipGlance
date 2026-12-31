@@ -28,9 +28,9 @@ SITE = ROOT / "website"
 ORIGIN = "https://ixiehao.github.io/NextFramePlayer"
 REPO = "https://github.com/ixiehao/NextFramePlayer"
 # Stable release 0.1.0 (16); the earlier beta (v0.1.0-beta.1) stays on its own page.
-TAG = "v0.1.0"
-KIT_REVISION = "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed"
-APP_VERSION = "0.1.0 (16)"
+TAG = "v0.2.0"
+KIT_REVISION = "1951fbce7e7502d63e89b4f0ef4404fec0188a58"
+APP_VERSION = "0.2.0 (17)"
 
 VOID = {
     "area", "base", "br", "col", "embed", "hr", "img", "input",
@@ -41,9 +41,9 @@ HEADINGS = {"h1", "h2", "h3", "h4", "h5", "h6"}
 
 # lang tag -> (page path, canonical URL, expected og:image file, download button text)
 PAGES = {
-    "en": (SITE / "index.html", f"{ORIGIN}/", "og-en.png", "Download DMG"),
-    "zh-Hans": (SITE / "zh" / "index.html", f"{ORIGIN}/zh/", "og-zh.png", "下载 DMG"),
-    "ja": (SITE / "ja" / "index.html", f"{ORIGIN}/ja/", "og-ja.png", "DMG をダウンロード"),
+    "en": (SITE / "index.html", f"{ORIGIN}/", "og-en.png", "Download ZIP"),
+    "zh-Hans": (SITE / "zh" / "index.html", f"{ORIGIN}/zh/", "og-zh.png", "下载 ZIP"),
+    "ja": (SITE / "ja" / "index.html", f"{ORIGIN}/ja/", "og-ja.png", "ZIP をダウンロード"),
 }
 
 # lang tag -> Markdown mirror of that language page, site-relative.
@@ -129,10 +129,10 @@ HOST_LINKS = [
 ]
 
 DMG_LINKS = [
-    f"{REPO}/releases/download/{TAG}/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg",
-    f"{REPO}/releases/download/{TAG}/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256",
-    f"{REPO}/releases/download/{TAG}/NextFramePlayer-0.1.0-Mac-Intel.dmg",
-    f"{REPO}/releases/download/{TAG}/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256",
+    f"{REPO}/releases/download/{TAG}/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip",
+    f"{REPO}/releases/download/{TAG}/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256",
+    f"{REPO}/releases/download/{TAG}/NextFramePlayer-0.2.0-Mac-Intel.zip",
+    f"{REPO}/releases/download/{TAG}/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256",
 ]
 
 # Links every page must carry besides the four direct downloads.

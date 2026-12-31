@@ -10,26 +10,15 @@
 
 ## Download
 
-Stable release **0.1.0 (16)**. Requires macOS 13.0 or later. Pick the disk image for your Mac, open it, drag the app to Applications.
+**NextFramePlayer 0.2.0 · Kit 0.3.1 · macOS 13+**
 
-| Chip | Package | Size | Signing | Verification |
-| --- | --- | --- | --- | --- |
-| Apple silicon (arm64) | [NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256) | 1.1 MB | ad-hoc, not notarized | Installed from this DMG, launched and played on Apple silicon |
-| Intel (x86_64) | [NextFramePlayer-0.1.0-Mac-Intel.dmg](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256) | 1.2 MB | ad-hoc, not notarized | **Cross-compiled, signed and structurally verified only — never run on Intel hardware** |
+- [Apple Silicon ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
+- [Intel ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
+- [SHA-256 checksums](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt)
 
-`SHA256SUMS.txt` is attached to this release; the earlier beta (v0.1.0-beta.1, with its ZIPs) remains on the [v0.1.0-beta.1 release page](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1).
+Choose the ZIP for your Mac, extract it, and drag the app to Applications. Both apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; native Intel hardware and older supported macOS versions await verification.
 
-### Install
-
-1. Open the DMG and drag **NextFramePlayer** onto the Applications shortcut.
-2. Launch from Applications. The build is ad-hoc signed and not notarized, so macOS may block the first launch: open System Settings → Privacy & Security, choose *Open Anyway*, then confirm.
-3. Open a video with ⌘O or drop one onto the window.
-
-Verify the download:
-
-```sh
-shasum -a 256 -c SHA256SUMS.txt   # or compare with the sidecar .dmg.sha256
-```
+The optional compatibility backend uses FFmpeg and libmpv under LGPL 2.1 or later. Corresponding source, license texts, patches and local replacement instructions are included in each app. [Corresponding source and runtime (arm64)](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [Build tools](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL notice](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt).
 
 ## Features
 
@@ -48,7 +37,7 @@ shasum -a 256 -c SHA256SUMS.txt   # or compare with the sidecar .dmg.sha256
 
 The player in this app *is* the `NextFramePlayerKit` Swift package. Add one dependency and your Mac app gets the video surface, filmstrip, gestures, subtitles, audio tracks and picture-in-picture — your menus, queue and data model stay yours.
 
-- **No outside dependencies.** No FFmpeg, no helper process, no runtime download; only the bundled MediaPlayback snapshot and a Tabler Icons subset (both MIT).
+- AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. The optional compatibility backend uses FFmpeg and libmpv under LGPL 2.1 or later. Corresponding source, license texts, patches and local replacement instructions are included in each app.
 - **Small footprint.** At most two thumbnail generators, a 24 MiB cache budget and three idle-release levels.
 - **Your app keeps control.** Window, menus, shortcuts, language and storage belong to the host; the kit exposes sessions, markers, capture and A–B ranges through stable APIs.
 - **Pinned versions.** A host locks an exact commit, so updating the kit never silently changes an app that already embeds it.
@@ -56,7 +45,7 @@ The player in this app *is* the `NextFramePlayerKit` Swift package. Add one depe
 ```swift
 // Package.swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
+         revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
 
 // Host target dependencies
 .product(name: "NextFramePlayerKit", package: "NextFramePlayer")
@@ -69,7 +58,7 @@ PlayerView(session: session, markers: markers, language: .english)
     .onDisappear { session.close() }
 ```
 
-The pinned `07faf3a` is the commit behind tag **Kit-v0.2.2**. Integration steps, host lifecycle and upgrades are in [Player components and integration](docs/README.md) and the [Kit integration and upgrade rules](docs/Kit接入与更新规范.md); `bash Scripts/kit-status.sh` cross-checks the source against every host lock.
+The pinned `1951fbc` is the commit behind tag **Kit-v0.3.1**. Integration steps, host lifecycle and upgrades are in [Player components and integration](docs/README.md) and the [Kit integration and upgrade rules](docs/Kit接入与更新规范.md); `bash Scripts/kit-status.sh` cross-checks the source against every host lock.
 
 ### Apps that embed the kit
 
@@ -100,8 +89,8 @@ The rest (rotation, panels, full screen, actual size, video info) is in *Help �
 
 - **System**: macOS 13.0 or later, Apple silicon or Intel.
 - **Formats**: whatever AVFoundation decodes — H.264, HEVC tagged `hvc1`, ProRes and MPEG-2 open; MKV, WebM, AVI, WMV, FLV and HEVC tagged `hev1` do not. Measured tables are on the [website](https://ixiehao.github.io/NextFramePlayer/#formats) and in [TESTING](docs/TESTING.md).
-- **Signing**: ad-hoc (`codesign --sign -`), not Apple-notarized; the first launch needs one Gatekeeper confirmation.
-- **Intel**: the `x86_64` build is cross-compiled, signed and structurally verified, but has never been run on Intel hardware.
+- Developer ID signed and Apple-notarized.
+- The Intel package has passed Rosetta entry tests. Native Intel hardware and older supported systems remain unverified.
 - **Untested**: HDR10 / 10-bit colour correctness and Dolby Vision; complex ASS/SSA typesetting plays as styled text.
 - **What it writes**: this app's preferences, and recent videos plus resume positions if you enable history. Saving a frame (⇧⌘S) writes the PNG only to the location you pick.
 

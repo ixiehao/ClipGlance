@@ -111,8 +111,8 @@
       "applicationSubCategory": "Video player",
       "operatingSystem": "macOS 13.0 or later",
       "processorRequirements": "Apple silicon or Intel",
-      "softwareVersion": "0.1.0 (16)",
-      "fileSize": "2 MB",
+      "softwareVersion": "0.2.0 (17)",
+      "fileSize": "75–76 MiB (ZIP)",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -121,9 +121,9 @@
         "availability": "https://schema.org/InStock"
       },
       "license": "https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE",
-      "downloadUrl": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0",
+      "downloadUrl": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0",
       "installUrl": "https://ixiehao.github.io/NextFramePlayer/#download",
-      "releaseNotes": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0",
+      "releaseNotes": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0",
       "softwareHelp": "https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md",
       "screenshot": "https://ixiehao.github.io/NextFramePlayer/assets/player-full.webp",
       "inLanguage": [
@@ -143,7 +143,7 @@
         "Opens files paused by default; autoplay is a setting",
         "No account and no telemetry; checks GitHub for a newer stable release at launch and from the Help menu, and opens the release page only when you ask",
         "Interface in English, Simplified Chinese, Traditional Chinese and Japanese",
-        "About 2 MB installed; no FFmpeg and no helper process"
+        "AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs."
       ],
       "author": {
         "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
@@ -162,7 +162,7 @@
       "@type": "SoftwareSourceCode",
       "@id": "https://ixiehao.github.io/NextFramePlayer/#source",
       "name": "NextFramePlayer source code",
-      "description": "Swift source for the NextFramePlayer app and for NextFramePlayerKit, the embeddable player package. A host pins an exact commit; the kit adds no FFmpeg, no helper process and no runtime download.",
+      "description": "Swift source for the NextFramePlayer app and for NextFramePlayerKit, the embeddable player package. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs.",
       "codeRepository": "https://github.com/ixiehao/NextFramePlayer",
       "programmingLanguage": {
         "@type": "ComputerLanguage",
@@ -222,7 +222,7 @@
           "name": "Is there an Intel version?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes, an Intel (x86_64) build for macOS 13 or later — but it is cross-compiled and has never been run on Intel hardware. It is signed and structurally verified; decoding, window fitting and trackpad feel on Intel are untested. Treat it as an early preview."
+            "text": "The Intel package has passed Rosetta entry tests. Native Intel hardware and older supported systems remain unverified."
           }
         },
         {
@@ -230,7 +230,7 @@
           "name": "macOS won't open the app. What should I do?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "That is Gatekeeper asking for confirmation, because the app is ad-hoc signed and not notarized. Open System Settings → Privacy & Security, choose Open Anyway and confirm once. The app installs no background helper and no system extension."
+            "text": "Choose the ZIP for your Mac, extract it, and drag the app to Applications. Both apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; native Intel hardware and older supported macOS versions await verification."
           }
         },
         {
@@ -238,7 +238,7 @@
           "name": "Which video formats can it open?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Whatever AVFoundation can demux and decode. In the measured tables above, H.264 (including 10-bit), HEVC tagged hvc1, HEVC HDR10, ProRes 422 and MPEG-2 open; the table on the right lists what does not — MKV, WebM, AVI, WMV, FLV and hev1-tagged HEVC."
+            "text": "AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. The format and comparison tables describe the earlier native AVFoundation baseline."
           }
         },
         {
@@ -254,7 +254,7 @@
           "name": "Can I embed the player in my own Mac app?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. The player in the app is NextFramePlayerKit, a Swift package on AVFoundation with no FFmpeg, no helper process and no runtime download. A host pins an exact commit, so updating the kit never silently changes an app that already embeds it."
+            "text": "NextFramePlayerKit 0.3.1. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs."
           }
         },
         {
@@ -278,7 +278,7 @@
           "name": "How light is NextFramePlayer, really?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "About 2 MB installed, with a disk image of about 1 MB for either chip. Playback and decoding are handled by AVFoundation, which ships with macOS, so the app bundles no FFmpeg, starts no helper process and downloads nothing at runtime. The filmstrip runs at most two thumbnail generators under a 24 MiB cache budget, with three idle-release levels."
+            "text": "About 75–76 MiB per ZIP, including corresponding runtime sources. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. macOS 13+"
           }
         },
         {
@@ -302,7 +302,7 @@
           "name": "What are the system requirements?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "macOS 13.0 or later on Apple silicon or Intel, about 2 MB of disk space, and no account. A network connection is only needed to check for updates. The interface is available in English, Simplified Chinese, Traditional Chinese and Japanese, switchable at runtime."
+            "text": "About 75–76 MiB per ZIP, including corresponding runtime sources. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. macOS 13+"
           }
         }
       ]
@@ -352,10 +352,10 @@
               <a class="button button-ghost" href="#kit">Embed it in your Mac app</a>
             </div>
             <ul class="hero-meta">
-              <li>Version 0.1.0 (16)</li>
+              <li>Version 0.2.0 (17)</li>
               <li>macOS 13 or later</li>
               <li>Free and open source (MIT)</li>
-              <li>About 2 MB</li>
+              <li>Kit 0.3.1</li>
               <li>No account, no telemetry</li>
             </ul>
             <p class="hero-link">
@@ -412,11 +412,7 @@
           </figure>
 
           <ul class="evidence">
-            <li>
-              <strong>Light by construction:</strong> about 2 MB installed, at most two
-              thumbnail generators, a 24 MiB cache budget and three idle-release levels — no
-              FFmpeg, no helper process, no runtime download.
-            </li>
+            <li>The native filmstrip uses at most two thumbnail generators, a 24 MiB cache budget and idle cleanup. The optional compatibility runtime is bundled.</li>
             <li>
               <strong>Fast by construction:</strong> hardware decoding through AVFoundation,
               one shared playback session for the main window and the system
@@ -496,6 +492,7 @@
 
       <section class="on-paper band-tint" id="formats">
         <div class="wrap">
+          <p class="fine">The format and comparison tables describe the earlier native AVFoundation baseline. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs.</p>
           <div class="section-head">
             <p class="kicker">Formats</p>
             <h2>What it opens, and what to do when it will not.</h2>
@@ -566,7 +563,7 @@
               <thead>
                 <tr>
                   <th scope="col"><span class="vh">Feature</span></th>
-                  <th scope="col" class="is-own">NextFramePlayer 0.1.0</th>
+                  <th scope="col" class="is-own">NextFramePlayer 0.1.0 (native baseline)</th>
                   <th scope="col">QuickTime Player</th>
                   <th scope="col">IINA</th>
                   <th scope="col">ffmpeg (command line)</th>
@@ -631,7 +628,7 @@
                 </tr>
                 <tr>
                   <th scope="row">Embed in your own Mac app</th>
-                  <td class="is-own" data-col="NextFramePlayer">NextFramePlayerKit, a Swift package pinned to a commit; no FFmpeg, no helper process</td>
+                  <td class="is-own" data-col="NextFramePlayer">AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs.</td>
                   <td data-col="QuickTime">—</td>
                   <td data-col="IINA">Extensible through plugins</td>
                   <td data-col="ffmpeg">Link the libav* libraries; licence terms apply</td>
@@ -679,7 +676,7 @@
           <div class="section-head">
             <p class="kicker">NextFramePlayerKit</p>
             <h2>The player you just read about is a Swift package. Embed the same lightweight, native player in your app.</h2>
-            <p>NextFramePlayerKit is the player in this app, not a separate SDK: one Swift package on AVFoundation, with no FFmpeg, no helper process and no runtime download. The three apps below integrate it.</p>
+            <p>AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs.</p>
           </div>
 
           <ul class="hosts">
@@ -741,7 +738,7 @@
               <div class="code-stack">
               <pre><code>// Package.swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
+         revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
 
 // Host target dependencies
 .product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
@@ -755,87 +752,19 @@ PlayerView(session: session, markers: markers, language: .english)
         </div>
       </section>
 
-      <section class="on-paper" id="download">
-        <div class="wrap">
-          <div class="section-head">
-            <p class="kicker">Download</p>
-            <h2>Download NextFramePlayer 0.1.0 (16)</h2>
-            <p>Stable release: free, MIT licensed, about 2 MB installed — a native macOS app that needs macOS 13.0 or later. Pick the disk image that matches your Mac. The build is ad-hoc signed and not notarized, so macOS may ask you to confirm the first launch — step 3 shows where to click.</p>
-          </div>
-
-          <div class="downloads">
-            <article class="download">
-              <span class="badge badge-verified">Tested on Apple silicon</span>
-              <h3>Mac with Apple silicon</h3>
-              <p class="detail">
-                For M1, M2, M3 and later. <code>arm64</code> build, about 1 MB disk image.
-              </p>
-              <a
-                class="button button-primary"
-                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg"
-              >
-                Download DMG
-              </a>
-              <p class="detail">
-                <a
-                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256"
-                  aria-label="SHA-256 checksum for the Apple silicon disk image"
-                >SHA-256</a>
-                checksum · ad-hoc signed, not notarized
-              </p>
-            </article>
-
-            <article class="download">
-              <span class="badge">Cross-compiled, never run on Intel</span>
-              <h3>Intel Mac</h3>
-              <p class="detail">
-                For Intel-based Macs on macOS 13 or later. <code>x86_64</code> build,
-                about 1 MB disk image.
-              </p>
-              <a
-                class="button button-primary"
-                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg"
-              >
-                Download DMG
-              </a>
-              <p class="detail">
-                <a
-                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256"
-                  aria-label="SHA-256 checksum for the Intel disk image"
-                >SHA-256</a>
-                checksum · ad-hoc signed, not notarized
-              </p>
-            </article>
-          </div>
-
-          <p class="chip-hint">
-            Not sure which chip your Mac has? Open the Apple menu → About This Mac: it lists
-            Chip (Apple M…) or Processor (Intel).
-          </p>
-
-          <h3 class="sub-head">Install in four steps</h3>
-          <ol class="steps">
-            <li>Open the downloaded DMG and drag <strong>NextFramePlayer</strong> onto the Applications folder shortcut.</li>
-            <li>Launch it from Applications. Because the build is ad-hoc signed and not notarized, macOS may block the first launch.</li>
-            <li>If it does, open System Settings → Privacy &amp; Security, choose <em>Open Anyway</em> and confirm. You only need to do this once: notarization is Apple's automated security check, and this release has not been through it.</li>
-            <li>Open a video with ⌘O, or drop one onto the window. The filmstrip appears under the timeline.</li>
-          </ol>
-          <p class="fine">
-            The app installs no background helper and no system extension. For what it writes
-            to disk, see the spec list below.
-          </p>
-
-          <div class="specs" id="requirements">
+      <section class="on-paper" id="download"><div class="wrap"><div class="section-head"><p class="kicker">Download</p><h2>NextFramePlayer 0.2.0 (17) · Download</h2><p>Choose the ZIP for your Mac, extract it, and drag the app to Applications. Both apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; native Intel hardware and older supported macOS versions await verification.</p></div><div class="downloads"><article class="download"><span class="badge">Tested on Apple silicon</span><h3>Mac with Apple silicon</h3><p class="detail">macOS 13.0+ · Developer ID signed and Apple-notarized</p><a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip">Download ZIP</a><p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256">SHA-256</a></p></article>
+<article class="download"><span class="badge">Tested under Rosetta</span><h3>Intel Mac</h3><p class="detail">macOS 13.0+ · Developer ID signed and Apple-notarized</p><a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip">Download ZIP</a><p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256">SHA-256</a></p></article>
+</div><p class="chip-hint">About 75–76 MiB per ZIP, including corresponding runtime sources.</p><h3 class="sub-head">Install</h3><ol class="steps"><li>Open the ZIP, move the app to Applications, then launch it.</li><li>Open a video normally, or choose File → Open with Compatibility Backend for compatible playback.</li></ol><div class="specs" id="requirements">
             <div>
               <p class="kicker">Specs and limits</p>
               <h2>Specs at a glance</h2>
               <dl class="spec-list">
                 <div><dt>System</dt><dd>macOS 13.0 or later, Apple silicon or Intel</dd></div>
-                <div><dt>Formats</dt><dd>See <a href="#formats">the measured format tables</a>: H.264, HEVC, ProRes and MPEG-2 play; MKV, WebM, AVI, WMV, FLV and <code>hev1</code>-tagged HEVC do not</dd></div>
-                <div><dt>Built with</dt><dd>Swift, SwiftUI and AppKit on AVFoundation; picture-in-picture through AVKit</dd></div>
+                <div><dt>Formats</dt><dd>AVFoundation remains the default; the optional libmpv/FFmpeg compatibility playback is included.</dd></div>
+                <div><dt>Built with</dt><dd>AVFoundation remains the default; the optional libmpv/FFmpeg compatibility playback is included.</dd></div>
                 <div><dt>Signing</dt><dd>Ad-hoc signed (<code>codesign --sign -</code>), not notarized by Apple</dd></div>
                 <div><dt>App languages</dt><dd>English, Simplified Chinese, Traditional Chinese and Japanese, switchable at runtime</dd></div>
-                <div><dt>Size</dt><dd>About 2 MB installed; each disk image is about 1 MB</dd></div>
+                <div><dt>Size</dt><dd>About 75–76 MiB per ZIP, including corresponding runtime sources</dd></div>
                 <div><dt>Network</dt><dd>No account, no telemetry. Checks GitHub for a newer stable release at launch and from Help → Check for Updates…; opens the release page only when you ask and never downloads an installer</dd></div>
                 <div><dt>What it writes</dt><dd>Its own preferences, plus recent videos and resume positions only if you enable history. ⇧⌘S writes a PNG to the location you choose and refuses to overwrite the source video</dd></div>
               </dl>
@@ -843,11 +772,7 @@ PlayerView(session: session, markers: markers, language: .english)
             <div>
               <h2>Known limits</h2>
               <div class="notes">
-                <p class="note">
-                  The Intel build is cross-compiled, signed and structurally verified, but it
-                  has never been run on Intel hardware. Decoding, window fitting and trackpad
-                  feel on Intel are unknown.
-                </p>
+                <p class="note">Intel entry tests passed under Rosetta. Native Intel hardware and older supported macOS versions await verification.</p>
                 <p class="note">
                   HDR10 and 10-bit HEVC decode and give thumbnails, but whether the colours are
                   right on an SDR display is not verified. Dolby Vision is untested. Complex
@@ -856,16 +781,8 @@ PlayerView(session: session, markers: markers, language: .english)
               </div>
             </div>
           </div>
-
-          <p class="download-alt">
-            Also on the release page:
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
-            and the
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0">release notes</a>.
-            The earlier beta (<a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">v0.1.0-beta.1</a>, with its ZIPs) stays on its own release page.
-          </p>
-        </div>
-      </section>
+<p class="download-alt"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt">SHA-256 checksums</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0">0.2.0</a></p><p class="fine">The optional compatibility backend uses FFmpeg and libmpv under LGPL 2.1 or later. Corresponding source, license texts, patches and local replacement instructions are included in each app. <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip">Corresponding source and runtime (arm64)</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip">x86_64</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip">Build tools</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt">LGPL notice</a>.</p></div><p class="fine">Thanks to Paweł Kuna and the Tabler Icons contributors for the MIT-licensed interface icons. <a href="https://github.com/tabler/tabler-icons">Tabler Icons</a> · <a href="assets/tabler-icons-LICENSE.txt">MIT</a>.</p>
+</section>
 
       <section class="on-paper band-tint" id="faq">
         <div class="wrap">
@@ -896,15 +813,15 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-intel">
             <summary><h3>Is there an Intel version?</h3></summary>
-            <p>Yes, an Intel (x86_64) build for macOS 13 or later — but it is cross-compiled and has never been run on Intel hardware. It is signed and structurally verified; decoding, window fitting and trackpad feel on Intel are untested. Treat it as an early preview.</p>
+            <p>The Intel package has passed Rosetta entry tests. Native Intel hardware and older supported systems remain unverified.</p>
           </details>
           <details class="faq-item" id="faq-gatekeeper">
             <summary><h3>macOS won't open the app. What should I do?</h3></summary>
-            <p>That is Gatekeeper asking for confirmation, because the app is ad-hoc signed and not notarized. Open System Settings → Privacy &amp; Security, choose Open Anyway and confirm once. The app installs no background helper and no system extension.</p>
+            <p>Choose the ZIP for your Mac, extract it, and drag the app to Applications. Both apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; native Intel hardware and older supported macOS versions await verification.</p>
           </details>
           <details class="faq-item" id="faq-formats">
             <summary><h3>Which video formats can it open?</h3></summary>
-            <p>Whatever AVFoundation can demux and decode. In the measured tables above, H.264 (including 10-bit), HEVC tagged hvc1, HEVC HDR10, ProRes 422 and MPEG-2 open; the table on the right lists what does not — MKV, WebM, AVI, WMV, FLV and hev1-tagged HEVC.</p>
+            <p>AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. The format and comparison tables describe the earlier native AVFoundation baseline.</p>
           </details>
           <details class="faq-item" id="faq-unplayable">
             <summary><h3>A file will not open. What now?</h3></summary>
@@ -912,7 +829,7 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-embed">
             <summary><h3>Can I embed the player in my own Mac app?</h3></summary>
-            <p>Yes. The player in the app is NextFramePlayerKit, a Swift package on AVFoundation with no FFmpeg, no helper process and no runtime download. A host pins an exact commit, so updating the kit never silently changes an app that already embeds it.</p>
+            <p>NextFramePlayerKit 0.3.1. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs.</p>
           </details>
           <details class="faq-item" id="faq-hosts">
             <summary><h3>How do ShotMap, VideoLocator and MP4Flow use the player?</h3></summary>
@@ -924,7 +841,7 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-lightweight">
             <summary><h3>How light is NextFramePlayer, really?</h3></summary>
-            <p>About 2 MB installed, with a disk image of about 1 MB for either chip. Playback and decoding are handled by AVFoundation, which ships with macOS, so the app bundles no FFmpeg, starts no helper process and downloads nothing at runtime. The filmstrip runs at most two thumbnail generators under a 24 MiB cache budget, with three idle-release levels.</p>
+            <p>About 75–76 MiB per ZIP, including corresponding runtime sources. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. macOS 13+</p>
           </details>
           <details class="faq-item" id="faq-native">
             <summary><h3>Is it a native Mac app, or a web wrapper?</h3></summary>
@@ -936,7 +853,7 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-requirements">
             <summary><h3>What are the system requirements?</h3></summary>
-            <p>macOS 13.0 or later on Apple silicon or Intel, about 2 MB of disk space, and no account. A network connection is only needed to check for updates. The interface is available in English, Simplified Chinese, Traditional Chinese and Japanese, switchable at runtime.</p>
+            <p>About 75–76 MiB per ZIP, including corresponding runtime sources. AVFoundation remains the default. Use the optional compatibility playback mode for additional containers and codecs. macOS 13+</p>
           </details>
           </div>
         </div>
@@ -999,9 +916,9 @@ PlayerView(session: session, markers: markers, language: .english)
             <a href="ja/">日本語</a>
           </nav>
         </div>
-        <p class="star-ask"><a href="https://github.com/ixiehao/NextFramePlayer" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>If NextFramePlayer is useful to you, give it a star on GitHub — it helps more people find it.</span></a></p>
+        <p class="star-ask"><a href="https://github.com/ixiehao/NextFramePlayer" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z"/></svg><span>If NextFramePlayer is useful to you, give it a star on GitHub — it helps more people find it.</span></a></p>
         <p class="legal">
-          NextFramePlayer 0.1.0 (16) · MIT licensed · MediaPlayback and Tabler
+          NextFramePlayer 0.2.0 (17) · MIT licensed · MediaPlayback and Tabler
           Icons under MIT · © 2026           <a href="https://github.com/ixiehao">ixiehao</a>
         </p>
         <p class="demo-credit foot-credit">Demo images use <a href="https://mango.blender.org/" rel="noreferrer">Tears of Steel</a> (2012) by Blender Foundation / Blender Institute, licensed under <a href="https://creativecommons.org/licenses/by/3.0/" rel="license noreferrer">CC BY 3.0</a>. The footage is not bundled with the app.</p>

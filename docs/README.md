@@ -59,7 +59,7 @@
 
 ```swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
+         revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
 // 宿主 target dependencies
 .product(name: "NextFramePlayerKit", package: "NextFramePlayer")
 ```

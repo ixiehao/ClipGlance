@@ -18,6 +18,8 @@ NextFramePlayer is a free, MIT-licensed macOS video player built to stop on one 
 
 ## Formats
 
+Native AVFoundation baseline (earlier measurements). The current optional compatibility playback mode broadens container and codec support.
+
 - Opens: H.264 (avc1, including High 10 10-bit) in .mp4, .mov, .m4v and .ts; HEVC tagged hvc1 in .mp4 and .mov, including HDR10 10-bit; ProRes 422 HQ in .mov; MPEG-2 in .mpg; AAC audio tracks; embedded mov_text and sidecar SRT, WebVTT and ASS/SSA.
 - Does not open: HEVC tagged hev1, MKV, WebM (VP9), AVI (MPEG-4 Part 2), WMV and FLV; AV1 (av01) does not decode on an M1 Pro.
 - Files that will not open can be converted to MP4 with [MP4Flow](https://github.com/ixiehao/MP4Flow).
@@ -25,19 +27,24 @@ NextFramePlayer is a free, MIT-licensed macOS video player built to stop on one 
 
 ## Kit
 
-- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) is the same player as a Swift package; the app itself uses it. Version 0.2.2 (tag `Kit-v0.2.2`). ShotMap, VideoLocator and MP4Flow embed it.
+- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) is the same player as a Swift package; the app itself uses it. Version 0.3.1 (tag `Kit-v0.3.1`). ShotMap, VideoLocator and MP4Flow embed it.
 
 ## Download
 
-- Version 0.1.0 (16), the stable release from tag v0.1.0. MIT licence, about 2 MB installed, macOS 13.0 or later on Apple silicon or Intel.
-- [Apple silicon DMG](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256)
-- [Intel DMG](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256)
-- Ad-hoc signed and not notarized: the first launch needs System Settings → Privacy & Security → Open Anyway.
+**NextFramePlayer 0.2.0 · Kit 0.3.1 · macOS 13+**
+
+- [Apple Silicon ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
+- [Intel ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
+- [SHA-256 checksums](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt)
+
+Choose the ZIP for your Mac, extract it, and drag the app to Applications. Both apps are Developer ID signed and Apple-notarized. Intel was tested under Rosetta; native Intel hardware and older supported macOS versions await verification.
+
+The optional compatibility backend uses FFmpeg and libmpv under LGPL 2.1 or later. Corresponding source, license texts, patches and local replacement instructions are included in each app. [Corresponding source and runtime (arm64)](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [Build tools](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL notice](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt).
 
 ## Source
 
 - [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT License](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [Third-party notices](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
-- [Release v0.1.0](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0)
+- [Release v0.1.0](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0)
 
 ## Demo footage
 
@@ -47,3 +54,5 @@ NextFramePlayer is a free, MIT-licensed macOS video player built to stop on one 
 
 - [简体中文](https://ixiehao.github.io/NextFramePlayer/zh/index.md)
 - [日本語](https://ixiehao.github.io/NextFramePlayer/ja/index.md)
+
+Thanks to Paweł Kuna and the Tabler Icons contributors for the MIT-licensed interface icons. [Tabler Icons](https://github.com/tabler/tabler-icons) · [MIT](assets/tabler-icons-LICENSE.txt).

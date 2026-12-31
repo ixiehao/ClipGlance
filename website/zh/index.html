@@ -112,8 +112,8 @@
       "applicationSubCategory": "视频播放器",
       "operatingSystem": "macOS 13.0 或更新",
       "processorRequirements": "Apple 芯片或 Intel",
-      "softwareVersion": "0.1.0 (16)",
-      "fileSize": "2 MB",
+      "softwareVersion": "0.2.0 (17)",
+      "fileSize": "75–76 MiB (ZIP)",
       "isAccessibleForFree": true,
       "offers": {
         "@type": "Offer",
@@ -122,9 +122,9 @@
         "availability": "https://schema.org/InStock"
       },
       "license": "https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE",
-      "downloadUrl": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0",
+      "downloadUrl": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0",
       "installUrl": "https://ixiehao.github.io/NextFramePlayer/zh/#download",
-      "releaseNotes": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0",
+      "releaseNotes": "https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0",
       "softwareHelp": "https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md",
       "screenshot": "https://ixiehao.github.io/NextFramePlayer/assets/player-full.webp",
       "inLanguage": [
@@ -144,7 +144,7 @@
         "打开文件默认暂停，可在设置中改为自动播放",
         "不设账号、不做遥测；启动时和「帮助」菜单里会向 GitHub 查询是否有新的正式版，只有你选择时才会打开发布页面",
         "界面提供英语、简体中文、繁體中文和日语",
-        "安装后约 2 MB，不内置 FFmpeg，不起辅助进程"
+        "默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。"
       ],
       "author": {
         "@id": "https://ixiehao.github.io/NextFramePlayer/#organization"
@@ -163,7 +163,7 @@
       "@type": "SoftwareSourceCode",
       "@id": "https://ixiehao.github.io/NextFramePlayer/zh/#source",
       "name": "NextFramePlayer 源代码",
-      "description": "NextFramePlayer 应用与可嵌入播放器包 NextFramePlayerKit 的 Swift 源码。接入方锁定一个确切的提交；Kit 不引入 FFmpeg、不起辅助进程、不在运行时下载。",
+      "description": "NextFramePlayer 应用与可嵌入播放器包 NextFramePlayerKit 的 Swift 源码。默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。",
       "codeRepository": "https://github.com/ixiehao/NextFramePlayer",
       "programmingLanguage": {
         "@type": "ComputerLanguage",
@@ -223,7 +223,7 @@
           "name": "Intel 的 Mac 能用吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "有适用于 macOS 13 或更新的 Intel（x86_64）版，但它是交叉编译的，从未在 Intel 机器上运行过；签名和结构校验已通过，解码、窗口适配和触控板手感都还没验证。请把它当作早期预览。"
+            "text": "Intel 安装包在 Rosetta 下通过真实入口测试；实体 Intel 及旧版支持系统尚未验收。"
           }
         },
         {
@@ -231,7 +231,7 @@
           "name": "macOS 提示无法打开、无法验证开发者，怎么办？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "这是 Gatekeeper 在请你确认——这一版是 ad-hoc 签名、未经 Apple 公证。打开「系统设置 → 隐私与安全性」，点「仍要打开」并确认一次即可。应用不安装后台助手，也不安装系统扩展。"
+            "text": "按 Mac 芯片选择 ZIP，解压后将 App 拖入「应用程序」。两版均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及旧版支持系统仍待验收。"
           }
         },
         {
@@ -239,7 +239,7 @@
           "name": "支持哪些视频格式？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "AVFoundation 能解封装、能解码的格式都能打开。上面左边的实测表里，H.264（含 10 位）、标签为 hvc1 的 HEVC、HEVC HDR10、ProRes 422 和 MPEG-2 能打开；右表列出的 MKV、WebM、AVI、WMV、FLV 和标签为 hev1 的 HEVC 打不开。"
+            "text": "默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 格式与比较表记录的是此前原生 AVFoundation 的实测基线。"
           }
         },
         {
@@ -255,7 +255,7 @@
           "name": "能把这个播放器嵌进我自己的 Mac 应用吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "能。应用里的播放器本身就是 NextFramePlayerKit 这个 Swift 包：基于 AVFoundation，不用 FFmpeg、不起辅助进程、不运行时下载；接入方锁定一个确切的提交，更新 Kit 不会悄悄改变已经接入的应用。"
+            "text": "NextFramePlayerKit 0.3.1. 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。"
           }
         },
         {
@@ -279,7 +279,7 @@
           "name": "它到底有多轻？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "安装后约 2 MB，两种芯片的磁盘映像各约 1 MB。播放和解码交给 macOS 自带的 AVFoundation，所以不内置 FFmpeg、不起辅助进程、运行时也不下载。胶片预览最多用两个缩略图生成器，缓存预算 24 MiB，分三级空闲回收。"
+            "text": "每份 ZIP 约 75–76 MiB，包含对应运行时源码。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 macOS 13+"
           }
         },
         {
@@ -303,7 +303,7 @@
           "name": "运行 NextFramePlayer 需要什么？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "macOS 13.0 或更新，Apple 芯片或 Intel 均可，约 2 MB 磁盘空间，不需要账号；只有检查更新时才需要联网。界面提供英语、简体中文、繁體中文和日语，可在运行时切换。"
+            "text": "每份 ZIP 约 75–76 MiB，包含对应运行时源码。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 macOS 13+"
           }
         }
       ]
@@ -351,10 +351,10 @@
               <a class="button button-ghost" href="#kit">嵌进你的 Mac 应用</a>
             </div>
             <ul class="hero-meta">
-              <li>正式版 · 0.1.0 (16)</li>
+              <li>正式版 · 0.2.0 (17)</li>
               <li>macOS 13 或更新</li>
               <li>免费开源（MIT）</li>
-              <li>约 2 MB</li>
+              <li>Kit 0.3.1</li>
               <li>无账号、无遥测</li>
             </ul>
             <p class="hero-link">
@@ -409,10 +409,7 @@
           </figure>
 
           <ul class="evidence">
-            <li>
-              <strong>轻，是结构决定的：</strong>安装后约 2 MB，最多两个缩略图生成器、24 MiB
-              缓存预算、三级空闲释放——不用 FFmpeg、不起辅助进程、不运行时下载。
-            </li>
+            <li>原生胶片预览最多使用两个缩略图生成器，缓存预算 24 MiB，并支持空闲回收。可选兼容运行时已内置。</li>
             <li>
               <strong>快，也是结构决定的：</strong>由 AVFoundation 做硬件解码，主窗口与系统画中画共用同一个播放会话，时间轴跟着你的输入走。
             </li>
@@ -478,6 +475,7 @@
 
       <section class="on-paper band-tint" id="formats">
         <div class="wrap">
+          <p class="fine">格式与比较表记录的是此前原生 AVFoundation 的实测基线。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。</p>
           <div class="section-head">
             <p class="kicker">格式</p>
             <h2>能打开什么，打不开时怎么办。</h2>
@@ -548,7 +546,7 @@
               <thead>
                 <tr>
                   <th scope="col"><span class="vh">项目</span></th>
-                  <th scope="col" class="is-own">NextFramePlayer 0.1.0</th>
+                  <th scope="col" class="is-own">NextFramePlayer 0.1.0 (native baseline)</th>
                   <th scope="col">QuickTime Player</th>
                   <th scope="col">IINA</th>
                   <th scope="col">ffmpeg（命令行）</th>
@@ -659,7 +657,7 @@
           <div class="section-head">
             <p class="kicker">NextFramePlayerKit</p>
             <h2>刚才看到的播放器，本身就是一个 Swift 包。把同一个轻量、原生的播放器嵌进你的应用。</h2>
-            <p>应用里的播放器就是 NextFramePlayerKit，不是另起炉灶的 SDK：一个基于 AVFoundation 的 Swift 包，不用 FFmpeg、不起辅助进程、不运行时下载。下面三款软件已经接入了它。</p>
+            <p>应用里的播放器就是 NextFramePlayerKit，不是另起炉灶的 SDK：一个基于 AVFoundation 的 Swift 包，默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。下面三款软件已经接入了它。</p>
           </div>
 
           <ul class="hosts">
@@ -721,7 +719,7 @@
               <div class="code-stack">
               <pre><code>// Package.swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
+         revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
 
 // 宿主 target 依赖
 .product(name: "NextFramePlayerKit", package: "NextFramePlayer")</code></pre>
@@ -735,85 +733,19 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
         </div>
       </section>
 
-      <section class="on-paper" id="download">
-        <div class="wrap">
-          <div class="section-head">
-            <p class="kicker">下载</p>
-            <h2>下载 NextFramePlayer 0.1.0 (16)</h2>
-            <p>正式版，免费，MIT 开源，安装后约 2 MB，需要 macOS 13.0 或更新。按你的 Mac 选磁盘映像；这一版是 ad-hoc 签名、未经公证，首次启动可能被系统拦下——第 3 步写了具体点哪里。</p>
-          </div>
-
-          <div class="downloads">
-            <article class="download">
-              <span class="badge badge-verified">已在 Apple 芯片实机验证</span>
-              <h3>Apple 芯片 Mac</h3>
-              <p class="detail">
-                适用于 M1、M2、M3 及更新机型。<code>arm64</code> 构建，磁盘映像约 1 MB。
-              </p>
-              <a
-                class="button button-primary"
-                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg"
-              >
-                下载 DMG
-              </a>
-              <p class="detail">
-                <a
-                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256"
-                  aria-label="Apple 芯片磁盘映像的 SHA-256 校验值"
-                >SHA-256</a>
-                校验值 · ad-hoc 签名，未公证
-              </p>
-            </article>
-
-            <article class="download">
-              <span class="badge">交叉编译，未在 Intel 实机运行</span>
-              <h3>Intel Mac</h3>
-              <p class="detail">
-                适用于 macOS 13 或更新、Intel 处理器的 Mac。<code>x86_64</code> 构建，磁盘映像约 1 MB。
-              </p>
-              <a
-                class="button button-primary"
-                href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg"
-              >
-                下载 DMG
-              </a>
-              <p class="detail">
-                <a
-                  href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256"
-                  aria-label="Intel 版磁盘映像的 SHA-256 校验值"
-                >SHA-256</a>
-                校验值 · ad-hoc 签名，未公证
-              </p>
-            </article>
-          </div>
-
-          <p class="chip-hint">
-            不确定自己的 Mac 是哪款芯片？点左上角苹果菜单 →「关于本机」：写着「芯片」的是 Apple M
-            系列，写着「处理器」的是 Intel。
-          </p>
-
-          <h3 class="sub-head">四步装好</h3>
-          <ol class="steps">
-            <li>打开下载好的 DMG，把 <strong>NextFramePlayer</strong> 拖到「应用程序」文件夹快捷方式上。</li>
-            <li>从「应用程序」启动。这一版是 ad-hoc 签名、未经公证，macOS 可能拦下首次启动。</li>
-            <li>若被拦下，打开「系统设置 → 隐私与安全性」，点「仍要打开」并确认。只需操作一次：公证是 Apple 的自动安全检查，这一正式版尚未经过。</li>
-            <li>按 ⌘O 打开视频，或把文件拖到窗口上。胶片预览会出现在时间轴下方。</li>
-          </ol>
-          <p class="fine">
-            应用不安装后台助手，也不安装系统扩展。它会往磁盘写什么，见下面的规格表。
-          </p>
-
-          <div class="specs" id="requirements">
+      <section class="on-paper" id="download"><div class="wrap"><div class="section-head"><p class="kicker">下载</p><h2>NextFramePlayer 0.2.0 (17) · 下载</h2><p>按 Mac 芯片选择 ZIP，解压后将 App 拖入「应用程序」。两版均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及旧版支持系统仍待验收。</p></div><div class="downloads"><article class="download"><span class="badge">Apple 芯片实测通过</span><h3>Apple 芯片 Mac</h3><p class="detail">macOS 13.0+ · Developer ID 签名并通过 Apple 公证</p><a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip">下载 ZIP</a><p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256">SHA-256</a></p></article>
+<article class="download"><span class="badge">Rosetta 实测通过</span><h3>Intel 芯片 Mac</h3><p class="detail">macOS 13.0+ · Developer ID 签名并通过 Apple 公证</p><a class="button button-primary" href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip">下载 ZIP</a><p class="detail"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256">SHA-256</a></p></article>
+</div><p class="chip-hint">每份 ZIP 约 75–76 MiB，包含对应运行时源码。</p><h3 class="sub-head">安装</h3><ol class="steps"><li>解压 ZIP、将应用移入「应用程序」后启动。</li><li>正常打开视频，或通过文件菜单选择兼容后端打开。</li></ol><div class="specs" id="requirements">
             <div>
               <p class="kicker">规格与限制</p>
               <h2>规格一览</h2>
               <dl class="spec-list">
                 <div><dt>系统</dt><dd>macOS 13.0 或更新，Apple 芯片或 Intel</dd></div>
-                <div><dt>格式</dt><dd>见<a href="#formats">实测格式表</a>：H.264、HEVC、ProRes、MPEG-2 能播；MKV、WebM、AVI、WMV、FLV 与 <code>hev1</code> 标签的 HEVC 不能</dd></div>
-                <div><dt>技术栈</dt><dd>Swift、SwiftUI 与 AppKit，播放基于 AVFoundation；系统画中画由 AVKit 提供</dd></div>
-                <div><dt>签名</dt><dd>ad-hoc 签名（<code>codesign --sign -</code>），未经 Apple 公证</dd></div>
+                <div><dt>格式</dt><dd>默认使用 AVFoundation；内置可选 libmpv/FFmpeg 兼容播放。</dd></div>
+                <div><dt>技术栈</dt><dd>默认使用 AVFoundation；内置可选 libmpv/FFmpeg 兼容播放。</dd></div>
+                <div><dt>签名</dt><dd>Developer ID 签名并通过 Apple 公证</dd></div>
                 <div><dt>界面语言</dt><dd>英语、简体中文、繁體中文和日语，可在运行时切换</dd></div>
-                <div><dt>体积</dt><dd>安装后约 2 MB；两种芯片的磁盘映像各约 1 MB</dd></div>
+                <div><dt>体积</dt><dd>ZIP 约 75–76 MiB，包含对应运行时源码</dd></div>
                 <div><dt>网络</dt><dd>无账号、无遥测。启动时与「帮助 → 检查更新…」会向 GitHub 查询是否有新的正式版；只有你选择时才打开发布页，且从不自行下载安装包</dd></div>
                 <div><dt>写入范围</dt><dd>只写自己的偏好设置；开启历史记录后，才额外记录最近视频与续播位置。⇧⌘S 会把 PNG 写到你选择的位置，并拒绝覆盖源视频</dd></div>
               </dl>
@@ -821,24 +753,15 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
             <div>
               <h2>已知限制</h2>
               <div class="notes">
-                <p class="note">
-                  Intel 版经过交叉编译、签名与结构校验，但从未在 Intel 机器上运行过。Intel 上的解码、窗口适配与触控板手感尚无结论。
-                </p>
+                <p class="note">Intel 已在 Rosetta 下通过真实入口测试。Intel 实体硬件与旧版支持 macOS 仍待验收。</p>
                 <p class="note">
                   HDR10 与 10 位 HEVC 能解码并生成缩略图，但在 SDR 显示器上颜色是否正确尚未验证。杜比视界未测试。复杂的 ASS/SSA 排版按样式文本播放，不做逐字定位。
                 </p>
               </div>
             </div>
           </div>
-
-          <p class="download-alt">
-            发布页上还有：
-            <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/SHA256SUMS.txt">SHA256SUMS.txt</a>
-            与<a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0">发布说明</a>。
-            此前的测试版（<a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1">v0.1.0-beta.1</a>，含两个 ZIP）保留在它自己的发布页。
-          </p>
-        </div>
-      </section>
+<p class="download-alt"><a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt">SHA-256 校验值</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0">0.2.0</a></p><p class="fine">可选兼容后端采用 LGPL 2.1 或更新版本许可的 FFmpeg 与 libmpv。每份应用内均附对应源码、许可证、补丁及本地替换说明。 <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip">对应源码及运行时 (arm64)</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip">x86_64</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip">构建工具</a> · <a href="https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt">LGPL 分发声明</a>.</p></div><p class="fine">感谢 Paweł Kuna 与 Tabler Icons 贡献者提供 MIT 许可的界面图标。 <a href="https://github.com/tabler/tabler-icons">Tabler Icons</a> · <a href="../assets/tabler-icons-LICENSE.txt">MIT</a>.</p>
+</section>
 
       <section class="on-paper band-tint" id="faq">
         <div class="wrap">
@@ -868,15 +791,15 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           </details>
           <details class="faq-item" id="faq-intel">
             <summary><h3>Intel 的 Mac 能用吗？</h3></summary>
-            <p>有适用于 macOS 13 或更新的 Intel（x86_64）版，但它是交叉编译的，从未在 Intel 机器上运行过；签名和结构校验已通过，解码、窗口适配和触控板手感都还没验证。请把它当作早期预览。</p>
+            <p>Intel 安装包在 Rosetta 下通过真实入口测试；实体 Intel 及旧版支持系统尚未验收。</p>
           </details>
           <details class="faq-item" id="faq-gatekeeper">
             <summary><h3>macOS 提示无法打开、无法验证开发者，怎么办？</h3></summary>
-            <p>这是 Gatekeeper 在请你确认——这一版是 ad-hoc 签名、未经 Apple 公证。打开「系统设置 → 隐私与安全性」，点「仍要打开」并确认一次即可。应用不安装后台助手，也不安装系统扩展。</p>
+            <p>按 Mac 芯片选择 ZIP，解压后将 App 拖入「应用程序」。两版均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及旧版支持系统仍待验收。</p>
           </details>
           <details class="faq-item" id="faq-formats">
             <summary><h3>支持哪些视频格式？</h3></summary>
-            <p>AVFoundation 能解封装、能解码的格式都能打开。上面左边的实测表里，H.264（含 10 位）、标签为 hvc1 的 HEVC、HEVC HDR10、ProRes 422 和 MPEG-2 能打开；右表列出的 MKV、WebM、AVI、WMV、FLV 和标签为 hev1 的 HEVC 打不开。</p>
+            <p>默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 格式与比较表记录的是此前原生 AVFoundation 的实测基线。</p>
           </details>
           <details class="faq-item" id="faq-unplayable">
             <summary><h3>文件打不开怎么办？</h3></summary>
@@ -884,7 +807,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           </details>
           <details class="faq-item" id="faq-embed">
             <summary><h3>能把这个播放器嵌进我自己的 Mac 应用吗？</h3></summary>
-            <p>能。应用里的播放器本身就是 NextFramePlayerKit 这个 Swift 包：基于 AVFoundation，不用 FFmpeg、不起辅助进程、不运行时下载；接入方锁定一个确切的提交，更新 Kit 不会悄悄改变已经接入的应用。</p>
+            <p>NextFramePlayerKit 0.3.1. 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。</p>
           </details>
           <details class="faq-item" id="faq-hosts">
             <summary><h3>ShotMap、VideoLocator、MP4Flow 是怎样用上这个播放器的？</h3></summary>
@@ -896,7 +819,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           </details>
           <details class="faq-item" id="faq-lightweight">
             <summary><h3>它到底有多轻？</h3></summary>
-            <p>安装后约 2 MB，两种芯片的磁盘映像各约 1 MB。播放和解码交给 macOS 自带的 AVFoundation，所以不内置 FFmpeg、不起辅助进程、运行时也不下载。胶片预览最多用两个缩略图生成器，缓存预算 24 MiB，分三级空闲回收。</p>
+            <p>每份 ZIP 约 75–76 MiB，包含对应运行时源码。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 macOS 13+</p>
           </details>
           <details class="faq-item" id="faq-native">
             <summary><h3>它是原生 Mac 应用，还是网页套壳？</h3></summary>
@@ -908,7 +831,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           </details>
           <details class="faq-item" id="faq-requirements">
             <summary><h3>运行 NextFramePlayer 需要什么？</h3></summary>
-            <p>macOS 13.0 或更新，Apple 芯片或 Intel 均可，约 2 MB 磁盘空间，不需要账号；只有检查更新时才需要联网。界面提供英语、简体中文、繁體中文和日语，可在运行时切换。</p>
+            <p>每份 ZIP 约 75–76 MiB，包含对应运行时源码。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 macOS 13+</p>
           </details>
           </div>
         </div>
@@ -969,9 +892,9 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
             <a href="../ja/">日本語</a>
           </nav>
         </div>
-        <p class="star-ask"><a href="https://github.com/ixiehao/NextFramePlayer" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>如果 NextFramePlayer 对你有用，欢迎在 GitHub 上点一颗 star，让更多人发现它。</span></a></p>
+        <p class="star-ask"><a href="https://github.com/ixiehao/NextFramePlayer" target="_blank" rel="noreferrer"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M8.243 7.34l-6.38 .925l-.113 .023a1 1 0 0 0 -.44 1.684l4.622 4.499l-1.09 6.355l-.013 .11a1 1 0 0 0 1.464 .944l5.706 -3l5.693 3l.1 .046a1 1 0 0 0 1.352 -1.1l-1.091 -6.355l4.624 -4.5l.078 -.085a1 1 0 0 0 -.633 -1.62l-6.38 -.926l-2.852 -5.78a1 1 0 0 0 -1.794 0l-2.853 5.78z"/></svg><span>如果 NextFramePlayer 对你有用，欢迎在 GitHub 上点一颗 star，让更多人发现它。</span></a></p>
         <p class="legal">
-          NextFramePlayer 0.1.0 (16) · MIT 许可 · MediaPlayback 与 Tabler Icons 亦为 MIT · © 2026
+          NextFramePlayer 0.2.0 (17) · MIT 许可 · MediaPlayback 与 Tabler Icons 亦为 MIT · © 2026
           <a href="https://github.com/ixiehao">ixiehao</a>
         </p>
         <p class="demo-credit foot-credit">演示图片使用 <a href="https://mango.blender.org/" rel="noreferrer">《Tears of Steel》</a>（2012），由 Blender Foundation / Blender Institute 制作，采用 <a href="https://creativecommons.org/licenses/by/3.0/" rel="license noreferrer">CC BY 3.0</a> 许可；该视频不随应用分发。</p>

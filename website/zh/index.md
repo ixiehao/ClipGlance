@@ -18,6 +18,8 @@ NextFramePlayer 是免费、MIT 许可的 macOS 视频播放器，为必须停�
 
 ## 格式
 
+下表为此前原生 AVFoundation 实测基线；新版本可选兼容播放扩展了封装与编解码支持。
+
 - 能打开：.mp4、.mov、.m4v、.ts 里的 H.264（avc1，含 High 10 10-bit）；.mp4、.mov 里标记为 hvc1 的 HEVC（含 HDR10 10-bit）；.mov 里的 ProRes 422 HQ；.mpg 里的 MPEG-2；AAC 音轨；内嵌 mov_text 与外挂 SRT、WebVTT、ASS/SSA。
 - 打不开：标记为 hev1 的 HEVC、MKV、WebM（VP9）、AVI（MPEG-4 Part 2）、WMV、FLV；AV1（av01）在 M1 Pro 上不解码。
 - 打不开的文件可用 [MP4Flow](https://github.com/ixiehao/MP4Flow) 转成标准 MP4。
@@ -25,19 +27,24 @@ NextFramePlayer 是免费、MIT 许可的 macOS 视频播放器，为必须停�
 
 ## Kit
 
-- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) 就是应用里在用的同一个播放器，以 Swift 包提供，版本 0.2.2（标签 `Kit-v0.2.2`）。ShotMap、VideoLocator 与 MP4Flow 已经接入。
+- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) 就是应用里在用的同一个播放器，以 Swift 包提供，版本 0.2.2（标签 `Kit-v0.3.1`）。ShotMap、VideoLocator 与 MP4Flow 已经接入。
 
 ## 下载
 
-- 版本 0.1.0 (16)，对应标签 v0.1.0 的稳定版。MIT 许可，安装后约 2 MB，需要 macOS 13.0 或更高版本，Apple 芯片或 Intel 均可。
-- [Apple 芯片 DMG](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256)
-- [Intel DMG](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256)
-- 采用临时签名、未公证：首次启动需在「系统设置 → 隐私与安全性」里选择「仍要打开」。
+**NextFramePlayer 0.2.0 · Kit 0.3.1 · macOS 13+**
+
+- [Apple 芯片 ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
+- [Intel 芯片 ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
+- [SHA-256 校验值](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt)
+
+按 Mac 芯片选择 ZIP，解压后将 App 拖入「应用程序」。两版均通过 Developer ID 签名和 Apple 公证。Intel 已在 Rosetta 环境实测，Intel 实机及旧版支持系统仍待验收。
+
+可选兼容后端采用 LGPL 2.1 或更新版本许可的 FFmpeg 与 libmpv。每份应用内均附对应源码、许可证、补丁及本地替换说明。 [对应源码及运行时 (arm64)](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [构建工具](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL 分发声明](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt).
 
 ## 源码
 
 - [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT 许可](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [第三方声明](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
-- [v0.1.0 发布页](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0)
+- [v0.1.0 发布页](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.2.0)
 
 ## 演示素材
 
@@ -47,3 +54,5 @@ NextFramePlayer 是免费、MIT 许可的 macOS 视频播放器，为必须停�
 
 - [English](https://ixiehao.github.io/NextFramePlayer/index.md)
 - [日本語](https://ixiehao.github.io/NextFramePlayer/ja/index.md)
+
+感谢 Paweł Kuna 与 Tabler Icons 贡献者提供 MIT 许可的界面图标。 [Tabler Icons](https://github.com/tabler/tabler-icons) · [MIT](../assets/tabler-icons-LICENSE.txt).

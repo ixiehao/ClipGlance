@@ -75,7 +75,7 @@
       "publicRelease": "v0.4.0"
     }
   ],
-  "hostReleaseStatus": "两种架构本地正式发行候选均统一 Kit 0.3.1。Intel Rosetta 定向入口通过，实体旧系统未执行；publicRelease 保留以前真实公开发行状态。未推送、未公开发布。",
+  "hostReleaseStatus": "Kit 0.3.1 双架构安装包已通过签名、公证和定向验收，新版本 GitHub Release 已转回草稿等待权利核查，公开发行状态保留此前版本。",
   "compatibilityContract": "Kit 0.x 阶段仅做向后兼容的增量修改；破坏性变更必须升主版本号并同步通知全部宿主。规范详见 docs/Kit接入与更新规范.md。",
   "spec": "docs/Kit接入与更新规范.md",
   "optionalCompatibility": {

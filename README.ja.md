@@ -10,26 +10,15 @@
 
 ## ダウンロード
 
-正式版 **0.1.0 (16)**。macOS 13.0 以降が必要です。お使いの Mac に合うディスクイメージを選び、開いてアプリを「アプリケーション」へドラッグしてください。
+**NextFramePlayer 0.2.0 · Kit 0.3.1 · macOS 13+**
 
-| チップ | パッケージ | サイズ | 署名 | 検証状況 |
-| --- | --- | --- | --- | --- |
-| Apple シリコン（arm64） | [NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-AppleSilicon.dmg.sha256) | 1.1 MB | ad-hoc、公証なし | この DMG から実際にインストールし、起動・再生まで確認済み |
-| Intel（x86_64） | [NextFramePlayer-0.1.0-Mac-Intel.dmg](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.1.0/NextFramePlayer-0.1.0-Mac-Intel.dmg.sha256) | 1.2 MB | ad-hoc、公証なし | **クロスコンパイル・署名・パッケージ構造の検証のみ。Intel 実機では未実行** |
+- [Apple シリコン ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-AppleSilicon.zip.sha256)
+- [Intel ZIP](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip) · [SHA-256](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-0.2.0-Mac-Intel.zip.sha256)
+- [SHA-256 チェックサム](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/SHA256SUMS.txt)
 
-`SHA256SUMS.txt` は今回のリリースに添付しています。以前のベータ（v0.1.0-beta.1、ZIP 2 本付き）は[旧リリースページ](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0-beta.1)に残しています。
+Mac のチップに合う ZIP を展開し、アプリを「アプリケーション」に移動してください。両版とも Developer ID 署名・Apple 公証済みです。Intel 版は Rosetta で検証済みですが、Intel 実機と旧対応 macOS は未検証です。
 
-### インストール
-
-1. DMG を開き、**NextFramePlayer** を「アプリケーション」フォルダのショートカットへドラッグします。
-2. 「アプリケーション」から起動します。ad-hoc 署名で公証がないため、初回起動が macOS に止められる場合があります：「システム設定 → プライバシーとセキュリティ」で「このまま開く」を選び、確認してください。
-3. ⌘O で動画を開くか、ウインドウへドロップします。
-
-ダウンロードの検証：
-
-```sh
-shasum -a 256 -c SHA256SUMS.txt   # または隣の .dmg.sha256 と比べる
-```
+オプションの互換バックエンドには LGPL 2.1 以降の FFmpeg と libmpv を使用しています。対応するソース、ライセンス、パッチ、ローカル置換手順を各アプリに同梱しています。 [対応するソースとランタイム (arm64)](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.0-arm64-macOS13.zip) · [x86_64](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-0.3.1-x86_64-macOS13.zip) · [ビルドツール](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/NextFramePlayer-CompatibilityRuntime-build-tools.zip) · [LGPL の配布通知](https://github.com/ixiehao/NextFramePlayer/releases/download/v0.2.0/LGPL-NOTICE.txt).
 
 ## 機能
 
@@ -48,7 +37,7 @@ shasum -a 256 -c SHA256SUMS.txt   # または隣の .dmg.sha256 と比べる
 
 このアプリのプレーヤーは `NextFramePlayerKit` パッケージそのものです。依存を 1 つ加えるだけで、映像面、フィルムストリップ、ジェスチャ、字幕、音声トラック、ピクチャ・イン・ピクチャが手に入ります。メニュー、キュー、データモデルは自分のままです。
 
-- **外部依存なし。** FFmpeg も補助プロセスも実行時のダウンロードもありません。同梱は MediaPlayback のソーススナップショットと Tabler Icons のサブセット（いずれも MIT）だけです。
+- 標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。 オプションの互換バックエンドには LGPL 2.1 以降の FFmpeg と libmpv を使用しています。対応するソース、ライセンス、パッチ、ローカル置換手順を各アプリに同梱しています。
 - **小さいフットプリント。** サムネイル生成器は最大 2 つ、キャッシュ上限 24 MiB、3 段階の待機解放。
 - **制御はホスト側に。** ウインドウ、メニュー、ショートカット、言語、保存はホストのもの。Kit はセッション、マーカー、書き出し、A–B 区間を安定した API で公開します。
 - **バージョン固定。** 組み込む側は特定のコミットを固定するので、Kit を更新しても組み込み済みのアプリが黙って変わることはありません。
@@ -56,7 +45,7 @@ shasum -a 256 -c SHA256SUMS.txt   # または隣の .dmg.sha256 と比べる
 ```swift
 // Package.swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
+         revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
 
 // ホスト target の依存
 .product(name: "NextFramePlayerKit", package: "NextFramePlayer")
@@ -69,7 +58,7 @@ PlayerView(session: session, markers: markers, language: .japanese)
     .onDisappear { session.close() }
 ```
 
-固定している `07faf3a` はタグ **Kit-v0.2.2** のコミットです。組み込み手順、ホストのライフサイクル、更新フローは [プレーヤーコンポーネントと統合](docs/README.md) と [Kit 統合・更新ルール](docs/Kit接入与更新规范.md) にあります。`bash Scripts/kit-status.sh` でソースと各ホストのロックを照合できます。
+固定している `1951fbc` はタグ **Kit-v0.3.1** のコミットです。組み込み手順、ホストのライフサイクル、更新フローは [プレーヤーコンポーネントと統合](docs/README.md) と [Kit 統合・更新ルール](docs/Kit接入与更新规范.md) にあります。`bash Scripts/kit-status.sh` でソースと各ホストのロックを照合できます。
 
 ### 組み込み済みのアプリ
 
@@ -100,8 +89,8 @@ PlayerView(session: session, markers: markers, language: .japanese)
 
 - **システム**：macOS 13.0 以降、Apple シリコンまたは Intel。
 - **形式**：AVFoundation がデコードできる形式。H.264、`hvc1` タグの HEVC、ProRes、MPEG-2 は再生可能。MKV、WebM、AVI、WMV、FLV、`hev1` タグの HEVC は再生できません。実測表は[ウェブサイト](https://ixiehao.github.io/NextFramePlayer/ja/#formats)と [TESTING](docs/TESTING.md) にあります。
-- **署名**：ad-hoc（`codesign --sign -`）、Apple の公証なし。初回起動時に Gatekeeper の確認が 1 回必要です。
-- **Intel**：`x86_64` パッケージはクロスコンパイル、署名、構造検証まで行っていますが、Intel 実機では一度も実行していません。
+- Developer ID 署名・Apple 公証済み.
+- Intel 版は Rosetta で実際の操作を検証済みです。Intel 実機と旧対応 macOS は未検証です。
 - **未検証**：HDR10 / 10-bit の色の正確さ、Dolby Vision。複雑な ASS/SSA の組版はスタイル付きテキストとして再生します。
 - **書き込み範囲**：このアプリの環境設定と、履歴を有効にした場合の最近の動画・再生位置だけ。⇧⌘S は選んだ場所に PNG を書くだけです。
 
