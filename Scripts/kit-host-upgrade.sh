@@ -62,8 +62,23 @@ HOST_LOCK="$HOST/NextFramePlayerKit.lock.json"
 HOST_REPOSITORY=$(git -C "$HOST" config --get remote.origin.url || true)
 POLICY=$(python3 "$SCRIPT_DIR/kit_update_policy.py" --manifest "$MANIFEST" --lock "$HOST_LOCK" --repository "$HOST_REPOSITORY") || fail "无法校验宿主 Kit 更新通道"
 CHANNEL=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["channel"])' <<< "$POLICY")
+NATIVE_SNAPSHOT=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["nativeSnapshot"] or "")' <<< "$POLICY")
+if [[ "$CHANNEL" == native ]]; then
+    APPROVED=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["baseline"]["baselineCommit"])' <<< "$POLICY")
+    APPROVED_VERSION=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["baseline"]["version"])' <<< "$POLICY")
+fi
 if [[ -z "$TO" ]]; then
     TO=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["baseline"]["version"])' <<< "$POLICY")
+    if [[ -n "$NATIVE_SNAPSHOT" ]]; then
+        if git -C "$KIT" merge-base --is-ancestor "$NATIVE_SNAPSHOT" "$APPROVED"; then
+            :
+        elif [[ "$?" == 1 ]]; then
+            TO="$NATIVE_SNAPSHOT"
+            printf '原生通道批准版本尚未包含宿主固定快照，继续验证现有快照。\n'
+        else
+            fail "无法核对原生快照与批准基线的提交关系"
+        fi
+    fi
 fi
 
 # ---------- 1. 解析目标与规范版本号 ----------
@@ -92,9 +107,14 @@ else
     [[ -n "$VERSION" ]] || VERSION="unversioned"
 fi
 if [[ "$CHANNEL" == native ]]; then
-    APPROVED=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["baseline"]["baselineCommit"])' <<< "$POLICY")
-    APPROVED_VERSION=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["baseline"]["version"])' <<< "$POLICY")
-    [[ "$TARGET" == "$APPROVED" && "$VERSION" == "$APPROVED_VERSION" ]] || fail "宿主使用轻量原生 Kit 通道，仅允许已批准的 Kit $APPROVED_VERSION ($APPROVED)；--force 不改变通道"
+    if [[ -n "$NATIVE_SNAPSHOT" && "$TARGET" == "$NATIVE_SNAPSHOT" && "$VERSION" == unversioned ]]; then
+        : # A registered untagged snapshot remains eligible for validation at its exact commit.
+    else
+        [[ "$TARGET" == "$APPROVED" && "$VERSION" == "$APPROVED_VERSION" ]] || fail "宿主使用轻量原生 Kit 通道，仅允许已批准的 Kit $APPROVED_VERSION ($APPROVED)；--force 不改变通道"
+        if [[ -n "$NATIVE_SNAPSHOT" ]]; then
+            git -C "$KIT" merge-base --is-ancestor "$NATIVE_SNAPSHOT" "$TARGET" || fail "批准的原生 Kit 不包含宿主固定快照，禁止降级或不明分支切换"
+        fi
+    fi
     [[ -z "$(git -C "$KIT" ls-tree --name-only "$TARGET" Sources/NextFramePlayerCompatibilityCore CompatibilityRuntime)" ]] || fail "原生通道目标包含兼容引擎组件"
 fi
 printf '[1/5] 目标 Kit %s%s → %s\n' "$VERSION" "${TAG:+ ($TAG)}" "$TARGET"

@@ -72,6 +72,8 @@ class ReminderTests(unittest.TestCase):
             data = {"current":"0.2.2", "latest":"0.2.2", "channel":"native", "status":"current"}
             result = subprocess.run(command, input=json.dumps(data), text=True, env=env, capture_output=True)
             self.assertEqual(result.returncode, 0)
+            result = subprocess.run(command, input=json.dumps(data | {"current":"unversioned", "status":"native-snapshot"}), text=True, env=env, capture_output=True)
+            self.assertEqual(result.returncode, 0)
             result = subprocess.run(command, input=json.dumps(data | {"current":"0.3.1", "status":"channel-mismatch"}), text=True, env=env, capture_output=True)
             self.assertEqual(result.returncode, 2)
             self.assertFalse(log.exists(), "A native channel mismatch must not create an upgrade issue")

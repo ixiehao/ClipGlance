@@ -61,27 +61,34 @@
     },
     {
       "host": "MP4Flow",
-      "branch": "codex/libmpv-platform-20261231",
-      "commit": "4fc0cd2ede59656437d4b1b25ea7216b7646d892",
-      "lockCommit": "0054e230961511926cac7da3509be91489477689",
+      "branch": "main",
+      "commit": "02e42d920a9230ba1119caa9590083744bf2b20a",
+      "lockCommit": "b92e565af320d6c4dc66bf31690c8455ab18064a",
       "env": "MP4FLOW_NEXTFRAMEPLAYER_PATH",
-      "kitCommit": "1951fbce7e7502d63e89b4f0ef4404fec0188a58",
+      "kitCommit": "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed",
       "publicReleaseContainsKit": true,
-      "publicRelease": "v1.7.0"
+      "publicRelease": "v1.7.1",
+      "repository": "ixiehao/MP4Flow",
+      "kitVersion": "0.2.2",
+      "kitTag": "Kit-v0.2.2",
+      "updateChannel": "native"
     },
     {
-      "host": "VideoLocator",
+      "host": "ClipLocate",
       "localDirectory": "ClipLocate",
-      "branch": "codex/libmpv-platform-20261231",
-      "commit": "76e7c81a12b10ab9ac18f24843f05eeb60cb63e0",
-      "lockCommit": "1f44c5e0ff5ea04e9d5125af8cc554821ab1a3db",
+      "branch": "main",
+      "commit": "efe5b8385b06c11a5df9295cf74777331ed09ed2",
+      "lockCommit": "dffd6828e87724230c65805cf593a26bb77ef369",
       "env": "VIDEOLOCATOR_NEXTFRAMEPLAYER_PATH",
-      "kitCommit": "1951fbce7e7502d63e89b4f0ef4404fec0188a58",
-      "publicReleaseContainsKit": false,
-      "publicRelease": "v0.4.0"
+      "kitCommit": "7c4e52a5ce680edf7212adeb319c461e124d9bcc",
+      "publicReleaseContainsKit": true,
+      "publicRelease": "v0.4.4",
+      "repository": "ixiehao/ClipLocate",
+      "kitVersion": "unversioned",
+      "updateChannel": "native"
     }
   ],
-  "hostReleaseStatus": "ClipArray v0.2.30 (Build 38) 已正式发布双架构 Apple 公证 DMG，采用轻量原生 Kit 0.2.2（native 更新通道），16 种格式矩阵和真实分镜编辑回归通过。各宿主的其他已核实发行状态见 integratedHosts。",
+  "hostReleaseStatus": "ClipArray v0.2.30 与 MP4Flow v1.7.1 正式双架构公证发行采用轻量原生 Kit 0.2.2；ClipLocate v0.4.4 正式双架构公证发行采用已回归的无标签原生快照 7c4e52a（含新版胶片）。三款宿主均登记 native 更新通道。",
   "compatibilityContract": "Kit 0.x 阶段仅做向后兼容的增量修改；破坏性变更必须升主版本号并同步通知全部宿主。规范详见 docs/Kit接入与更新规范.md。",
   "spec": "docs/Kit接入与更新规范.md",
   "optionalCompatibility": {

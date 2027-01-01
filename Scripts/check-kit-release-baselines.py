@@ -5,10 +5,7 @@ import json
 from pathlib import Path
 import subprocess
 
-from kit_update_policy import commit, repository_name, version
-
-
-NATIVE_PATHS = ('CompatibilityRuntime', 'Sources/NextFramePlayerCompatibilityCore')
+from kit_update_policy import commit, repository_name, verify_native_tree, version
 
 
 def git(repo, *args):
@@ -45,9 +42,7 @@ def validate_target(repo, baseline, *, native=False):
     if actual != expected:
         raise ValueError(f'{tag} points to {actual}, expected {expected}')
     if native:
-        paths = git(repo, 'ls-tree', '--name-only', expected, '--', *NATIVE_PATHS)
-        if paths:
-            raise ValueError(f'native Kit {release} contains compatibility engine paths: {paths}')
+        verify_native_tree(repo, expected)
     return release, tag, expected
 
 
@@ -77,6 +72,11 @@ def validate_transition(previous, current, repo):
     if old_native_id != new_native_id:
         validate_target(repo, old_native, native=True)
     for repository, host in new_hosts.items():
+        if host['kitVersion'] == 'unversioned':
+            if 'kitTag' in host:
+                raise ValueError(f'{repository} unversioned native registration declares a tag')
+            verify_native_tree(repo, host['kitCommit'])
+            continue
         host_id = validate_target(repo, {
             'version': host['kitVersion'], 'tag': host['kitTag'], 'baselineCommit': host['kitCommit'],
         }, native=True)

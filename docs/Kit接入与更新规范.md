@@ -69,7 +69,7 @@ let playerTargets: [Target.Dependency] = playerPath.map {
 }
 ```
 
-ClipArray 0.2.30 的 Kit 基线为 `Kit-v0.2.2`（轻量原生播放），宿主锁额外记录 `"updateChannel": "native"`。`KitVersion.json` 中的 `nativeBaseline` 独立记录原生通道已批准的冻结版本与提交，`integratedHosts` 中的 `repository` 和 `updateChannel` 对应宿主身份与通道。其他未指定通道的宿主沿用 `latest`（全局基线）。
+ClipArray 0.2.30 的 Kit 基线为 `Kit-v0.2.2`（轻量原生播放），宿主锁额外记录 `"updateChannel": "native"`。`KitVersion.json` 中的 `nativeBaseline` 独立记录原生通道已批准的冻结版本与提交，`integratedHosts` 中的 `repository` 和 `updateChannel` 对应宿主身份与通道。其他未指定通道的宿主沿用 `latest`（全局基线）。 MP4Flow 1.7.1 同样使用原生 0.2.2；ClipLocate 0.4.4 使用已登记无标签原生快照 `7c4e52a5ce680edf7212adeb319c461e124d9bcc`（`kitVersion: unversioned`，无 `kitTag`），保留较新的胶片能力。对于已登记原生快照，只有批准版本包含该提交的后继源码才提示升级；批准版本较早或分支无继承关系时报告 `native-snapshot` 并保持现有固定提交。
 
 规则：
 
@@ -133,7 +133,7 @@ jobs:
       issues: write
 ```
 
-锁若暂时位于其他分支，可在 `uses` 下加 `with: {host-ref: "分支名"}`；工作流本身仍需存在于默认分支，定时运行才会生效。也可在 Kit 仓库执行 `python3 Scripts/check-kit-host-update.py --manifest KitVersion.json --lock /path/to/NextFramePlayerKit.lock.json`，输出 `outdated`、`current`、`ahead`、`mismatch` 或 `channel-mismatch`。原生通道的 `latest` 对应 `nativeBaseline`，`catalog_latest` 显示全局版本。批准基线的标签提交需要匹配，原生目标树不得包含 `CompatibilityRuntime` 或 `Sources/NextFramePlayerCompatibilityCore`。原生锁版本超出基线或相同版本提交不符时报告 `channel-mismatch` 并使任务失败。此方法仅比较本地受检清单，不自行下载；离线或检查失败时不宣称最新。可复用工作流会从 Kit `main` 检出版本清单及检查脚本，接入方须信任该仓库的更新。将调用处的 `@main` 改为提交 SHA 只固定工作流定义，**不会固定**其从 `main` 检出的脚本；需要固定全部执行代码的宿主须另外审核和维护自己的固定方案。版本基线更新时必须同时推送冻结标签和清单，并确保标签指向清单里的提交。
+锁若暂时位于其他分支，可在 `uses` 下加 `with: {host-ref: "分支名"}`；工作流本身仍需存在于默认分支，定时运行才会生效。也可在 Kit 仓库执行 `python3 Scripts/check-kit-host-update.py --manifest KitVersion.json --lock /path/to/NextFramePlayerKit.lock.json`，输出 `outdated`、`current`、`ahead`、`mismatch`、`native-snapshot` 或 `channel-mismatch`。原生通道的 `latest` 对应 `nativeBaseline`，`catalog_latest` 显示全局版本。批准基线的标签提交需要匹配，原生目标树不得包含 `CompatibilityRuntime` 或 `Sources/NextFramePlayerCompatibilityCore`。原生锁版本超出基线或相同版本提交不符时报告 `channel-mismatch` 并使任务失败。此方法仅比较本地受检清单，不自行下载；离线或检查失败时不宣称最新。可复用工作流会从 Kit `main` 检出版本清单及检查脚本，接入方须信任该仓库的更新。将调用处的 `@main` 改为提交 SHA 只固定工作流定义，**不会固定**其从 `main` 检出的脚本；需要固定全部执行代码的宿主须另外审核和维护自己的固定方案。版本基线更新时必须同时推送冻结标签和清单，并确保标签指向清单里的提交。
 
 #### 新增 GitHub 宿主接入清单
 
@@ -181,7 +181,7 @@ bash Scripts/kit-host-upgrade.sh \
     --to 0.2.0 --force --write-lock
 ```
 
-脚本接受 `0.2.0`、`v0.2.0`、`Kit-v0.2.0`（兼容旧标签 `Kit-0.2.0`）或 commit；锁文件统一记录标准版本号。省略 `--to` 时采用宿主所在通道的基线。原生通道只接受批准的原生标签对应提交，并核对兼容引擎目录；`--force` 也不能跨通道。默认使用构建输入与冻结目标完全一致的现有 Kit 工作树，可复用构建缓存；如源码不同或有未提交改动，`--checkout` 将从冻结提交生成独立临时源码快照，共享工作树保持原分支。随后核对旧锁文件、实际 SwiftPM 清单，执行构建与测试，成功后写锁文件。
+脚本接受 `0.2.0`、`v0.2.0`、`Kit-v0.2.0`（兼容旧标签 `Kit-0.2.0`）或 commit；锁文件统一记录标准版本号。省略 `--to` 时采用宿主所在通道的基线。原生通道只接受批准的原生标签对应提交或该宿主已登记的精确原生快照，并核对兼容引擎目录；`--force` 也不能跨通道或将固定快照降至更早的批准基线。默认使用构建输入与冻结目标完全一致的现有 Kit 工作树，可复用构建缓存；如源码不同或有未提交改动，`--checkout` 将从冻结提交生成独立临时源码快照，共享工作树保持原分支。随后核对旧锁文件、实际 SwiftPM 清单，执行构建与测试，成功后写锁文件。
 
 默认构建和测试均使用 `--disable-sandbox --manifest-cache local`，缓存优先保存在宿主的 `.build/`。宿主可用 `--build-cmd`、`--test-cmd` 指定自己的构建参数和测试命令（包括夹具环境）；`--log` 指定完整本地回归日志。真实媒体测试应提供宿主规定的合成或授权夹具。`--skip-test` 仅用于版本和锁文件校验，不能写版本锁。
 

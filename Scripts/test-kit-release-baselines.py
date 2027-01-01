@@ -36,6 +36,10 @@ class ReleaseBaselineTests(unittest.TestCase):
         (self.repo / 'Package.swift').write_text('// synthetic full update\n')
         self.next_full = self.freeze('0.3.2')
         self.git('switch', '--detach', self.native['baselineCommit'])
+        (self.repo / 'Package.swift').write_text('// synthetic untagged native snapshot\n')
+        self.git('add', 'Package.swift')
+        self.git('commit', '-qm', 'native snapshot')
+        self.snapshot = self.git('rev-parse', 'HEAD')
         (self.repo / 'Package.swift').write_text('// synthetic newer native fixture\n')
         self.next_native = self.freeze('0.2.3')
         self.git('switch', '-')
@@ -116,6 +120,33 @@ class ReleaseBaselineTests(unittest.TestCase):
         candidate = copy.deepcopy(self.manifest)
         candidate['integratedHosts'][0].update(kitVersion='0.3.1', kitTag='Kit-v0.3.1',
                                                kitCommit=self.full['baselineCommit'])
+        self.run_check(candidate, expected='contains compatibility engine paths')
+
+    def test_native_snapshot_registration_and_future_reminder(self):
+        candidate = copy.deepcopy(self.manifest)
+        host = {'host': 'SnapshotHost', 'repository': 'ixiehao/SnapshotHost', 'updateChannel': 'native',
+                'kitVersion': 'unversioned', 'kitCommit': self.snapshot}
+        candidate['integratedHosts'].append(host)
+        self.run_check(candidate)
+        self.git('add', 'KitVersion.json')
+        self.git('commit', '-qm', 'register verified snapshot')
+        self.previous = self.git('rev-parse', 'HEAD')
+        lock = self.repo / 'host-lock.json'
+        lock.write_text(json.dumps(host))
+        command = [sys.executable, '-B', str(SCRIPTS / 'check-kit-host-update.py'),
+                   '--manifest', str(self.repo / 'KitVersion.json'), '--lock', str(lock),
+                   '--repository', 'ixiehao/SnapshotHost']
+        for manifest, status, target in (
+            (candidate, 'native-snapshot', '0.2.2'),
+            (candidate | self.next_full, 'native-snapshot', '0.2.2'),
+            (candidate | {'nativeBaseline': self.next_native}, 'outdated', '0.2.3'),
+        ):
+            self.run_check(manifest)
+            result = json.loads(subprocess.check_output(command, text=True))
+            self.assertEqual((result['status'], result['channel'], result['latest']), (status, 'native', target))
+        lock.write_text(json.dumps(host | {'kitCommit': self.next_native['baselineCommit']}))
+        self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
+        candidate['integratedHosts'][-1]['kitCommit'] = self.full['baselineCommit']
         self.run_check(candidate, expected='contains compatibility engine paths')
 
     def test_other_host_registration_can_change_with_full_release(self):
