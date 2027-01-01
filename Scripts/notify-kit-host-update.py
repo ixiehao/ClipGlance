@@ -12,6 +12,9 @@ def gh(*args):
 
 def main():
     data = json.load(sys.stdin)
+    if data["status"] == "channel-mismatch":
+        print(f"Native channel lock mismatch: review {data['current']} against approved native Kit {data['latest']}.", file=sys.stderr)
+        return 2
     if data["status"] not in ("outdated", "mismatch"):
         print(f"Kit status: {data['status']}")
         return
@@ -41,4 +44,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())

@@ -13,7 +13,8 @@ if [[ "$#" -gt 1 ]]; then
     exit 2
 fi
 
-KIT="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+KIT="${1:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 cd "$KIT"
 KIT=$(pwd -P)
 MANIFEST="$KIT/KitVersion.json"
@@ -33,7 +34,8 @@ for host in manifest["integratedHosts"]:
     if type(contains) is not bool:
         raise ValueError(f"{host['host']}: publicReleaseContainsKit must be boolean")
     state = "已包含 Kit" if contains else "尚未包含 Kit"
-    print(f"{host['host']} · {host['branch']} · {host['kitCommit']} · {host['publicRelease']} · {state}")
+    channel = host.get("updateChannel", "latest")
+    print(f"{host['host']} · {host['branch']} · {host['kitCommit']} · {host['publicRelease']} · {state} · 更新通道 {channel}")
 PYTHON
 }
 
@@ -69,8 +71,10 @@ else
 fi
 
 printf '\n== 已登记宿主及实际版本锁 ==\n'
-python3 - "$MANIFEST" "$KIT" <<'PY'
+python3 -B - "$MANIFEST" "$KIT" "$SCRIPT_DIR" <<'PY'
 import json, pathlib, subprocess, sys
+sys.path.insert(0, sys.argv[3])
+from kit_update_policy import select_baseline
 manifest = json.loads(pathlib.Path(sys.argv[1]).read_text())
 workspace = pathlib.Path(sys.argv[2]).parent
 for host in manifest.get("integratedHosts", []):
@@ -107,6 +111,16 @@ for host in manifest.get("integratedHosts", []):
         continue
     symbol = "✅" if commit == host["kitCommit"] else "⚠️"
     print(f"    {symbol} 实际锁 Kit {version} ({commit[:9]}) · 宿主 HEAD {head[:9]} · {lock.get('verifiedAt','未知日期')}")
-    if commit != manifest["baselineCommit"]:
-        print(f"    ℹ️ 与当前 Kit 基线 {manifest['version']} ({manifest['baselineCommit'][:9]}) 不同，请检查是否需要升级")
+    try:
+        channel, baseline = select_baseline(manifest, lock, host.get("repository"))
+    except (ValueError, KeyError, TypeError) as exc:
+        print(f"    ⚠️ 宿主更新通道无效: {exc}")
+        continue
+    if channel == "native":
+        if version == baseline["version"] and commit == baseline["baselineCommit"]:
+            print(f"    ✅ 轻量原生通道 Kit {version} 已是批准基线（全局 Kit {manifest['version']} 不适用于此通道）")
+        else:
+            print(f"    ⚠️ 实际锁与轻量原生通道批准基线 {baseline['version']} ({baseline['baselineCommit'][:9]}) 不同")
+    elif commit != baseline["baselineCommit"]:
+        print(f"    ℹ️ 与当前 Kit 基线 {baseline['version']} ({baseline['baselineCommit'][:9]}) 不同，请检查是否需要升级")
 PY

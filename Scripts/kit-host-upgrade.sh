@@ -58,9 +58,12 @@ KIT=$(cd "$KIT" && pwd -P) || fail "Kit 目录不可访问"
 # 当前脚本所在控制仓的清单可以晚于被检出的冻结源码标签。
 MANIFEST="$KIT/KitVersion.json"
 [[ -f "$MANIFEST" ]] || MANIFEST="$DEFAULT_KIT/KitVersion.json"
+HOST_LOCK="$HOST/NextFramePlayerKit.lock.json"
+HOST_REPOSITORY=$(git -C "$HOST" config --get remote.origin.url || true)
+POLICY=$(python3 "$SCRIPT_DIR/kit_update_policy.py" --manifest "$MANIFEST" --lock "$HOST_LOCK" --repository "$HOST_REPOSITORY") || fail "无法校验宿主 Kit 更新通道"
+CHANNEL=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["channel"])' <<< "$POLICY")
 if [[ -z "$TO" ]]; then
-    [[ -f "$MANIFEST" ]] || fail "未找到版本清单，请使用 --to 指定目标"
-    TO=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$MANIFEST")
+    TO=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["baseline"]["version"])' <<< "$POLICY")
 fi
 
 # ---------- 1. 解析目标与规范版本号 ----------
@@ -88,6 +91,12 @@ else
     done < <(git -C "$KIT" tag --points-at "$TARGET")
     [[ -n "$VERSION" ]] || VERSION="unversioned"
 fi
+if [[ "$CHANNEL" == native ]]; then
+    APPROVED=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["baseline"]["baselineCommit"])' <<< "$POLICY")
+    APPROVED_VERSION=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["baseline"]["version"])' <<< "$POLICY")
+    [[ "$TARGET" == "$APPROVED" && "$VERSION" == "$APPROVED_VERSION" ]] || fail "宿主使用轻量原生 Kit 通道，仅允许已批准的 Kit $APPROVED_VERSION ($APPROVED)；--force 不改变通道"
+    [[ -z "$(git -C "$KIT" ls-tree --name-only "$TARGET" Sources/NextFramePlayerCompatibilityCore CompatibilityRuntime)" ]] || fail "原生通道目标包含兼容引擎组件"
+fi
 printf '[1/5] 目标 Kit %s%s → %s\n' "$VERSION" "${TAG:+ ($TAG)}" "$TARGET"
 
 # ---------- 2. 校验冻结输入或生成独立快照 ----------
@@ -106,7 +115,6 @@ else
 fi
 
 # ---------- 3. 核对宿主锁文件 ----------
-HOST_LOCK="$HOST/NextFramePlayerKit.lock.json"
 HOST_HEAD=$(git -C "$HOST" rev-parse HEAD)
 # The lock attests the source commit. A commit containing only this lock does
 # not change that source or force an endless sequence of new lock commits.
