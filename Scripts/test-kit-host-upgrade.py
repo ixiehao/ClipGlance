@@ -96,6 +96,37 @@ else:
         self.assertEqual(self.git(self.kit, "rev-parse", "HEAD").strip(), self.control_head)
         self.assertEqual(self.source.read_text(), "changed after the frozen version")
 
+    def test_native_channel_blocks_full_kit_even_with_force(self):
+        (self.kit / "CompatibilityRuntime").mkdir()
+        (self.kit / "CompatibilityRuntime" / "fixture.txt").write_text("compatibility fixture")
+        self.commit(self.kit, "full kit")
+        full = self.git(self.kit, "rev-parse", "HEAD").strip()
+        self.git(self.kit, "tag", "Kit-v0.3.1", full)
+        (self.kit / "KitVersion.json").write_text(json.dumps({
+            "version": "0.3.1", "baselineCommit": full, "tag": "Kit-v0.3.1",
+            "nativeBaseline": {"version": "0.1.0", "baselineCommit": self.target, "tag": "Kit-v0.1.0"},
+        }))
+        self.commit(self.kit, "select native channel")
+        self.lock.write_text(json.dumps({"kitVersion": "0.1.0", "kitCommit": self.target, "updateChannel": "native"}))
+        original = self.lock.read_bytes()
+        result = self.run_upgrade("--checkout", "--skip-test")
+        self.assert_success(result)
+        self.assertIn(self.target, result.stdout)
+        for target in ("0.3.1", full):
+            result = self.run_upgrade("--to", target, "--force", "--checkout", "--skip-test")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("--force", result.stderr)
+            self.assertEqual(self.lock.read_bytes(), original)
+        self.commit(self.host, "record native channel")
+        self.assert_success(self.run_upgrade("--checkout", "--write-lock", "--build-cmd", "true", "--test-cmd", "true"))
+        self.assertEqual(json.loads(self.lock.read_text())["updateChannel"], "native")
+        # Even a mistaken native-baseline declaration cannot select a tree
+        # containing the compatibility runtime.
+        (self.kit / "KitVersion.json").write_text(json.dumps({"version": "0.3.1", "nativeBaseline": {"version": "0.3.1", "baselineCommit": full, "tag": "Kit-v0.3.1"}}))
+        result = self.run_upgrade("--checkout", "--force", "--skip-test")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("兼容引擎", result.stderr)
+
     def test_wrong_switch_and_failed_build_cannot_write_lock(self):
         bad_switch = self.run_upgrade("--to", "0.1.0", "--write-lock", "--build-cmd", "true", "--test-cmd", "true", env="WRONG_SWITCH")
         self.assertNotEqual(bad_switch.returncode, 0)

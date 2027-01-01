@@ -24,7 +24,7 @@ jobs:
           path: host
       - uses: actions/checkout@v4
         with:
-          repository: ixiehao/NextFramePlayer
+          repository: ixiehao/ClipGlance
           ref: main
           path: kit
       - name: Compare published baseline and host lock; notify once per version
@@ -32,10 +32,14 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 kit/Scripts/check-kit-host-update.py --manifest kit/KitVersion.json --lock host/NextFramePlayerKit.lock.json > "$RUNNER_TEMP/kit-status.json"
+          python3 kit/Scripts/check-kit-host-update.py --manifest kit/KitVersion.json --lock host/NextFramePlayerKit.lock.json --repository "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/kit-status.json"
           cat "$RUNNER_TEMP/kit-status.json"
           tag=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tag"])' "$RUNNER_TEMP/kit-status.json")
           expected=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["latest_commit"])' "$RUNNER_TEMP/kit-status.json")
           git -C kit fetch --no-tags origin "refs/tags/$tag:refs/tags/$tag"
           test "$(git -C kit rev-parse "refs/tags/$tag^{commit}")" = "$expected"
+          channel=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["channel"])' "$RUNNER_TEMP/kit-status.json")
+          if [[ "$channel" == native ]]; then
+            test -z "$(git -C kit ls-tree --name-only "$expected" Sources/NextFramePlayerCompatibilityCore CompatibilityRuntime)"
+          fi
           python3 kit/Scripts/notify-kit-host-update.py < "$RUNNER_TEMP/kit-status.json"
