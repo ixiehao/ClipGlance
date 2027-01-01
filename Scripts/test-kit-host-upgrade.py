@@ -96,6 +96,34 @@ else:
         self.assertEqual(self.git(self.kit, "rev-parse", "HEAD").strip(), self.control_head)
         self.assertEqual(self.source.read_text(), "changed after the frozen version")
 
+    def test_native_snapshot_default_and_upgrade_cannot_downgrade(self):
+        self.source.write_text("newer native snapshot")
+        self.commit(self.kit, "untagged native snapshot")
+        snapshot = self.git(self.kit, "rev-parse", "HEAD").strip()
+        self.git(self.host, "remote", "add", "origin", "https://github.com/example/NativeHost.git")
+        locked = {"kitVersion": "unversioned", "kitCommit": snapshot, "updateChannel": "native"}
+        self.lock.write_text(json.dumps(locked))
+        self.commit(self.host, "record native snapshot")
+        manifest = {"version": "0.1.0", "nativeBaseline": {"version": "0.1.0", "tag": "Kit-v0.1.0", "baselineCommit": self.target},
+                    "integratedHosts": [locked | {"repository": "example/NativeHost"}]}
+        (self.kit / "KitVersion.json").write_text(json.dumps(manifest))
+        self.commit(self.kit, "register snapshot")
+        result = self.run_upgrade("--checkout", "--skip-test")
+        self.assert_success(result)
+        self.assertIn(f"Kit unversioned ({snapshot})", result.stdout)
+        result = self.run_upgrade("--to", "0.1.0", "--force", "--checkout", "--skip-test")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("禁止降级", result.stderr)
+        self.source.write_text("approved native successor")
+        self.commit(self.kit, "new native release")
+        successor = self.git(self.kit, "rev-parse", "HEAD").strip()
+        self.git(self.kit, "tag", "Kit-v0.1.1", successor)
+        manifest["nativeBaseline"] = {"version": "0.1.1", "tag": "Kit-v0.1.1", "baselineCommit": successor}
+        (self.kit / "KitVersion.json").write_text(json.dumps(manifest))
+        result = self.run_upgrade("--force", "--checkout", "--skip-test")
+        self.assert_success(result)
+        self.assertIn("Kit 0.1.1", result.stdout)
+
     def test_native_channel_blocks_full_kit_even_with_force(self):
         (self.kit / "CompatibilityRuntime").mkdir()
         (self.kit / "CompatibilityRuntime" / "fixture.txt").write_text("compatibility fixture")

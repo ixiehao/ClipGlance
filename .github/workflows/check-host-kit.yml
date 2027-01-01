@@ -26,6 +26,7 @@ jobs:
         with:
           repository: ixiehao/ClipGlance
           ref: main
+          fetch-depth: 0
           path: kit
       - name: Compare published baseline and host lock; notify once per version
         env:

@@ -31,7 +31,7 @@ def main():
             return
     body = (
         f"This repository locks NextFramePlayerKit {data['current']} (`{data['current_commit']}`). "
-        f"The published baseline is {data['latest']} (`{data['latest_commit']}`, `{data['tag']}`).\n\n"
+        f"The published {data.get('channel', 'latest')} channel baseline is {data['latest']} (`{data['latest_commit']}`, `{data['tag']}`).\n\n"
         "- [ ] Review the [Kit integration and upgrade guide](https://github.com/ixiehao/ClipGlance/blob/main/docs/Kit%E6%8E%A5%E5%85%A5%E4%B8%8E%E6%9B%B4%E6%96%B0%E8%A7%84%E8%8C%83.md) and release notes.\n"
         "- [ ] Upgrade the dependency and lock only after host-specific build and regression checks pass.\n"
         "- [ ] Verify all Kit license texts in the final host distribution.\n\n"

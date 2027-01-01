@@ -74,7 +74,7 @@ printf '\n== 已登记宿主及实际版本锁 ==\n'
 python3 -B - "$MANIFEST" "$KIT" "$SCRIPT_DIR" <<'PY'
 import json, pathlib, subprocess, sys
 sys.path.insert(0, sys.argv[3])
-from kit_update_policy import select_baseline
+from kit_update_policy import native_snapshot, select_baseline, snapshot_status
 manifest = json.loads(pathlib.Path(sys.argv[1]).read_text())
 workspace = pathlib.Path(sys.argv[2]).parent
 for host in manifest.get("integratedHosts", []):
@@ -113,11 +113,15 @@ for host in manifest.get("integratedHosts", []):
     print(f"    {symbol} 实际锁 Kit {version} ({commit[:9]}) · 宿主 HEAD {head[:9]} · {lock.get('verifiedAt','未知日期')}")
     try:
         channel, baseline = select_baseline(manifest, lock, host.get("repository"))
-    except (ValueError, KeyError, TypeError) as exc:
+        snapshot = native_snapshot(manifest, lock, host.get("repository"), channel)
+        snapshot_state = snapshot_status(sys.argv[2], snapshot, baseline["baselineCommit"]) if snapshot else None
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as exc:
         print(f"    ⚠️ 宿主更新通道无效: {exc}")
         continue
     if channel == "native":
-        if version == baseline["version"] and commit == baseline["baselineCommit"]:
+        if snapshot_state:
+            print(f"    ✅ 已登记原生固定快照 {commit[:9]} · 状态 {snapshot_state} · 已批准原生版本 {baseline['version']}")
+        elif version == baseline["version"] and commit == baseline["baselineCommit"]:
             print(f"    ✅ 轻量原生通道 Kit {version} 已是批准基线（全局 Kit {manifest['version']} 不适用于此通道）")
         else:
             print(f"    ⚠️ 实际锁与轻量原生通道批准基线 {baseline['version']} ({baseline['baselineCommit'][:9]}) 不同")
