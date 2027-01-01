@@ -94,6 +94,8 @@ Kit 版本与 App 构建版本**分开编号**：
 
 ### 3.2 基线冻结规则
 
+`Scripts/check-kit-release-baselines.py --previous-ref origin/main` 检查当前清单相对于已发布清单的变更，并核验两条通道的 Git 标签及原生目标树。GitHub 的 `Protect native Kit baseline` 检查在 PR 中以目标分支提交为比较基准，在 main 推送中以前一提交为基准。全局 Kit 版本、标签或冻结提交一旦变化，原生 `nativeBaseline` 与现有原生宿主登记必须保持完全一致；独立的原生基线提升需要更高的新版本、原生源码树和匹配的冻结标签。该检查也拒绝删除原生基线、移除原生宿主通道或将兼容引擎提交登记为原生目标。
+
 - 一个 Kit 版本对应一个经过验收的冻结源码 commit。冻结源码、执行宿主回归并记录标签和清单；既有版本标签保持不变。清单和升级脚本可以位于此后提交，源代码标签无须包含它们。
 - `Scripts/kit-status.sh` 比较 `Package.swift`、`Package.resolved`（如有）、`Sources/NextFramePlayerKit` 与 `Vendor` 的实际构建输入及工作树改动，同时显示登记宿主的真实锁文件状态。仅文档、脚本、清单变化不触发 Kit 新版本。
 - 冻结提交必须包含 `LICENSE`、`Vendor/MediaPlayback/LICENSE`、`Sources/NextFramePlayerKit/Resources/Tabler/LICENSE.txt`。分别是 NextFramePlayer contributors、MediaPlayback contributors、Paweł Kuna 的 MIT 许可；来源分别为项目根许可（`839b0ff`）、随原始供应商快照保留的许可和 Tabler Icons Outline v3.57.0 随附许可（后两者见 `3565e65`、[NOTICE](NOTICE.md)）。

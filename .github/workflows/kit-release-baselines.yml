@@ -1,0 +1,27 @@
+name: Kit release baselines
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Protect native Kit baseline
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Verify Kit version tags and channel transition
+        env:
+          PREVIOUS_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: python3 -B Scripts/check-kit-release-baselines.py --previous-ref "$PREVIOUS_REF"
+      - name: Test release channel safeguards
+        run: python3 -B Scripts/test-kit-release-baselines.py

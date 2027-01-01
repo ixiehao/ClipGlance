@@ -30,7 +30,7 @@ python3 -B Scripts/verify.py qa
 python3 -B Scripts/verify.py checks
 ```
 
-这个入口运行官网校验、Kit 升级与更新提醒脚本测试、维护入口自身的回归测试，以及暂存区和工作树的 `git diff --check`。Kit 登记发行与本机版本锁状态同时打印，并以 `informational` 记录。实际宿主业务验收、公开发行回读、真实 App 操作和安装包验证仍使用对应的原有入口。每次运行的日志和摘要保存在 `.build/qa-results/verify-checks-*/`。
+这个入口运行官网校验、Kit 升级与更新提醒脚本测试、版本发布通道检查及其回归测试、维护入口自身的回归测试，以及暂存区和工作树的 `git diff --check`。Kit 登记发行与本机版本锁状态同时打印，并以 `informational` 记录。实际宿主业务验收、公开发行回读、真实 App 操作和安装包验证仍使用对应的原有入口。每次运行的日志和摘要保存在 `.build/qa-results/verify-checks-*/`。
 
 ## 二、夹具清单
 
