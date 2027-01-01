@@ -45,7 +45,7 @@ ClipGlance 是免费、MIT 许可的 macOS 视频播放器，为必须停在某�
 
 ## 源码
 
-- [GitHub](https://github.com/ixiehao/ClipGlance) · [MIT 许可](https://github.com/ixiehao/ClipGlance/blob/main/LICENSE) · [第三方声明](https://github.com/ixiehao/ClipGlance/blob/main/NOTICE.md)
+- [GitHub](https://github.com/ixiehao/ClipGlance) · [MIT 许可](https://github.com/ixiehao/ClipGlance/blob/main/LICENSE) · [第三方声明](https://github.com/ixiehao/ClipGlance/blob/main/docs/NOTICE.md)
 - [v0.1.0 发布页](https://github.com/ixiehao/ClipGlance/releases/tag/v0.2.0)
 
 ## 演示素材

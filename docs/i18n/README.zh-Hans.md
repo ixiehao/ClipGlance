@@ -4,9 +4,9 @@
 
 **快速浏览视频，精确找到画面。** 轻量、原生的 macOS 播放器，基于 AVFoundation：时间轴下方是一条真实解码的胶片预览，触控板拖动跟得上手，点哪一帧就停在哪一帧。同一个播放器也是 Swift 包 **NextFramePlayerKit**，可以嵌进你自己的 Mac 应用。
 
-[官网](https://ixiehao.github.io/ClipGlance/zh/) · [English](README.md) · [日本語](README.ja.md) · [源代码](https://github.com/ixiehao/ClipGlance) · [报告问题](https://github.com/ixiehao/ClipGlance/issues/new/choose)
+[官网](https://ixiehao.github.io/ClipGlance/zh/) · [English](../../README.md) · [日本語](README.ja.md) · [源代码](https://github.com/ixiehao/ClipGlance) · [报告问题](https://github.com/ixiehao/ClipGlance/issues/new/choose)
 
-<img src="website/assets/player-full.webp" width="880" alt="ClipGlance 主窗口：暂停的《Tears of Steel》画面，下方是八格胶片预览，右侧为播放列表侧栏与音量控件">
+<img src="../../website/assets/player-full.webp" width="880" alt="ClipGlance 主窗口：暂停的《Tears of Steel》画面，下方是八格胶片预览，右侧为播放列表侧栏与音量控件">
 
 > **演示视频署名：**《Tears of Steel》（2012）© Blender Foundation / Blender Institute，采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 许可。上方截图、官网图片与分享卡均使用该视频的画面。
 
@@ -60,13 +60,13 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
     .onDisappear { session.close() }
 ```
 
-固定的 `1951fbc` 是标签 **Kit-v0.3.1** 的提交。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](docs/README.md) 与 [Kit 接入与更新规范](docs/Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
+固定的 `1951fbc` 是标签 **Kit-v0.3.1** 的提交。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](../README.md) 与 [Kit 接入与更新规范](../Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
 
 ### 接入的软件
 
 | | ClipArray | ClipLocate | MP4Flow |
 | --- | --- | --- | --- |
-| 截图 | <img src="website/assets/hosts/shotmap-zh.webp" width="230" alt="ClipArray 工作区：视频分镜网格与审片界面"> | <img src="website/assets/hosts/videolocator.webp" width="230" alt="ClipLocate 素材库窗口，列出本地视频文件"> | <img src="website/assets/hosts/mp4flow.webp" width="230" alt="MP4Flow 转换队列与裁剪预览"> |
+| 截图 | <img src="../../website/assets/hosts/shotmap-zh.webp" width="230" alt="ClipArray 工作区：视频分镜网格与审片界面"> | <img src="../../website/assets/hosts/videolocator.webp" width="230" alt="ClipLocate 素材库窗口，列出本地视频文件"> | <img src="../../website/assets/hosts/mp4flow.webp" width="230" alt="MP4Flow 转换队列与裁剪预览"> |
 | 用途 | 视频分镜与帧表，播放器直接嵌在审片工作区 | 用描述搜索本地素材，结果在同一个胶片预览里打开并回写标签 | MP4 转换与轻量剪辑，用播放器做裁剪预览与逐帧核对 |
 | 链接 | [github.com/ixiehao/ShotMap](https://github.com/ixiehao/ClipArray) | [github.com/ixiehao/VideoLocator](https://github.com/ixiehao/ClipLocate) | [github.com/ixiehao/MP4Flow](https://github.com/ixiehao/MP4Flow) |
 
@@ -90,7 +90,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
 ## 系统要求与已知限制
 
 - **系统**：macOS 13.0 或更新，Apple 芯片或 Intel。
-- **格式**：AVFoundation 能解的格式——H.264、标签为 `hvc1` 的 HEVC、ProRes、MPEG-2 能播；MKV、WebM、AVI、WMV、FLV 与标签为 `hev1` 的 HEVC 不能。实测表见[官网](https://ixiehao.github.io/ClipGlance/zh/#formats)与 [TESTING](docs/TESTING.md)。
+- **格式**：AVFoundation 能解的格式——H.264、标签为 `hvc1` 的 HEVC、ProRes、MPEG-2 能播；MKV、WebM、AVI、WMV、FLV 与标签为 `hev1` 的 HEVC 不能。实测表见[官网](https://ixiehao.github.io/ClipGlance/zh/#formats)与 [TESTING](../TESTING.md)。
 - Developer ID 签名并通过 Apple 公证.
 - Intel 安装包在 Rosetta 下通过真实入口测试；实体 Intel 及旧版支持系统尚未验收。
 - **未测**：HDR10 / 10-bit 颜色是否正确、杜比视界；复杂 ASS/SSA 排版按样式文本播放。
@@ -98,7 +98,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
 
 ## 反馈与源码
 
-遇到问题请附上 macOS 版本、Mac 机型和文件类型到 [Issues](https://github.com/ixiehao/ClipGlance/issues/new/choose) 反馈；测试记录与兼容矩阵见 [TESTING](docs/TESTING.md)。
+遇到问题请附上 macOS 版本、Mac 机型和文件类型到 [Issues](https://github.com/ixiehao/ClipGlance/issues/new/choose) 反馈；测试记录与兼容矩阵见 [TESTING](../TESTING.md)。
 
 已验证工具链为 Xcode 27.2、Swift 6.4.2（Swift tools 5.9），无外部 SwiftPM 依赖。
 
@@ -108,10 +108,10 @@ bash Scripts/package-dmg.sh         # 生成 DMG 到 dist/
 swift test --disable-sandbox        # 先跑 Scripts/make-fixtures.sh
 ```
 
-打包细节见[开发文档](docs/README.md)；可复现范围（应用包逐字节一致，镜像哈希随构建时刻变化）见[安装包构建](docs/INSTALLER-BUILD.md)。
+打包细节见[开发文档](../README.md)；可复现范围（应用包逐字节一致，镜像哈希随构建时刻变化）见[安装包构建](../INSTALLER-BUILD.md)。
 
 ## 许可
 
-[MIT](LICENSE)。第三方组件与图标见 [NOTICE](NOTICE.md)：MediaPlayback（MIT）、Tabler Icons Outline v3.57.0（MIT）。三份许可证全文随应用包分发，可在「关于 ClipGlance → 许可与致谢」离线阅读。
+[MIT](../../LICENSE)。第三方组件与图标见 [NOTICE](../NOTICE.md)：MediaPlayback（MIT）、Tabler Icons Outline v3.57.0（MIT）。三份许可证全文随应用包分发，可在「关于 ClipGlance → 许可与致谢」离线阅读。
 
 - 官网与 README 演示图及分享卡中的视频素材为《Tears of Steel》（2012）© Blender Foundation / Blender Institute，采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 许可（[项目页](https://mango.blender.org/)）。该视频不随应用分发。

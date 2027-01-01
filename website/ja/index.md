@@ -45,7 +45,7 @@ Mac のチップに合う ZIP を展開し、アプリを「アプリケーシ�
 
 ## ソース
 
-- [GitHub](https://github.com/ixiehao/ClipGlance) · [MIT ライセンス](https://github.com/ixiehao/ClipGlance/blob/main/LICENSE) · [サードパーティ通知](https://github.com/ixiehao/ClipGlance/blob/main/NOTICE.md)
+- [GitHub](https://github.com/ixiehao/ClipGlance) · [MIT ライセンス](https://github.com/ixiehao/ClipGlance/blob/main/LICENSE) · [サードパーティ通知](https://github.com/ixiehao/ClipGlance/blob/main/docs/NOTICE.md)
 - [v0.1.0 リリース](https://github.com/ixiehao/ClipGlance/releases/tag/v0.2.0)
 
 ## デモ映像

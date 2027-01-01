@@ -4,7 +4,7 @@
 
 **Browse fast, land on the exact frame.** A lightweight native macOS player built on AVFoundation: a decoded filmstrip under the timeline, trackpad scrubbing that keeps up, and seeking that stops on the frame you clicked. The same player ships as **NextFramePlayerKit**, a Swift package you can embed in your own Mac app.
 
-[Website](https://ixiehao.github.io/ClipGlance/) · [简体中文](README.zh-Hans.md) · [日本語](README.ja.md) · [Source](https://github.com/ixiehao/ClipGlance) · [Report an issue](https://github.com/ixiehao/ClipGlance/issues/new/choose)
+[Website](https://ixiehao.github.io/ClipGlance/) · [简体中文](docs/i18n/README.zh-Hans.md) · [日本語](docs/i18n/README.ja.md) · [Source](https://github.com/ixiehao/ClipGlance) · [Report an issue](https://github.com/ixiehao/ClipGlance/issues/new/choose)
 
 <img src="website/assets/player-full.webp" width="880" alt="ClipGlance main window: a paused frame of Tears of Steel above a filmstrip of eight thumbnails, with the playlist sidebar and volume controls on the right">
 
@@ -112,6 +112,6 @@ Packaging details are in the [development docs](docs/README.md); what is and is 
 
 ## License
 
-[MIT](LICENSE). Third-party components and icons are listed in [NOTICE](NOTICE.md): MediaPlayback (MIT) and Tabler Icons Outline v3.57.0 (MIT). All license texts ship inside the app bundle under *About ClipGlance → Licenses*.
+[MIT](LICENSE). Third-party components and icons are listed in [NOTICE](docs/NOTICE.md): MediaPlayback (MIT) and Tabler Icons Outline v3.57.0 (MIT). All license texts ship inside the app bundle under *About ClipGlance → Licenses*.
 
 - Demo footage in the screenshots and share images is *Tears of Steel* (2012) © Blender Foundation / Blender Institute, used under [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ([project page](https://mango.blender.org/)). The footage is not bundled with the app.

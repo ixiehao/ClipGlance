@@ -61,7 +61,7 @@ This file describes the product site at https://ixiehao.github.io/ClipGlance/ an
 ## Licence and attribution
 
 - [MIT License](https://github.com/ixiehao/ClipGlance/blob/main/LICENSE): applies to ClipGlance, NextFramePlayerKit, the bundled MediaPlayback snapshot and Tabler Icons.
-- [Third-party notices](https://github.com/ixiehao/ClipGlance/blob/main/NOTICE.md).
+- [Third-party notices](https://github.com/ixiehao/ClipGlance/blob/main/docs/NOTICE.md).
 - Demo footage in the website screenshots and share cards: *Tears of Steel* (2012) © Blender Foundation / Blender Institute, used under CC BY 3.0 (https://creativecommons.org/licenses/by/3.0/; project page https://mango.blender.org/). The footage is not part of the app.
 - Author: ixiehao (https://github.com/ixiehao).
 

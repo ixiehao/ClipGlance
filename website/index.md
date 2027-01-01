@@ -45,7 +45,7 @@ The optional compatibility backend uses FFmpeg and libmpv under LGPL 2.1 or late
 
 ## Source
 
-- [GitHub](https://github.com/ixiehao/ClipGlance) · [MIT License](https://github.com/ixiehao/ClipGlance/blob/main/LICENSE) · [Third-party notices](https://github.com/ixiehao/ClipGlance/blob/main/NOTICE.md)
+- [GitHub](https://github.com/ixiehao/ClipGlance) · [MIT License](https://github.com/ixiehao/ClipGlance/blob/main/LICENSE) · [Third-party notices](https://github.com/ixiehao/ClipGlance/blob/main/docs/NOTICE.md)
 - [Release v0.1.0](https://github.com/ixiehao/ClipGlance/releases/tag/v0.2.0)
 
 ## Demo footage

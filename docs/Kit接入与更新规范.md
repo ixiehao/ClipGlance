@@ -94,7 +94,7 @@ Kit 版本与 App 构建版本**分开编号**：
 
 - 一个 Kit 版本对应一个经过验收的冻结源码 commit。冻结源码、执行宿主回归并记录标签和清单；既有版本标签保持不变。清单和升级脚本可以位于此后提交，源代码标签无须包含它们。
 - `Scripts/kit-status.sh` 比较 `Package.swift`、`Package.resolved`（如有）、`Sources/NextFramePlayerKit` 与 `Vendor` 的实际构建输入及工作树改动，同时显示登记宿主的真实锁文件状态。仅文档、脚本、清单变化不触发 Kit 新版本。
-- 冻结提交必须包含 `LICENSE`、`Vendor/MediaPlayback/LICENSE`、`Sources/NextFramePlayerKit/Resources/Tabler/LICENSE.txt`。分别是 NextFramePlayer contributors、MediaPlayback contributors、Paweł Kuna 的 MIT 许可；来源分别为项目根许可（`839b0ff`）、随原始供应商快照保留的许可和 Tabler Icons Outline v3.57.0 随附许可（后两者见 `3565e65`、[NOTICE](../NOTICE.md)）。
+- 冻结提交必须包含 `LICENSE`、`Vendor/MediaPlayback/LICENSE`、`Sources/NextFramePlayerKit/Resources/Tabler/LICENSE.txt`。分别是 NextFramePlayer contributors、MediaPlayback contributors、Paweł Kuna 的 MIT 许可；来源分别为项目根许可（`839b0ff`）、随原始供应商快照保留的许可和 Tabler Icons Outline v3.57.0 随附许可（后两者见 `3565e65`、[NOTICE](NOTICE.md)）。
 - 在最终冻结提交后执行 `bash Scripts/check-kit-license-archive.sh <完整提交>`；标签确定后执行 `bash Scripts/check-kit-license-archive.sh <完整提交> <标签名>`。脚本对提交和标签分别创建并解包新归档，核对路径、Git 内容和已审核文本的 SHA-256，在独立 SwiftPM 宿主中构建并使用 Kit，打包、解包并核对三份离线许可。缺失或变更均失败；合法更新许可时先核查来源和内容，再更新脚本中的哈希并记录。标签必须指向该提交。保存命令、提交、标签、环境和结果到维护记录；这项检查不代替各真实宿主的发行包验收。
 - SwiftPM 不保证把项目根许可和供应商许可放入宿主发行包。宿主打包时应从所用冻结源码复制这两份及 Tabler 许可，解包最终发行包，逐一核对可离线取得且与冻结源码相同；示例脚本的临时发行包不能代替真实宿主验包。
 - 旧 `Kit-v0.2.1`（`9ab121e`）源码归档缺根 `LICENSE`。该版本的项目 MIT 许可可从后续提交 `839b0ff` 的根 [LICENSE](../LICENSE) 取得；分发旧版本时单独附上该文本，以及旧归档自身的 MediaPlayback 和 Tabler 许可。保留旧标签、提交与已发布产物，不修改历史归档。
