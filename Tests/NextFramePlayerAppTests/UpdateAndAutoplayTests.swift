@@ -36,7 +36,7 @@ final class UpdateAndAutoplayTests: XCTestCase {
         XCTAssertEqual(UpdateChecker.interpret(response(302, url.absoluteString), endpoint: endpoint, current: "1.1.0"), .available("v1.2.0", url))
         XCTAssertEqual(UpdateChecker.interpret(response(302, url.absoluteString), endpoint: endpoint, current: "1.2.0"), .current)
         XCTAssertEqual(UpdateChecker.interpret(response(404), endpoint: endpoint, current: "1"), .noRelease)
-        XCTAssertEqual(UpdateChecker.interpret(response(302, "https://github.com/ixiehao/NextFramePlayer/releases"), endpoint: endpoint, current: "1"), .noRelease)
+        XCTAssertEqual(UpdateChecker.interpret(response(302, "https://github.com/ixiehao/ClipGlance/releases"), endpoint: endpoint, current: "1"), .noRelease)
         XCTAssertEqual(UpdateChecker.interpret(response(302, "https://example.com/ixiehao/NextFramePlayer/releases/tag/v9"), endpoint: endpoint, current: "1"), .failed)
         XCTAssertEqual(UpdateChecker.interpret(response(302, "https://github.com:8443/ixiehao/NextFramePlayer/releases/tag/v9"), endpoint: endpoint, current: "1"), .failed)
         XCTAssertEqual(UpdateChecker.interpret(response(302, "/ixiehao/NextFramePlayer/releases/tag/v2-beta"), endpoint: endpoint, current: "1"), .noRelease)

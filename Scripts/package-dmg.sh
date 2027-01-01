@@ -3,13 +3,14 @@
 #
 # One native image per architecture (arm64 = Apple Silicon, x86_64 = Intel).
 # The script never overwrites or merges existing artifacts: each target lands
-# in dist/NextFramePlayer-<version>-<platform>/ and a rebuild needs a new
+# in dist/ClipGlance-<version>-<platform>/ and a rebuild needs a new
 # --output-dir or a removed target directory.
 set -euo pipefail
 
 project_dir="$(cd "$(dirname "$0")/.." && pwd)"
 readonly project_dir
-readonly product_name="NextFramePlayer"
+product_name="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleDisplayName' "$project_dir/Packaging/Info.plist")"
+readonly product_name
 readonly executable_name="NextFramePlayer"
 version="$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$project_dir/Packaging/Info.plist")"
 readonly version
@@ -176,7 +177,7 @@ fi
 "$packaging_env/bin/python3" -m pip install --disable-pip-version-check -q -r Scripts/dmg-requirements.txt
 
 swift Scripts/create-dmg-background.swift "$background_path" "$require_arch"
-"$packaging_env/bin/dmgbuild" \
+"$packaging_env/bin/python3" -m dmgbuild \
   -s Scripts/dmg-settings.py \
   -D app="$app_path" \
   -D background="$background_path" \
@@ -189,12 +190,13 @@ if ! hdiutil attach -readonly -noverify -noautoopen -mountpoint "$validation_mou
   exit 1
 fi
 "$packaging_env/bin/python3" Scripts/verify_dmg_layout.py "$validation_mount" "$product_name.app"
+swift Scripts/verify-dmg-label-contrast.swift "$validation_mount/.background.png"
 codesign --verify --deep --strict --verbose=2 "$validation_mount/$product_name.app"
 if [[ "$(lipo -archs "$validation_mount/$product_name.app/Contents/MacOS/$executable_name")" != "$require_arch" ]]; then
   printf 'Mounted image carries an unexpected architecture.\n' >&2
   exit 1
 fi
-if [[ ! -f "$validation_mount/$product_name.app/Contents/Resources/$product_name-MIT.txt" ]]; then
+if [[ ! -f "$validation_mount/$product_name.app/Contents/Resources/NextFramePlayer-MIT.txt" ]]; then
   printf 'License text is missing from the mounted app.\n' >&2
   exit 1
 fi
@@ -212,7 +214,7 @@ def output(*args):
 
 with open(sys.argv[1], "w") as file:
     json.dump({
-        "product": "NextFramePlayer",
+        "product": "ClipGlance",
         "version": sys.argv[3],
         "build": sys.argv[4],
         "architecture": sys.argv[2],

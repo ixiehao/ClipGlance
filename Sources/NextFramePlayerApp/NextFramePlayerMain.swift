@@ -4,6 +4,14 @@ import SwiftUI
 import UniformTypeIdentifiers
 import NextFramePlayerKit
 
+enum PlayerAppBrand {
+    static let name = "ClipGlance"
+
+    @MainActor static var helpTitle: String {
+        PlayerText.string("NextFramePlayer Help").replacingOccurrences(of: "NextFramePlayer", with: name)
+    }
+}
+
 @main
 struct NextFramePlayerMain {
     @MainActor static func main() {
@@ -43,7 +51,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     private var helpWindow: HelpWindow?
     private let updateChecker = UpdateChecker()
     private var recentObserver: AnyCancellable?
-    private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer" }
+    private var name: String { Bundle.main.object(forInfoDictionaryKey: "CFBundleName") as? String ?? PlayerAppBrand.name }
 
     init(model: PlayerModel) {
         self.model = model
@@ -104,7 +112,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
             alert.beginSheetModal(for: window)
         }
         titleObserver = model.session.$url.sink { [weak self, weak window] url in
-            window?.title = url?.lastPathComponent ?? self?.name ?? "NextFramePlayer"
+            window?.title = url?.lastPathComponent ?? self?.name ?? PlayerAppBrand.name
             // A represented URL creates a document proxy icon in the titlebar.
             // The file name is rendered by RootView instead.
             window?.representedURL = nil
@@ -286,8 +294,6 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
         let file = NSMenu(title: PlayerText.string("File"))
         file.addItem(item(PlayerText.string("Open Video…"), action: #selector(openVideo), key: "o"))
-        file.addItem(item(PlayerText.string("Open with Compatibility Backend…"), action: #selector(openCompatibilityVideo)))
-        file.addItem(item(PlayerText.string("Open Current Video in Compatibility Mode"), action: #selector(openCurrentCompatibilityVideo)))
         let recent = NSMenu(title: PlayerText.string("Open Recent"))
         recent.delegate = self
         recentMenu = recent
@@ -426,8 +432,12 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         window.addItem(item(PlayerText.string("Show Video Info…"), action: #selector(toggleVideoInfo), key: "i"))
         addMenu(window, to: menu)
         let help = NSMenu(title: PlayerText.string("Help"))
-        help.addItem(item(PlayerText.string("NextFramePlayer Help"), action: #selector(openHelp)))
+        help.addItem(item(PlayerAppBrand.helpTitle, action: #selector(openHelp)))
         help.addItem(item(PlayerText.string("Check for Updates…"), action: #selector(checkForUpdates)))
+        help.addItem(.separator())
+        let compatibilityCopy = StandaloneCompatibility.copy(model.language)
+        help.addItem(item(compatibilityCopy.check, action: #selector(openComponentSettings)))
+        help.addItem(item(compatibilityCopy.download + "…", action: #selector(chooseCompatibilityEngine)))
         addMenu(help, to: menu)
         NSApp.mainMenu = menu
         NSApp.windowsMenu = window
@@ -522,8 +532,6 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
 
     func validateMenuItem(_ menuItem: NSMenuItem) -> Bool {
         switch menuItem.action {
-        case #selector(openCurrentCompatibilityVideo):
-            return model.session.url != nil
         case #selector(toggleSidebar):
             menuItem.title = PlayerText.string(model.showSidebar ? "Hide Sidebar" : "Show Sidebar")
         case #selector(toggleFilmstrip):
@@ -636,8 +644,11 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     }
 
     @objc private func openVideo() { model.chooseVideo() }
-    @objc private func openCompatibilityVideo() { model.chooseCompatibilityVideo() }
-    @objc private func openCurrentCompatibilityVideo() { model.openCurrentCompatibilityVideo() }
+    @objc private func openComponentSettings() { model.settingsSection = .components; openSettings() }
+    @objc private func chooseCompatibilityEngine() {
+        openComponentSettings()
+        if model.compatibilityEngineStatus != .ready { model.chooseCompatibilityEngine() }
+    }
     @objc private func addVideos() { model.chooseVideosForPlaylist() }
     @objc private func previous() { model.navigate(-1) }
     @objc private func next() { model.navigate(1) }
@@ -748,6 +759,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
     // MARK: - Build 14 commands
 
     @objc private func openSettings() {
+        model.refreshCompatibilityEngineStatus()
         if let settingsWindow {
             settingsWindow.title = PlayerText.string("Settings")
             settingsWindow.makeKeyAndOrderFront(nil)
@@ -756,7 +768,7 @@ final class PlayerAppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate
         let host = NSHostingView(rootView: SettingsView(model: model))
         host.layoutSubtreeIfNeeded()
         let fitted = host.fittingSize
-        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: max(420, fitted.width), height: max(120, fitted.height)),
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: max(760, fitted.width), height: max(560, fitted.height)),
                               styleMask: [.titled, .closable], backing: .buffered, defer: false)
         window.title = PlayerText.string("Settings")
         window.appearance = NSAppearance(named: .darkAqua)

@@ -1,4 +1,5 @@
 import Foundation
+import CoreGraphics
 import NextFramePlayerCompatibilityCore
 
 public enum BackendError: Error, Equatable { case unavailable, invalidTimeline, invalidInput, notReady, superseded, engine, timedOut, unconfirmedFrame }
@@ -70,6 +71,14 @@ public struct FrameCommit: Sendable {
     public private(set) var source: URL?
     public private(set) var hardwareDecoder: String?
     public private(set) var isPlaying = false
+    public private(set) var duration = 0.0
+
+    public var hasExactTimeline: Bool { timeline != nil }
+    var sourceDisplaySize: CGSize? {
+        guard let width = try? number("dwidth"), let height = try? number("dheight"),
+              width >= 1, height >= 1, width <= 8192, height <= 8192 else { return nil }
+        return CGSize(width: width, height: height)
+    }
     /// Engine telemetry only, distinct from measured output synchronization.
     public private(set) var internalAVSyncMilliseconds: Double?
     private var hasUncommittedPlayback = false
@@ -93,7 +102,7 @@ public struct FrameCommit: Sendable {
     }
     public func close() {
         generation &+= 1
-        engine = nil; source = nil; timeline = nil; commit = nil; hardwareDecoder = nil; selectedAudioTrack = nil; isPlaying = false; hasUncommittedPlayback = false; internalAVSyncMilliseconds = nil
+        engine = nil; source = nil; timeline = nil; duration = 0; commit = nil; hardwareDecoder = nil; selectedAudioTrack = nil; isPlaying = false; hasUncommittedPlayback = false; internalAVSyncMilliseconds = nil
     }
     private func requireCore() throws -> OpaquePointer { guard let core else { throw BackendError.notReady }; return core }
     private func command(_ a: String, _ b: String? = nil, _ c: String? = nil) throws {
@@ -128,6 +137,9 @@ public struct FrameCommit: Sendable {
         throw BackendError.timedOut
     }
     @discardableResult public func open(_ url: URL, timeline: FrameTimeline) async throws -> FrameCommit {
+        try await open(url, timeline: Optional(timeline))
+    }
+    @discardableResult func open(_ url: URL, timeline: FrameTimeline?) async throws -> FrameCommit {
         guard url.isFileURL, FileManager.default.isReadableFile(atPath: url.path),
               (1...8192).contains(width), (1...8192).contains(height), let w = Int32(exactly: width), let h = Int32(exactly: height),
               configuration.audioDelay.isFinite, abs(configuration.audioDelay) <= 1 else { throw BackendError.invalidInput }
@@ -138,21 +150,34 @@ public struct FrameCommit: Sendable {
         do {
             try command("loadfile", url.path)
             let (actual, pixels) = try await awaitFrame(token: token)
-            origin = timeline.starts[0] - actual
+            origin = timeline.map { $0.starts[0] - actual } ?? 0
+            duration = try timeline.map { $0.end - $0.starts[0] } ?? number("duration")
+            guard duration.isFinite, duration > 0 else { throw BackendError.invalidInput }
             hardwareDecoder = string("hwdec-current"); selectedAudioTrack = string("aid")
-            let result = FrameCommit(source: url, frameIndex: 0, confirmedSourceTime: timeline.starts[0], engineTime: actual, width: width, height: height, pixelRGBA: pixels, generation: token)
+            let result = FrameCommit(source: url, frameIndex: timeline == nil ? -1 : 0,
+                                     confirmedSourceTime: timeline?.starts[0] ?? actual, engineTime: actual,
+                                     width: width, height: height, pixelRGBA: pixels, generation: token)
             commit = result; hasUncommittedPlayback = false; return result
         } catch { if token == generation { close() }; throw error }
     }
     @discardableResult public func seek(to sourceTime: Double) async throws -> FrameCommit {
-        guard let timeline, let source, let index = timeline.frame(at: sourceTime) else { throw BackendError.invalidInput }
+        guard let source, sourceTime.isFinite else { throw BackendError.invalidInput }
+        let index: Int
+        let target: Double
+        if let timeline {
+            guard let frame = timeline.frame(at: sourceTime) else { throw BackendError.invalidInput }
+            index = frame
+            target = timeline.starts[frame] - origin
+        } else {
+            index = -1
+            target = min(max(0, sourceTime), max(0, duration - 0.001))
+        }
         generation &+= 1; let token = generation; isPlaying = false; hasUncommittedPlayback = true
         try command("set", "pause", "yes")
-        let target = timeline.starts[index] - origin
         try command("seek", String(format: "%.17g", locale: Locale(identifier: "en_US_POSIX"), target), "absolute+exact")
         let (actual, pixels) = try await awaitFrame(token: token)
-        guard abs(actual-target) < timeline.halfFrameTolerance(index) else { throw BackendError.unconfirmedFrame }
-        let result = FrameCommit(source: source, frameIndex: index, confirmedSourceTime: timeline.starts[index], engineTime: actual, width: width, height: height, pixelRGBA: pixels, generation: token)
+        if let timeline, abs(actual-target) >= timeline.halfFrameTolerance(index) { throw BackendError.unconfirmedFrame }
+        let result = FrameCommit(source: source, frameIndex: index, confirmedSourceTime: timeline.map { $0.starts[index] } ?? actual, engineTime: actual, width: width, height: height, pixelRGBA: pixels, generation: token)
         commit = result; hasUncommittedPlayback = false; hardwareDecoder = string("hwdec-current"); return result
     }
     @discardableResult public func step(_ direction: Int) async throws -> FrameCommit {
@@ -190,12 +215,46 @@ public struct FrameCommit: Sendable {
         guard string("aid") == id else { throw BackendError.engine }
         selectedAudioTrack = id; return result
     }
+    public func setVolume(_ volume: Float, muted: Bool) throws {
+        try command("set", "volume", String(Double(volume) * 100))
+        try command("set", "mute", muted ? "yes" : "no")
+    }
+
+    public func setRate(_ rate: Float) throws {
+        try command("set", "speed", String(rate))
+    }
+
+    func subtitleTracks() -> [SubtitleTrack] {
+        guard let count = try? number("track-list/count"), count >= 0, count <= 1024 else { return [] }
+        return (0..<Int(count)).compactMap { index in
+            guard string("track-list/\(index)/type") == "sub",
+                  let raw = string("track-list/\(index)/id"), let id = Int(raw) else { return nil }
+            let title = string("track-list/\(index)/title") ?? string("track-list/\(index)/lang") ?? "Subtitle \(id)"
+            return SubtitleTrack(id: id, title: title)
+        }
+    }
+
+    func setSubtitleTrack(_ id: Int?) throws {
+        try command("set", "sid", id.map(String.init) ?? "no")
+        try command("set", "sub-visibility", id == nil ? "no" : "yes")
+    }
+
+    public func audioTracks() -> [AudioTrack] {
+        guard let count = try? number("track-list/count"), count >= 0, count <= 1024 else { return [] }
+        return (0..<Int(count)).compactMap { index in
+            guard string("track-list/\(index)/type") == "audio",
+                  let raw = string("track-list/\(index)/id"), let id = Int(raw) else { return nil }
+            let title = string("track-list/\(index)/title") ?? string("track-list/\(index)/lang") ?? "Audio \(id)"
+            return AudioTrack(id: id, title: title)
+        }
+    }
+
     public func pause() throws { try command("set", "pause", "yes"); isPlaying = false }
     @discardableResult public func pauseAndConfirm() async throws -> FrameCommit {
         try pause()
         if !hasUncommittedPlayback, let commit { return commit }
-        guard let timeline, let lastFrame = timeline.starts.last else { throw BackendError.notReady }
         let time = try number("time-pos") + origin
+        guard let timeline, let lastFrame = timeline.starts.last else { return try await seek(to: time) }
         guard time.isFinite else { throw BackendError.invalidInput }
         // The observed playback clock can reach the exclusive media end.
         // A pause must confirm the actual last frame, not seek outside the timeline.

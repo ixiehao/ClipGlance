@@ -85,6 +85,13 @@ public enum SubtitleSelection: Equatable, Sendable {
 @MainActor
 public final class PlaybackSession: ObservableObject {
     public let player = AVPlayer()
+    /// Hosts may provide an installed engine (and obtain consent for an on-demand
+    /// installation). Native playback remains first; a nil provider preserves
+    /// the original AVFoundation-only behavior for existing embedded hosts.
+    public var compatibilityRuntimeProvider: (() async -> CompatibilityRuntime?)?
+    @Published public private(set) var usesCompatibilityDecoder = false
+    private(set) var compatibilityPlayback: IntegratedCompatibilityPlayback?
+    private var compatibilityPlayTask: Task<Void, Never>?
     @Published public private(set) var mediaID = UUID()
     @Published public private(set) var url: URL?
     @Published public private(set) var state: PlaybackState = .empty
@@ -173,7 +180,7 @@ public final class PlaybackSession: ObservableObject {
         player.actionAtItemEnd = .pause
     }
     public var isReady: Bool { state == .ready }
-    public var canStep: Bool { isReady && activeScrub == nil && !isSeeking }
+    public var canStep: Bool { isReady && activeScrub == nil && !isSeeking && (compatibilityPlayback?.hasExactTimeline ?? true) }
     public var frameDurationSeconds: Double { frameDuration }
     public var playbackRange: PlaybackRange? {
         guard let start = rangeStart, let end = rangeEnd, end > start else { return nil }
@@ -193,7 +200,7 @@ public final class PlaybackSession: ObservableObject {
             && completion.transportGeneration == transportGeneration
             && url?.standardizedFileURL == completion.url.standardizedFileURL
             && isReady
-            && player.currentItem != nil
+            && (player.currentItem != nil || compatibilityPlayback != nil)
     }
     public var displaySize: CGSize? {
         guard let size = presentationSize else { return nil }
@@ -232,6 +239,14 @@ public final class PlaybackSession: ObservableObject {
         url = file.standardizedFileURL
         state = .loading
         let identity = mediaID
+        // AVFoundation can report transport streams as playable while its
+        // normalized timestamps disagree with the source video frame clock.
+        // The optional engine uses the original frame timeline for these containers.
+        if compatibilityRuntimeProvider != nil, ["ts", "mts", "m2ts"].contains(file.pathExtension.lowercased()) {
+            nativeFailed("Unable to open this video.", file: file, start: seconds,
+                         expectedDuration: expectedResumeDuration, autoplay: autoplay)
+            return
+        }
         let asset = AVURLAsset(url: file)
         loadTask = Task { [weak self] in
             do {
@@ -241,10 +256,18 @@ public final class PlaybackSession: ObservableObject {
                 let tracks = try await asset.loadTracks(withMediaType: .video)
                 guard !Task.isCancelled, let self, self.mediaID == identity else { return }
                 guard playable, length.isFinite, length > 0, let track = tracks.first else {
-                    self.fail("This video cannot be played by macOS.")
+                    self.nativeFailed("This video cannot be played by macOS.", file: file, start: seconds, expectedDuration: expectedResumeDuration, autoplay: autoplay)
                     return
                 }
                 let nominalRate = (try? await track.load(.nominalFrameRate)) ?? 0
+                // A playable item can still have no decodable picture (for
+                // example AVI/MJPEG on newer macOS). Standalone playback needs
+                // a real frame for both displaying video and building the filmstrip.
+                if self.compatibilityRuntimeProvider != nil {
+                    let trackRange = try await track.load(.timeRange)
+                    let target = trackRange.start.isNumeric ? trackRange.start : .zero
+                    try await Self.verifyNativeImageDecodes(asset, at: target)
+                }
                 guard !Task.isCancelled, self.mediaID == identity else { return }
                 self.frameDuration = nominalRate > 0 && nominalRate.isFinite ? 1 / Double(nominalRate) : 1.0 / 30
                 self.asset = asset
@@ -259,14 +282,14 @@ public final class PlaybackSession: ObservableObject {
                 self.observe(item, identity: identity, start: start, autoplay: autoplay)
             } catch {
                 guard !Task.isCancelled, let self, self.mediaID == identity else { return }
-                self.fail("Unable to open this video.")
+                self.nativeFailed("Unable to open this video.", file: file, start: seconds, expectedDuration: expectedResumeDuration, autoplay: autoplay)
             }
         }
         if let openTimeout {
             loadDeadline = Task { [weak self] in
                 try? await Task.sleep(for: .seconds(openTimeout))
                 guard !Task.isCancelled, let self, self.mediaID == identity, self.state == .loading else { return }
-                self.fail("Opening this video timed out.")
+                self.nativeFailed("Opening this video timed out.", file: file, start: seconds, expectedDuration: expectedResumeDuration, autoplay: autoplay)
             }
         }
     }
@@ -293,10 +316,153 @@ public final class PlaybackSession: ObservableObject {
                     if start > 0 { self.seek(to: start, resumePlayback: autoplay) }
                     else if autoplay { self.startPlayback() }
                 case .failed:
-                    self.fail("This video cannot be played by macOS.")
+                    guard let file = self.url else { return }
+                    self.nativeFailed("This video cannot be played by macOS.", file: file,
+                                      start: self.isReady ? self.confirmedTime : start, expectedDuration: nil,
+                                      autoplay: self.isPlaying || autoplay)
                 case .unknown: break
                 @unknown default: break
                 }
+            }
+        }
+    }
+
+    private func nativeFailed(_ message: String, file: URL, start: Double, expectedDuration: Double?, autoplay: Bool) {
+        guard let provider = compatibilityRuntimeProvider, FileManager.default.isReadableFile(atPath: file.path) else {
+            fail(message)
+            return
+        }
+        releaseItem()
+        duration = 0
+        position = 0
+        confirmedTime = 0
+        lastCommit = nil
+        state = .loading
+        let identity = mediaID
+        loadTask = Task { [weak self] in
+            guard let runtime = await provider(), runtime.trustedAvailable,
+                  !Task.isCancelled, let self, self.mediaID == identity else {
+                if let self, !Task.isCancelled, self.mediaID == identity { self.fail(message) }
+                return
+            }
+            do {
+                // Irregular or missing source timestamps must not prevent normal
+                // playback. They only disable the exact-frame path.
+                let timeline = try? await SourceTimelineProbe.read(file, ffprobe: runtime.ffprobe)
+                try Task.checkCancellation()
+                guard self.mediaID == identity else { return }
+                let playback = IntegratedCompatibilityPlayback(runtime: runtime, source: file, timeline: timeline)
+                var commit = try await playback.open()
+                guard !Task.isCancelled, self.mediaID == identity else { playback.close(); return }
+                let length = playback.duration
+                if start > 0, start < length,
+                   expectedDuration.map({ $0.isFinite && abs($0 - length) <= 0.1 }) ?? true {
+                    commit = try await playback.seek(relative: start)
+                }
+                guard !Task.isCancelled, self.mediaID == identity else { playback.close(); return }
+                self.compatibilityPlayback = playback
+                self.usesCompatibilityDecoder = true
+                self.duration = length
+                self.presentationSize = playback.decoder.sourceDisplaySize ?? CGSize(width: commit.width, height: commit.height)
+                if let timeline, timeline.starts.count > 1 { self.frameDuration = timeline.starts[1] - timeline.starts[0] }
+                else { self.frameDuration = 1 / 30 }
+                self.audioTracks = playback.decoder.audioTracks()
+                self.subtitleTracks = playback.decoder.subtitleTracks()
+                self.selectedAudioTrackID = playback.decoder.selectedAudioTrack.flatMap(Int.init)
+                try? playback.decoder.setVolume(self.volume, muted: self.isMuted)
+                try? playback.decoder.setRate(self.rate)
+                self.acceptCompatibility(commit, requested: nil)
+                self.state = .ready
+                if self.automaticallyLoadsExternalSubtitles,
+                   let sidecar = SubtitleDocument.extensions.map({ file.deletingPathExtension().appendingPathExtension($0) }).first(where: { FileManager.default.fileExists(atPath: $0.path) }) {
+                    self.loadExternalSubtitle(sidecar, explicit: false)
+                }
+                if autoplay { self.startPlayback() }
+            } catch {
+                guard !Task.isCancelled, self.mediaID == identity else { return }
+                self.fail("Unable to open this video.")
+            }
+        }
+    }
+
+    private func acceptCompatibility(_ commit: FrameCommit, requested: Double?) {
+        guard let playback = compatibilityPlayback, let url else { return }
+        _ = playback.surface.present(commit)
+        confirmedTime = bounded(commit.confirmedSourceTime - playback.origin)
+        position = confirmedTime
+        lastCommit = PlaybackMoment(mediaID: mediaID, url: url, requestedTime: requested, confirmedTime: confirmedTime)
+    }
+
+    private func issueCompatibilitySeek(to seconds: Double, resumePlayback: Bool) {
+        guard let playback = compatibilityPlayback else { return }
+        invalidateCompletion()
+        cancelTransport()
+        position = bounded(seconds)
+        deactivateRangeLoopIfOutside(position)
+        notice = nil
+        isSeeking = true
+        pendingPlaybackResume = resumePlayback
+        let requested = position
+        let identity = mediaID
+        let request = seekID
+        seekTask = Task { [weak self] in
+            guard let self else { return nil }
+            do {
+                let commit = try await playback.seek(relative: requested)
+                guard !Task.isCancelled, self.mediaID == identity, self.seekID == request else { return nil }
+                self.isSeeking = false
+                self.pendingPlaybackResume = false
+                self.seekTask = nil
+                self.acceptCompatibility(commit, requested: requested)
+                if resumePlayback && requested < self.duration { self.startPlayback() }
+                return self.lastCommit
+            } catch {
+                guard !Task.isCancelled, self.mediaID == identity, self.seekID == request else { return nil }
+                self.isSeeking = false
+                self.pendingPlaybackResume = false
+                self.seekTask = nil
+                self.position = self.confirmedTime
+                self.notice = "Could not reach the requested time."
+                return nil
+            }
+        }
+    }
+
+    private func startCompatibilityPlayback(_ playback: IntegratedCompatibilityPlayback) {
+        do { try playback.decoder.startPlayback() }
+        catch { notice = "Unable to open this video."; isPlaying = false; return }
+        beginPlaybackRun()
+        isPlaying = true
+        let identity = mediaID
+        compatibilityPlayTask = Task { [weak self] in
+            while !Task.isCancelled, let self, self.mediaID == identity, self.isPlaying {
+                do {
+                    if let frame = try playback.decoder.pumpPlaybackFrame(scheduled: true) {
+                        _ = playback.surface.present(frame)
+                        self.position = self.bounded(frame.sourceTime - playback.origin)
+                        self.confirmedTime = self.position
+                        if self.isRangeLoopActive, let range = self.playbackRange, self.position >= range.end {
+                            self.issueCompatibilitySeek(to: range.start, resumePlayback: true)
+                            return
+                        }
+                    }
+                    if !playback.decoder.isPlaying {
+                        self.isPlaying = false
+                        self.position = self.duration
+                        if self.completionArmed, let url = self.url {
+                            self.completionArmed = false
+                            self.completion = PlaybackCompletion(mediaID: identity, url: url, eventID: UUID(),
+                                                                 transportGeneration: self.transportGeneration)
+                        }
+                        return
+                    }
+                } catch {
+                    try? playback.decoder.pause()
+                    self.isPlaying = false
+                    self.notice = "Unable to open this video."
+                    return
+                }
+                try? await Task.sleep(for: .milliseconds(4))
             }
         }
     }
@@ -499,6 +665,11 @@ public final class PlaybackSession: ObservableObject {
         player.pause()
         player.cancelPendingPrerolls()
         player.replaceCurrentItem(with: nil)
+        compatibilityPlayTask?.cancel()
+        compatibilityPlayTask = nil
+        compatibilityPlayback?.close()
+        compatibilityPlayback = nil
+        usesCompatibilityDecoder = false
         asset = nil
         presentationSize = nil
         isPlaying = false
@@ -536,6 +707,33 @@ public final class PlaybackSession: ObservableObject {
     }
 
     public func selectAudioTrack(_ id: Int) {
+        if let playback = compatibilityPlayback {
+            guard isReady, !isSeeking, audioTracks.contains(where: { $0.id == id }) else { return }
+            let resume = isPlaying
+            cancelTransport()
+            isSeeking = true
+            let identity = mediaID
+            let request = seekID
+            seekTask = Task { [weak self] in
+                guard let self else { return nil }
+                do {
+                    let commit = try await playback.decoder.selectAudioTrack(String(id))
+                    guard !Task.isCancelled, self.mediaID == identity, self.seekID == request else { return nil }
+                    self.selectedAudioTrackID = id
+                    self.acceptCompatibility(commit, requested: nil)
+                    self.isSeeking = false
+                    self.seekTask = nil
+                    if resume { self.startPlayback() }
+                    return self.lastCommit
+                } catch {
+                    guard !Task.isCancelled, self.mediaID == identity, self.seekID == request else { return nil }
+                    self.isSeeking = false
+                    self.seekTask = nil
+                    return nil
+                }
+            }
+            return
+        }
         guard isReady, let group = audioGroup, let item = player.currentItem, group.options.indices.contains(id) else { return }
         item.select(group.options[id], in: group)
         updateSelectedAudioTrack()
@@ -617,6 +815,7 @@ public final class PlaybackSession: ObservableObject {
 
     public func selectExternalSubtitle() {
         guard isReady, subtitleDocument != nil else { return }
+        if let playback = compatibilityPlayback { try? playback.decoder.setSubtitleTrack(nil) }
         explicitSubtitleChoice = true
         cancelSubtitleFileLoad()
         guard hideNativeSubtitles() else { notice = "This video requires an embedded subtitle track."; return }
@@ -625,6 +824,15 @@ public final class PlaybackSession: ObservableObject {
     }
 
     public func selectEmbeddedSubtitle(_ index: Int) {
+        if let playback = compatibilityPlayback {
+            guard isReady, subtitleTracks.contains(where: { $0.id == index }) else { return }
+            try? playback.decoder.setSubtitleTrack(index)
+            explicitSubtitleChoice = true
+            cancelSubtitleFileLoad()
+            subtitleSelection = .embedded(index)
+            if !isPlaying { issueCompatibilitySeek(to: position, resumePlayback: false) }
+            return
+        }
         guard isReady, let group = subtitleGroup, group.options.indices.contains(index), let item = player.currentItem else { return }
         explicitSubtitleChoice = true
         cancelSubtitleFileLoad()
@@ -635,6 +843,7 @@ public final class PlaybackSession: ObservableObject {
 
     public func disableSubtitles() {
         guard isReady else { return }
+        if let playback = compatibilityPlayback { try? playback.decoder.setSubtitleTrack(nil) }
         explicitSubtitleChoice = true
         cancelSubtitleFileLoad()
         guard hideNativeSubtitles() else { notice = "This video requires an embedded subtitle track."; return }
@@ -654,6 +863,10 @@ public final class PlaybackSession: ObservableObject {
     public func togglePlayback() {
         guard isReady, activeScrub == nil, !isSeeking else { return }
         if isPlaying {
+            if compatibilityPlayback != nil {
+                issueCompatibilitySeek(to: position, resumePlayback: false)
+                return
+            }
             invalidateCompletion()
             player.pause()
             isPlaying = false
@@ -668,6 +881,12 @@ public final class PlaybackSession: ObservableObject {
     /// its own selection. Keep the last position actually presented by AVPlayer.
     public func pauseAndCancelPendingTransport() {
         guard isReady else { return }
+        if compatibilityPlayback != nil {
+            invalidateCompletion()
+            cancelTransport()
+            position = confirmedTime
+            return
+        }
         invalidateCompletion()
         cancelTransport()
         player.pause()
@@ -676,6 +895,7 @@ public final class PlaybackSession: ObservableObject {
     }
 
     private func startPlayback() {
+        if let playback = compatibilityPlayback { startCompatibilityPlayback(playback); return }
         beginPlaybackRun()
         isPlaying = true
         player.playImmediately(atRate: rate)
@@ -813,7 +1033,7 @@ public final class PlaybackSession: ObservableObject {
     }
 
     private func activateRangeLoop() {
-        guard let range = playbackRange, isReady, player.currentItem != nil else { return }
+        guard let range = playbackRange, isReady, player.currentItem != nil || compatibilityPlayback != nil else { return }
         guard !rangeLoopSuppressed else {
             // Setting A/B during Picture in Picture must not bypass the suspension.
             rangeLoopResumeAfterSuppression = true
@@ -823,7 +1043,7 @@ public final class PlaybackSession: ObservableObject {
         notice = nil
         isRangeLoopActive = true
         rangeLoopResumeAfterSuppression = false
-        installRangeObservers(for: range)
+        if compatibilityPlayback == nil { installRangeObservers(for: range) }
     }
 
     private func deactivateRangeLoop(keepingResumeIntent: Bool = false) {
@@ -953,7 +1173,8 @@ public final class PlaybackSession: ObservableObject {
     public func setRate(_ newRate: Float) {
         guard newRate.isFinite else { return }
         rate = min(2, max(0.5, newRate))
-        if isPlaying { player.rate = rate }
+        if let playback = compatibilityPlayback { try? playback.decoder.setRate(rate) }
+        else if isPlaying { player.rate = rate }
     }
 
     public func setVolume(_ newVolume: Float) {
@@ -961,11 +1182,13 @@ public final class PlaybackSession: ObservableObject {
         volume = min(1, max(0, newVolume))
         player.volume = volume
         if volume > 0, isMuted { setMuted(false) }
+        else if let playback = compatibilityPlayback { try? playback.decoder.setVolume(volume, muted: isMuted) }
     }
 
     public func setMuted(_ muted: Bool) {
         isMuted = muted
         player.isMuted = muted
+        if let playback = compatibilityPlayback { try? playback.decoder.setVolume(volume, muted: isMuted) }
     }
 
     public func scrubByWheel(_ delta: Double, surface: ScrubSurface) {
@@ -1010,9 +1233,18 @@ public final class PlaybackSession: ObservableObject {
                     return
                 }
                 self.requestedScrubTime = nil
-                let success = await PlaybackSeek.to(self.player, seconds: self.visibleTarget(requested), tolerance: 0.12)
-                guard !Task.isCancelled, self.mediaID == identity, self.activeScrub != nil else { return }
-                if success { self.confirmedTime = self.bounded(self.player.currentTime().seconds) }
+                if let playback = self.compatibilityPlayback {
+                    let commit = try? await playback.seek(relative: requested)
+                    guard !Task.isCancelled, self.mediaID == identity, self.activeScrub != nil else { return }
+                    if let commit {
+                        _ = playback.surface.present(commit)
+                        self.confirmedTime = self.bounded(commit.confirmedSourceTime - playback.origin)
+                    }
+                } else {
+                    let success = await PlaybackSeek.to(self.player, seconds: self.visibleTarget(requested), tolerance: 0.12)
+                    guard !Task.isCancelled, self.mediaID == identity, self.activeScrub != nil else { return }
+                    if success { self.confirmedTime = self.bounded(self.player.currentTime().seconds) }
+                }
                 next = next.advanced(by: .milliseconds(33))
                 if next < ContinuousClock.now { next = ContinuousClock.now }
                 try? await Task.sleep(until: next, clock: .continuous)
@@ -1039,6 +1271,7 @@ public final class PlaybackSession: ObservableObject {
 
     private func issueSeek(to seconds: Double, resumePlayback: Bool, tolerance: Double) {
         guard isReady, seconds.isFinite else { return }
+        if compatibilityPlayback != nil { issueCompatibilitySeek(to: seconds, resumePlayback: resumePlayback); return }
         invalidateCompletion()
         cancelTransport()
         player.pause()
@@ -1101,7 +1334,14 @@ public final class PlaybackSession: ObservableObject {
     }
 
     public func step(by count: Int) {
-        guard canStep, count != 0, let item = player.currentItem else { return }
+        guard canStep, count != 0 else { return }
+        if let playback = compatibilityPlayback {
+            if let target = playback.frameTime(relative: confirmedTime, offset: count) {
+                issueCompatibilitySeek(to: target, resumePlayback: false)
+            }
+            return
+        }
+        guard let item = player.currentItem else { return }
         invalidateCompletion()
         let previous = item.currentTime().seconds
         guard previous.isFinite else { return }
@@ -1170,6 +1410,12 @@ public final class PlaybackSession: ObservableObject {
     }
 
     private func cancelTransport() {
+        if let playback = compatibilityPlayback {
+            compatibilityPlayTask?.cancel()
+            compatibilityPlayTask = nil
+            try? playback.decoder.pause()
+            isPlaying = false
+        }
         seekID = UUID()
         seekTask?.cancel()
         seekTask = nil

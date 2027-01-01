@@ -16,7 +16,7 @@ final class HelpWindow: NSWindow {
     }
 
     func refreshTitle() {
-        title = PlayerText.string("NextFramePlayer Help")
+        title = PlayerAppBrand.helpTitle
     }
 }
 

@@ -46,6 +46,7 @@
   "integratedHosts": [
     {
       "host": "ShotMap",
+      "localDirectory": "ClipArray",
       "branch": "codex/libmpv-platform-20261231",
       "commit": "3e91d722822730abbb772bb4bd30be4fdfe2884c",
       "lockCommit": "26980e75f9e519a86c62f0ca65f7ffd98f179b6d",
@@ -66,6 +67,7 @@
     },
     {
       "host": "VideoLocator",
+      "localDirectory": "ClipLocate",
       "branch": "codex/libmpv-platform-20261231",
       "commit": "76e7c81a12b10ab9ac18f24843f05eeb60cb63e0",
       "lockCommit": "1f44c5e0ff5ea04e9d5125af8cc554821ab1a3db",

@@ -245,7 +245,8 @@ struct FilmstripView: View {
                     }
                     guard !Task.isCancelled else { return }
                     await sampler.load(asset: session.isReady && isEnabled ? session.asset : nil, mediaID: session.mediaID,
-                                       axis: axis, count: strip.sampleCount, priority: session.position)
+                                       axis: axis, count: strip.sampleCount, priority: session.position,
+                                       compatibility: session.isReady && isEnabled ? session.compatibilityPlayback : nil)
                 }
                 .accessibilityRepresentation {
                     Slider(value: Binding(get: { min(axis.end, max(axis.start, session.position)) }, set: { onActivate(); session.seek(to: $0) }),
@@ -270,7 +271,8 @@ struct FilmstripView: View {
         // The media end is exclusive. Hovering the right edge should still
         // request the last real frame, just like an exact frame capture.
         hoverSampler.request(asset: session.asset, mediaID: session.mediaID,
-                             time: min(time, max(0, session.duration - 1.0 / 60_000)), dragging: dragging)
+                             time: min(time, max(0, session.duration - 1.0 / 60_000)), dragging: dragging,
+                             compatibility: session.compatibilityPlayback)
     }
 
     private func finishDrag() {

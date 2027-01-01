@@ -16,7 +16,7 @@ struct AboutVersion {
     }
 
     init(bundle: Bundle = .main) {
-        self.init(name: bundle.object(forInfoDictionaryKey: "CFBundleName") as? String ?? "NextFramePlayer",
+        self.init(name: bundle.object(forInfoDictionaryKey: "CFBundleName") as? String ?? PlayerAppBrand.name,
                   version: bundle.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String,
                   build: bundle.object(forInfoDictionaryKey: "CFBundleVersion") as? String)
     }
@@ -145,7 +145,7 @@ private struct AboutView: View {
                 Text(" ")
                 Link("ixiehao", destination: ProjectLinks.developer)
                 Text(" · ").foregroundStyle(.secondary)
-                Button(PlayerText.string("Licenses & Acknowledgements")) { showingLicenses = true }
+                Button(ComponentSettingsText.localized(model.language).licenseTitle) { showingLicenses = true }
                     .buttonStyle(.link)
                     .accessibilityIdentifier("about-licenses")
             }
@@ -167,7 +167,7 @@ private struct AboutView: View {
 }
 
 @MainActor
-private struct AboutLicensesView: View {
+struct AboutLicensesView: View {
     @ObservedObject var model: PlayerModel
     @Environment(\.dismiss) private var dismiss
 
@@ -186,19 +186,39 @@ private struct AboutLicensesView: View {
     }
 
     var body: some View {
-        let _ = model.language
+        let text = ComponentSettingsText.localized(model.language)
         VStack(alignment: .leading, spacing: 14) {
-            Text(PlayerText.string("Licenses & Acknowledgements"))
+            Text(text.licenseTitle)
                 .font(.title2.bold())
                 .accessibilityAddTraits(.isHeader)
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
-                    license("NextFramePlayer", url: projectLicense)
+                    if let directory = Bundle.main.resourceURL?.appendingPathComponent("G0Distribution"),
+                       FileManager.default.fileExists(atPath: directory.path) {
+                        CompatibilityLicenseNotice(language: model.language)
+                    } else {
+                        if let asset = model.compatibilityAsset?.sourceAsset {
+                            ComponentCard(icon: "list-details", title: text.sourceTitle, purpose: text.sourcePurpose,
+                                          detail: String(format: "Apple Silicon · Intel · %.1f MB", Double(asset.bytes) / 1_000_000),
+                                          location: model.compatibilitySourceLocation, status: model.compatibilitySourceStatus,
+                                          missing: text.sourceMissing, ready: text.sourceReady,
+                                          actionTitle: model.compatibilitySourceStatus == .ready ? text.viewSource : text.getSource,
+                                          text: text, progress: model.sourceInstallation, busy: model.compatibilitySourcePreparing,
+                                          primaryEnabled: true, identifier: "about-corresponding-source") {
+                                model.chooseCompatibilitySource()
+                            } localAction: { model.chooseCompatibilitySource(localOnly: true) }
+                        } else {
+                            Text(text.sourcePurpose).font(.callout).foregroundStyle(.secondary)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                        StandaloneCompatibilityLicenseNotice(language: model.language)
+                    }
+                    Divider()
+                    license(PlayerAppBrand.name, url: projectLicense)
                     Divider()
                     license("MediaPlayback", url: mediaPlaybackLicense)
                     Divider()
                     license("Tabler Icons Outline v3.57.0", url: tablerLicense)
-                    CompatibilityLicenseNotice(language: model.language)
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
@@ -210,7 +230,9 @@ private struct AboutLicensesView: View {
             }
         }
         .padding(20)
-        .frame(width: 460, height: 420)
+        .frame(width: 560, height: 500)
+        .environment(\.playerLanguage, model.language)
+        .onAppear { model.refreshCompatibilityEngineStatus() }
     }
 
     private func license(_ component: String, url: URL?) -> some View {

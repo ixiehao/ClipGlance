@@ -197,7 +197,7 @@ final class FilmstripSampler: ObservableObject {
         return presented.count != count && !cache.isEmpty
     }
 
-    func load(asset: AVURLAsset?, mediaID: UUID, axis: TimeAxis, count: Int, priority: Double) async {
+    func load(asset: AVURLAsset?, mediaID: UUID, axis: TimeAxis, count: Int, priority: Double, compatibility: IntegratedCompatibilityPlayback? = nil) async {
         // A hidden window must not be refilled by a request that starts late,
         // and a torn-down task must not start decoding at all.
         guard !Task.isCancelled, !suspended else { return }
@@ -208,7 +208,7 @@ final class FilmstripSampler: ObservableObject {
         requestID = request
         cancelDecoders()
         let times = axis.sampleTimes(count: count)
-        guard let asset, !times.isEmpty else { return }
+        guard !times.isEmpty, asset != nil || compatibility != nil else { return }
         let tolerance = min(0.15, axis.span / Double(count * 4))
         let halfCell = axis.span / Double(count) / 2
         // Keep displayed fallback entries recent while fetching the new layout.
@@ -221,6 +221,22 @@ final class FilmstripSampler: ObservableObject {
             return existing.needsRefinement || existing.tolerance > tolerance + 0.0001
                 || !axis.contains(existing.actualTime) || abs(existing.actualTime - time) > halfCell + tolerance
         }
+        if let compatibility {
+            guard !missing.isEmpty, let decoder = try? await compatibility.thumbnailDecoder() else { return }
+            defer { decoder.close() }
+            for time in missing {
+                guard !Task.isCancelled, requestID == request, !suspended else { return }
+                guard let frame = try? await compatibility.thumbnail(at: time, decoder: decoder),
+                      let image = IntegratedCompatibilityPlayback.image(frame) else { continue }
+                guard !Task.isCancelled, requestID == request, !suspended else { return }
+                let sample = FilmstripSample(mediaID: mediaID, image: image, requestedTime: time,
+                                             actualTime: frame.confirmedSourceTime - compatibility.origin,
+                                             tolerance: tolerance, coverage: halfCell)
+                store(sample, for: SampleKey(mediaID: mediaID, time: time))
+            }
+            return
+        }
+        guard let asset else { return }
         // A warm layout needs no decoder. Each cold lane starts with its
         // closest frame, so a batch cannot delay both neighbors of the playhead.
         let workerCount = min(maximumConcurrentDecoders, missing.count)
@@ -451,23 +467,30 @@ final class HoverFrameSampler: ObservableObject {
     private var pending: Double?
     private var task: Task<Void, Never>?
     private var generator: AVAssetImageGenerator?
+    private var compatibilityPlayback: IntegratedCompatibilityPlayback?
+    private var compatibilityDecoder: OptionalMPVSession?
     private var requestID = UUID()
     private var lowResolution = false
     private var interval: Duration = .milliseconds(80)
 
-    func request(asset: AVURLAsset?, mediaID: UUID, time: Double, dragging: Bool = false) {
-        guard let asset, time.isFinite else { clear(); return }
-        if self.mediaID != mediaID { clear(); self.mediaID = mediaID }
+    func request(asset: AVURLAsset?, mediaID: UUID, time: Double, dragging: Bool = false,
+                 compatibility: IntegratedCompatibilityPlayback? = nil) {
+        guard time.isFinite, asset != nil || compatibility != nil else { clear(); return }
+        if self.mediaID != mediaID || compatibilityPlayback !== compatibility {
+            clear()
+            self.mediaID = mediaID
+            compatibilityPlayback = compatibility
+        }
         interval = .milliseconds(dragging ? 120 : 80)
         if task == nil, let sample, abs(sample.requestedTime - time) < 0.005 { return }
         pending = time
         guard task == nil else { return }
-        let generator = self.generator ?? AVAssetImageGenerator(asset: asset)
-        if self.generator == nil {
-            self.generator = generator
+        if compatibility == nil, generator == nil, let asset {
+            let generator = AVAssetImageGenerator(asset: asset)
             generator.appliesPreferredTrackTransform = true
             generator.requestedTimeToleranceBefore = .zero
             generator.requestedTimeToleranceAfter = .zero
+            self.generator = generator
         }
         let request = requestID
         task = Task { [weak self] in
@@ -476,16 +499,33 @@ final class HoverFrameSampler: ObservableObject {
                 try? await Task.sleep(until: next, clock: .continuous)
                 guard !Task.isCancelled, self.requestID == request, let time = self.pending else { return }
                 self.pending = nil
-                generator.maximumSize = self.lowResolution ? CGSize(width: 240, height: 135) : CGSize(width: 480, height: 270)
                 let start = ContinuousClock.now
                 next = start + self.interval
-                let result = try? await generator.image(at: CMTime(seconds: time, preferredTimescale: 60_000))
-                guard !Task.isCancelled, self.requestID == request else { return }
-                if let result, result.actualTime.seconds.isFinite {
-                    self.sample = FilmstripSample(mediaID: mediaID, image: result.image, requestedTime: time,
-                                                  actualTime: result.actualTime.seconds, tolerance: 0, coverage: 0)
-                    if start.duration(to: .now) > .milliseconds(200) { self.lowResolution = true }
-                } else if self.sample != nil { self.sample = nil }
+                if let playback = self.compatibilityPlayback {
+                    if self.compatibilityDecoder == nil {
+                        let decoder = try? await playback.thumbnailDecoder()
+                        guard !Task.isCancelled, self.requestID == request else { decoder?.close(); return }
+                        self.compatibilityDecoder = decoder
+                    }
+                    if let decoder = self.compatibilityDecoder {
+                        let frame = try? await playback.thumbnail(at: time, decoder: decoder)
+                        guard !Task.isCancelled, self.requestID == request else { return }
+                        if let frame, let image = IntegratedCompatibilityPlayback.image(frame) {
+                            self.sample = FilmstripSample(mediaID: mediaID, image: image, requestedTime: time,
+                                                          actualTime: frame.confirmedSourceTime - playback.origin,
+                                                          tolerance: 0, coverage: 0)
+                        } else { self.sample = nil }
+                    } else { self.sample = nil }
+                } else if let generator = self.generator {
+                    generator.maximumSize = self.lowResolution ? CGSize(width: 240, height: 135) : CGSize(width: 480, height: 270)
+                    let result = try? await generator.image(at: SampleKey(mediaID: mediaID, time: time).cmTime)
+                    guard !Task.isCancelled, self.requestID == request else { return }
+                    if let result, result.actualTime.seconds.isFinite {
+                        self.sample = FilmstripSample(mediaID: mediaID, image: result.image, requestedTime: time,
+                                                      actualTime: result.actualTime.seconds, tolerance: 0, coverage: 0)
+                        if start.duration(to: .now) > .milliseconds(200) { self.lowResolution = true }
+                    } else { self.sample = nil }
+                }
                 if self.pending == nil {
                     self.task = nil
                     return
@@ -500,6 +540,9 @@ final class HoverFrameSampler: ObservableObject {
         task = nil
         generator?.cancelAllCGImageGeneration()
         generator = nil
+        compatibilityDecoder?.close()
+        compatibilityDecoder = nil
+        compatibilityPlayback = nil
         pending = nil
         if sample != nil { sample = nil }
         mediaID = nil

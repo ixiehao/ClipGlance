@@ -39,14 +39,39 @@ public struct CapturedVideoFrame: Sendable {
 
 @MainActor
 public extension PlaybackSession {
+    // Use the same cancellation-safe AVFoundation boundary as frame capture.
+    internal static func verifyNativeImageDecodes(_ asset: AVURLAsset, at target: CMTime) async throws {
+        let generator = AVAssetImageGenerator(asset: asset)
+        generator.appliesPreferredTrackTransform = true
+        generator.maximumSize = CGSize(width: 96, height: 96)
+        _ = try await withTaskCancellationHandler(operation: {
+            try await generator.image(at: target)
+        }, onCancel: {
+            generator.cancelAllCGImageGeneration()
+        })
+    }
+
     var canCaptureCurrentFrame: Bool {
-        isReady && asset != nil && confirmedTime.isFinite && activeScrub == nil && !isSeeking
+        isReady && (asset != nil || (compatibilityPlayback?.hasExactTimeline == true && compatibilityPlayback?.decoder.sourceDisplaySize != nil)) && confirmedTime.isFinite && activeScrub == nil && !isSeeking
     }
 
     /// Captures the confirmed position without touching the player or changing its transport state.
     /// The result has the source's display orientation and the user's additional rotation, at full resolution.
     func captureCurrentFrame() async throws -> CapturedVideoFrame {
-        guard canCaptureCurrentFrame, let asset, let url else { throw FrameCaptureError.unavailable }
+        guard canCaptureCurrentFrame, let url else { throw FrameCaptureError.unavailable }
+        if let playback = compatibilityPlayback {
+            let identity = mediaID
+            let rotation = rotationQuarterTurns
+            let requested = confirmedTime
+            let frame = try await playback.capture(at: requested)
+            try Task.checkCancellation()
+            guard mediaID == identity, isReady, rotationQuarterTurns == rotation,
+                  let image = IntegratedCompatibilityPlayback.image(frame) else { throw FrameCaptureError.unavailable }
+            return CapturedVideoFrame(mediaID: identity, url: url, requestedTime: requested,
+                                      actualTime: frame.confirmedSourceTime - playback.origin,
+                                      image: try Self.rotatedFrame(image, quarterTurns: rotation))
+        }
+        guard let asset else { throw FrameCaptureError.unavailable }
         try Task.checkCancellation()
         let identity = mediaID
         let rotation = rotationQuarterTurns
@@ -56,7 +81,7 @@ public extension PlaybackSession {
         generator.requestedTimeToleranceBefore = .zero
         generator.requestedTimeToleranceAfter = .zero
         // At end of playback the playhead may be on the exclusive end of the last sample.
-        let target = CMTime(seconds: min(requested, max(0, duration - 1.0 / 60_000)), preferredTimescale: 60_000)
+        let target = SampleKey(mediaID: identity, time: min(requested, max(0, duration - 1.0 / 60_000))).cmTime
 
         // Cancel obsolete decode work immediately when the item, readiness or orientation changes.
         var obsolete = false

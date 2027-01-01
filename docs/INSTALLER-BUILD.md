@@ -62,6 +62,7 @@ swift Scripts/create-dmg-background.swift /tmp/bg.png arm64
 - 标题 NextFramePlayer，副题与三行拖拽说明（英 / 中 / 日），底部标注架构、最低系统与「ad-hoc signed, not notarized」。
 - `arch` 参数决定底部兼容性文案：`Apple Silicon · macOS 13 or later`、`Intel · macOS 13 or later`、`universal · Apple Silicon / Intel · macOS 13 or later`。
 - 琥珀与纸白的对比只有 1.92:1，因此两者不直接相邻，靠墨底缝隙分离——改版时保持这个结构，不要为了「更亮」把琥珀文字放到白底上。
+- Finder 图标下方的文件名由系统绘制，浅色模式为深色文字、深色模式可为浅色文字。两个名称区域使用显式 sRGB `#767676` 中灰色底面，实测与黑、白文字分别为 4.62:1 和 4.54:1。安装包构建时对挂载后的背景执行 `Scripts/verify-dmg-label-contrast.swift`。
 
 背景是 Finder 图标视图的窗口背景，由 `.background.png` 别名引用。别名身份（卷名 + 节点 ID）在挂载后会变，`verify_dmg_layout.py` 校验的是「别名指向的节点就是 `.background.png`」，而不是写死的编号。
 
@@ -93,7 +94,7 @@ shasum -a 256 -c "dist/NextFramePlayer-0.1.0-Mac-AppleSilicon/NextFramePlayer-0.
 hdiutil detach "/Volumes/NextFramePlayer 0.1.0 arm64 Installer"
 ```
 
-卷名格式为 `NextFramePlayer <版本> <架构> Installer`。
+新品牌本地包卷名为 `ClipGlance <版本> <架构> Installer`，应用包为 `ClipGlance.app`。上面的 0.1.0 命令对应历史安装包。
 
 再把应用拖进「应用程序」实际启动一次，确认能打开视频、胶片条出现。`spctl -a` 在本机可能因安全评估被覆盖而返回 `override=security disabled`，不能当作公证或 Gatekeeper 放行证据；对外只写 ad-hoc 签名、未公证。
 
@@ -115,3 +116,15 @@ hdiutil detach "/Volumes/NextFramePlayer 0.1.0 arm64 Installer"
 - Intel 包能交叉编译、签名并通过上述全部结构与签名校验，但从未在 Intel 实机运行过。发布说明必须保留这句话。
 - 卷文件系统固定 HFS+：`.DS_Store` 的图标视图布局依赖它，改成 APFS 会让 Finder 忽略布局。
 - dSYM 只留在 `dist/`，不进镜像，也不随 Release 发布；需要符号化时从同一提交重建。
+
+## NextFramePlayer 0.2.0 独立兼容引擎附件
+
+主程序 ZIP 内置原生播放和兼容播放入口。首次使用兼容播放时可按需下载对应架构引擎，或离线选择解压后的引擎目录。应用显示附件大小和下载进度，支持取消及失败重试；下载 ZIP 的大小和 SHA-256 由签名主程序资源固定，安装后继续使用原有签名与运行时清单校验。主程序可离线启动并使用系统播放器。
+
+`Scripts/package-split-release.py` 从已有双架构验收归档提取已签名引擎与精确对应源码，接受两个架构的 Release 产品目录，生成两个主程序 ZIP、两个兼容引擎 ZIP、一个双架构共享源码 ZIP 和 SHA-256 文件。主程序 ZIP 上限为 2,000,000 字节。完整引擎和源码下载量另计。`--sign-identity` 选择正式签名身份，后续对实际 ZIP 执行公证及应用票据附加。
+
+正式发行时公开主程序、引擎附件和 `NextFramePlayer-0.2.0-CompatibilitySource.zip` 于同一版本下载页，保持源码免费提供。源码附件内含两架构构建配置、原始归档、补丁、构建工具、许可证和原有重建及 LGPL 库替换说明；各引擎和主程序内均提供离线许可证及同版本下载位置。应用内「关于 → 许可与致谢」提供源码下载入口。参见 [FFmpeg 许可合规清单](https://www.ffmpeg.org/legal.html) 和 [GNU LGPL 2.1](https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html)。
+
+Build 21 的独立引擎和源码沿用同一版本已公证附件。可使用 `Scripts/package-split-release.py --reuse-attachments <Build18 最终附件目录>` 生成新主程序 ZIP 公证提交；主程序票据装订后，`Scripts/package-split-dmg.sh <arch> <已公证 App> <output.dmg> <Developer ID>` 使用现有安装背景、Finder 布局与 Applications 快捷方式生成签名 DMG。最终 DMG 公证并附加票据后，验证实际挂载布局、签名、架构和应用附件元数据。设置页顶部「兼容播放引擎」提供状态、下载及本地 ZIP/目录安装；帮助菜单的「检查依赖…」打开状态区，并提供引擎安装。第三方源码从「关于 → 开源许可证」一键获取或导入本地 ZIP；普通播放无需源码。
+
+Build 24 在「设置 → 播放组件」提供兼容引擎卡片，原生解码优先，正常打开视频时按需自动回退至兼容引擎，沿用主播放器。引擎及源码均由主程序签名资源中的附件大小与 SHA-256 固定，一键取得后验证，再分别在应用支持目录中安装或解压。安装期间卡片显示进度、取消、错误与重试；已验证的本地 ZIP 可直接导入。源码只解压供查看，不执行其中的构建脚本。

@@ -65,7 +65,7 @@ struct RootView: View {
             if chromeVisible {
                 ZStack {
                     PlayerPalette.titleOverlay
-                    Text(session.url?.lastPathComponent ?? "NextFramePlayer")
+                    Text(session.url?.lastPathComponent ?? PlayerAppBrand.name)
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(PlayerPalette.primary)
                         .lineLimit(1).truncationMode(.middle)

@@ -75,7 +75,7 @@ manifest = json.loads(pathlib.Path(sys.argv[1]).read_text())
 workspace = pathlib.Path(sys.argv[2]).parent
 for host in manifest.get("integratedHosts", []):
     print(f"  {host['host']} · {host['branch']} · 登记 Kit {host['kitCommit'][:9]} · {host['env']}")
-    repo = workspace / host["host"]
+    repo = workspace / host.get("localDirectory", host["host"])
     if not repo.is_dir():
         print("    ⚠️ 本机未找到宿主仓库")
         continue

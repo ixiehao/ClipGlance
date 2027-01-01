@@ -1,5 +1,6 @@
 import AppKit
 import XCTest
+import SwiftUI
 @testable import NextFramePlayerApp
 import NextFramePlayerKit
 
@@ -118,7 +119,9 @@ final class AboutTests: XCTestCase {
         let previousRaw = UserDefaults.standard.string(forKey: "player.language")
         let domain = "NextFramePlayer.HelpTests.\(UUID().uuidString)"
         let defaults = try XCTUnwrap(UserDefaults(suiteName: domain))
-        let model = PlayerModel(defaults: defaults)
+        let metadata = ProcessInfo.processInfo.environment["NFP_QA_COMPONENT_METADATA"].flatMap { try? Data(contentsOf: URL(fileURLWithPath: $0)) }
+        let asset = metadata.flatMap { try? JSONDecoder().decode(CompatibilityEngineAsset.self, from: $0) }
+        let model = PlayerModel(defaults: defaults, compatibilityAsset: asset)
         let delegate = PlayerAppDelegate(model: model)
         defer {
             for window in app.windows where window is HelpWindow { window.close() }
@@ -140,14 +143,77 @@ final class AboutTests: XCTestCase {
         let english = try XCTUnwrap(app.helpMenu)
         XCTAssertTrue(app.mainMenu?.items.last?.submenu === english)
         XCTAssertEqual(english.title, "Help")
+        XCTAssertEqual(english.items.first { $0.action == NSSelectorFromString("openComponentSettings") }?.title, "Check Dependencies…")
+        XCTAssertEqual(english.items.first { $0.action == NSSelectorFromString("chooseCompatibilityEngine") }?.title, "Download Compatibility Engine…")
+        XCTAssertNil(english.items.first { $0.action == NSSelectorFromString("downloadCompatibilitySource") })
+        let settings = try XCTUnwrap(app.mainMenu?.items.first?.submenu?.items.first { $0.action == NSSelectorFromString("openSettings") })
+        XCTAssertTrue(app.sendAction(try XCTUnwrap(settings.action), to: settings.target, from: settings))
+        let settingsWindow = try XCTUnwrap(app.windows.first { $0.title == "Settings" && $0.isVisible })
+        defer { settingsWindow.close() }
+        XCTAssertEqual(model.compatibilityEngineStatus, .missing)
+        XCTAssertEqual(settingsWindow.contentView?.frame.width, 760)
+        XCTAssertEqual(settingsWindow.contentView?.frame.height, 560)
+        func captureSettings(_ name: String) throws {
+            guard let capture = ProcessInfo.processInfo.environment["NFP_QA_SETTINGS_CAPTURE"] else { return }
+            let path = URL(fileURLWithPath: capture).deletingLastPathComponent().appendingPathComponent("settings-\(name).png")
+            settingsWindow.makeKeyAndOrderFront(nil)
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.15))
+            settingsWindow.displayIfNeeded()
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            process.arguments = ["-x", "-l", String(settingsWindow.windowNumber), path.path]
+            try process.run()
+            process.waitUntilExit()
+        }
+        func captureLicenses(_ name: String, appearance: NSAppearance.Name) throws {
+            guard let capture = ProcessInfo.processInfo.environment["NFP_QA_SETTINGS_CAPTURE"] else { return }
+            let path = URL(fileURLWithPath: capture).deletingLastPathComponent().appendingPathComponent("licenses-\(name).png")
+            let panel = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 560, height: 500),
+                                 styleMask: [.titled, .closable], backing: .buffered, defer: false)
+            panel.isReleasedWhenClosed = false
+            panel.appearance = NSAppearance(named: appearance)
+            panel.title = ComponentSettingsText.localized(model.language).licenseTitle
+            panel.contentView = NSHostingView(rootView: AboutLicensesView(model: model))
+            panel.center()
+            panel.makeKeyAndOrderFront(nil)
+            defer { panel.orderOut(nil) }
+            RunLoop.main.run(until: Date(timeIntervalSinceNow: 0.2))
+            let process = Process()
+            process.executableURL = URL(fileURLWithPath: "/usr/sbin/screencapture")
+            process.arguments = ["-x", "-l", String(panel.windowNumber), path.path]
+            try process.run()
+            process.waitUntilExit()
+            XCTAssertEqual(process.terminationStatus, 0)
+        }
+        try captureSettings("english")
+        try captureLicenses("english-light", appearance: .aqua)
+        model.settingsSection = .playback
+        try captureSettings("playback-english")
+        model.settingsSection = .components
         let entry = try XCTUnwrap(english.items.first { $0.action == NSSelectorFromString("openHelp") })
-        XCTAssertEqual(entry.title, "NextFramePlayer Help")
+        XCTAssertEqual(entry.title, "ClipGlance Help")
         XCTAssertTrue(app.sendAction(try XCTUnwrap(entry.action), to: entry.target, from: entry))
         let window = try XCTUnwrap(app.windows.first { $0 is HelpWindow })
         XCTAssertTrue(window.isVisible)
-        XCTAssertEqual(window.title, "NextFramePlayer Help")
+        XCTAssertEqual(window.title, "ClipGlance Help")
         choose(.simplifiedChinese)
         XCTAssertEqual(app.helpMenu?.title, "帮助")
-        XCTAssertEqual(window.title, "NextFramePlayer 帮助")
+        XCTAssertEqual(window.title, "ClipGlance 帮助")
+        XCTAssertEqual(app.helpMenu?.items.first { $0.action == NSSelectorFromString("chooseCompatibilityEngine") }?.title, "下载安装兼容引擎…")
+        XCTAssertNil(app.helpMenu?.items.first { $0.action == NSSelectorFromString("downloadCompatibilitySource") })
+        try captureSettings("zh-Hans")
+        try captureLicenses("zh-Hans-dark", appearance: .darkAqua)
+        XCTAssertTrue(ComponentSettingsText.localized(.simplifiedChinese).sourcePurpose.contains("普通用户无需安装"))
+        for language in [PlayerLanguage.traditionalChinese, .japanese] {
+            choose(language)
+            let copy = StandaloneCompatibility.copy(language)
+            XCTAssertEqual(app.helpMenu?.items.first { $0.action == NSSelectorFromString("chooseCompatibilityEngine") }?.title, copy.download + "…")
+            XCTAssertNil(app.helpMenu?.items.first { $0.action == NSSelectorFromString("downloadCompatibilitySource") })
+            try captureSettings(language == .japanese ? "ja" : "zh-Hant")
+            try captureLicenses(language == .japanese ? "ja-light" : "zh-Hant-light", appearance: .aqua)
+        }
+        model.settingsSection = .playback
+        try captureSettings("playback-ja")
+        model.settingsSection = .components
     }
 }

@@ -14,7 +14,15 @@ final class PlayerModel: ObservableObject {
     static let savesHistoryKey = "privacy.saveHistory"
 
     let session = PlaybackSession()
-    private var compatibilityWindow: CompatibilityWindow?
+    @Published private(set) var compatibilityPreparing = false
+    @Published private(set) var compatibilityEngineStatus: StandaloneCompatibility.EngineStatus = .unchecked
+    @Published private(set) var compatibilitySourceStatus: StandaloneCompatibility.EngineStatus = .unchecked
+    @Published private(set) var compatibilitySourcePreparing = false
+    @Published var settingsSection: SettingsSection = .components
+    let compatibilityAsset: CompatibilityEngineAsset?
+    private let componentInstallRoot: URL?
+    let engineInstallation = ComponentInstallationProgress()
+    let sourceInstallation = ComponentInstallationProgress()
     private let defaults: UserDefaults
     private let playbackPositions: PlaybackPositionStore
     private let recentStore: RecentVideosStore
@@ -97,8 +105,10 @@ final class PlayerModel: ObservableObject {
     private var sessionObservers: Set<AnyCancellable> = []
     private var forgottenPosition: Double?
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .standard, compatibilityAsset: CompatibilityEngineAsset? = CompatibilityEngineAsset.bundled, componentInstallRoot: URL? = nil) {
         self.defaults = defaults
+        self.compatibilityAsset = compatibilityAsset
+        self.componentInstallRoot = componentInstallRoot
         self.playbackPositions = PlaybackPositionStore(defaults: defaults)
         let recentStore = RecentVideosStore(defaults: defaults)
         self.recentStore = recentStore
@@ -117,6 +127,18 @@ final class PlayerModel: ObservableObject {
             recentVideos = recentStore.urls
         } else {
             clearHistory()
+        }
+        session.compatibilityRuntimeProvider = { [weak self] in
+            guard let self else { return nil }
+            let selection = StandaloneCompatibility(defaults: self.defaults)
+            if let runtime = try? selection.configured() {
+                self.compatibilityEngineStatus = .ready
+                return runtime
+            }
+            guard self.compatibilityAsset != nil, !self.compatibilityPreparing else { return nil }
+            self.compatibilityPreparing = true
+            defer { self.compatibilityPreparing = false; self.refreshCompatibilityEngineStatus() }
+            return await selection.prepare(language: self.language)
         }
         // Compute once per file or queue edit, not twice on every playhead tick.
         $playlist.combineLatest(session.$url).sink { [weak self] files, url in
@@ -209,41 +231,63 @@ final class PlayerModel: ObservableObject {
         if let files = selectFiles(title: "Open Video…") { open(files) }
     }
 
-    func chooseCompatibilityVideo() {
-        let panel = NSOpenPanel()
-        panel.title = PlayerText.string("Open with Compatibility Backend…", language: language)
-        panel.canChooseDirectories = false
-        panel.allowsMultipleSelection = false
-        // libmpv/ffprobe determine support from the selected local file, including
-        // containers that do not map to a native macOS movie type.
-        if let url = session.url { panel.directoryURL = url.deletingLastPathComponent() }
-        guard panel.runModal() == .OK, let url = panel.url else { return }
-        openCompatibilityVideo(url)
+    var compatibilityEngineLocation: URL? { StandaloneCompatibility(defaults: defaults).engineLocation }
+    var compatibilitySourceLocation: URL? {
+        guard let asset = compatibilityAsset?.sourceAsset else { return nil }
+        return StandaloneCompatibility(defaults: defaults).sourceLocation(for: asset)
     }
 
-    func openCurrentCompatibilityVideo() {
-        guard let url = session.url else { return }
-        openCompatibilityVideo(url, start: session.confirmedTime)
+    func refreshCompatibilityEngineStatus() {
+        let selection = StandaloneCompatibility(defaults: defaults)
+        if !compatibilityPreparing { compatibilityEngineStatus = selection.engineStatus() }
+        if !compatibilitySourcePreparing { compatibilitySourceStatus = selection.sourceStatus(for: compatibilityAsset?.sourceAsset) }
     }
 
-    @discardableResult
-    func openCompatibilityVideo(_ url: URL, start: Double = 0,
-                                runtime: CompatibilityRuntime? = nil, showError: Bool = true) -> CompatibilityWindow? {
-        let canReturn = session.isReady && session.url == url.standardizedFileURL
-        do {
-            let window = try CompatibilityWindow.open(source: url, start: start, runtime: runtime, language: language) { [weak self] selection in
-                guard let self, self.session.isReady, self.session.url == selection.source.standardizedFileURL else { return }
-                self.session.seek(to: selection.relativeSeconds)
-            }
-            window.panel.applyButton.isHidden = !canReturn
-            // A missing or rejected optional runtime leaves the current native session alone.
-            session.pauseAndCancelPendingTransport()
-            compatibilityWindow?.close()
-            compatibilityWindow = window
-            return window
-        } catch {
-            if showError { CompatibilityWindow.showError(error, language: language) }
-            return nil
+    func chooseCompatibilityEngine(localOnly: Bool = false) {
+        guard !compatibilityPreparing else { return }
+        compatibilityPreparing = true
+        compatibilityEngineStatus = .checking
+        engineInstallation.finish()
+        Task { @MainActor in
+            defer { compatibilityPreparing = false; refreshCompatibilityEngineStatus() }
+            let selection = StandaloneCompatibility(defaults: defaults)
+            do {
+                if localOnly || compatibilityAsset == nil {
+                    guard let chosen = selection.chooseEngineLocation(language: language) else { return }
+                    engineInstallation.installing()
+                    await Task.yield()
+                    if chosen.pathExtension.lowercased() == "zip", let asset = compatibilityAsset {
+                        _ = try await selection.installEngineOneClick(asset, language: language, progress: engineInstallation, root: componentInstallRoot?.appendingPathComponent("engine"), localArchive: chosen)
+                    } else {
+                        _ = try selection.select(at: chosen)
+                    }
+                } else if let asset = compatibilityAsset {
+                    _ = try await selection.installEngineOneClick(asset, language: language, progress: engineInstallation, root: componentInstallRoot?.appendingPathComponent("engine"), searchLocalCandidates: componentInstallRoot == nil)
+                }
+                engineInstallation.finish()
+            } catch { engineInstallation.finish(error: error) }
+        }
+    }
+
+    func chooseCompatibilitySource(localOnly: Bool = false) {
+        guard !compatibilitySourcePreparing else { return }
+        if !localOnly, let location = compatibilitySourceLocation {
+            NSWorkspace.shared.open(location)
+            return
+        }
+        guard let asset = compatibilityAsset?.sourceAsset else { return }
+        compatibilitySourcePreparing = true
+        compatibilitySourceStatus = .checking
+        sourceInstallation.finish()
+        Task { @MainActor in
+            defer { compatibilitySourcePreparing = false; refreshCompatibilityEngineStatus() }
+            let selection = StandaloneCompatibility(defaults: defaults)
+            do {
+                let chosen = localOnly ? StandaloneCompatibility.chooseSourceZIP(language: language) : nil
+                if localOnly && chosen == nil { return }
+                _ = try await selection.installSourceOneClick(asset, language: language, progress: sourceInstallation, root: componentInstallRoot?.appendingPathComponent("source"), localArchive: chosen, searchLocalCandidates: componentInstallRoot == nil)
+                sourceInstallation.finish()
+            } catch { sourceInstallation.finish(error: error) }
         }
     }
 
@@ -256,7 +300,7 @@ final class PlayerModel: ObservableObject {
         panel.title = PlayerText.string(title)
         panel.canChooseDirectories = false
         panel.allowsMultipleSelection = true
-        panel.allowedContentTypes = [.movie, .video]
+        panel.allowedContentTypes = [.movie, .video] + ["mkv", "webm", "flv", "avi", "ogv", "ts", "m2ts", "mpg", "wmv"].compactMap { UTType(filenameExtension: $0) }
         if let url = session.url { panel.directoryURL = url.deletingLastPathComponent() }
         return panel.runModal() == .OK ? panel.urls : nil
     }
@@ -555,7 +599,7 @@ final class PlayerModel: ObservableObject {
     }
 
     private nonisolated static func adjacentFiles(_ current: URL) -> [URL] {
-        let allowed = Set(["mp4", "mov", "m4v", "mkv", "avi", "webm", "mpg", "mpeg", "ts", "mts", "m2ts", "3gp", "3g2"])
+        let allowed = Set(["mp4", "mov", "m4v", "mkv", "avi", "webm", "mpg", "mpeg", "ts", "mts", "m2ts", "3gp", "3g2", "flv", "ogv", "wmv"])
         let files = (try? FileManager.default.contentsOfDirectory(at: current.deletingLastPathComponent(),
             includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])) ?? []
         return files.filter { file in
@@ -641,8 +685,6 @@ final class PlayerModel: ObservableObject {
     }
 
     func close() {
-        compatibilityWindow?.close()
-        compatibilityWindow = nil
         savePlaybackPosition()
         recordsCurrentMedia = false
         historyTimer?.cancel()

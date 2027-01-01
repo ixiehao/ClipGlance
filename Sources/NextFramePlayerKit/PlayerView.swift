@@ -285,8 +285,15 @@ public struct PlayerView: View {
     private func monitor(axis: TimeAxis, compact: Bool) -> some View {
         ZStack {
             PlayerPalette.canvas
-            NativePlayerSurface(player: session.player, rotationQuarterTurns: session.rotationQuarterTurns, pictureInPicture: pictureInPicture)
-                .accessibilityLabel(text("Video"))
+            if let playback = session.compatibilityPlayback {
+                IntegratedCompatibilitySurface(playback: playback)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .accessibilityLabel(text("Video"))
+                    .accessibilityIdentifier("player-integrated-video")
+            } else {
+                NativePlayerSurface(player: session.player, rotationQuarterTurns: session.rotationQuarterTurns, pictureInPicture: pictureInPicture)
+                    .accessibilityLabel(text("Video"))
+            }
 
             switch session.state {
             case .empty:
@@ -501,7 +508,7 @@ public struct PlayerView: View {
                               selected: playlistVisible, action: onTogglePlaylist)
                     .accessibilityIdentifier("player-playlist")
             }
-            if let pictureInPicture {
+            if let pictureInPicture, !session.usesCompatibilityDecoder {
                 PictureInPictureButton(controller: pictureInPicture)
             }
             if let onFullscreen {
