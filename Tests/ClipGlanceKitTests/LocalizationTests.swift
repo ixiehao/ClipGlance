@@ -1,12 +1,12 @@
 import Foundation
 import XCTest
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 final class LocalizationTests: XCTestCase {
     func testEnglishAndChineseCatalogsShareKeysAndIncludeBuild14Entries() throws {
         let root = URL(fileURLWithPath: #filePath)
             .deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
-            .appendingPathComponent("Sources/NextFramePlayerKit/Resources")
+            .appendingPathComponent("Sources/ClipGlanceKit/Resources")
         func parse(_ language: String) throws -> [String: String] {
             let path = root.appendingPathComponent("\(language).lproj/Localizable.strings")
             let text = try String(contentsOf: path, encoding: .utf8)

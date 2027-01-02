@@ -30,7 +30,7 @@
     <meta property="og:title" content="NextFramePlayer — find the exact frame" />
     <meta
       property="og:description"
-      content="Free macOS player for frame-by-frame review: filmstrip previews, ⌘J timecode jump and PNG frame export. NextFramePlayerKit embeds the same player in ShotMap, VideoLocator and MP4Flow."
+      content="Free macOS player for frame-by-frame review: filmstrip previews, ⌘J timecode jump and PNG frame export. ClipGlanceKit embeds the same player in ShotMap, VideoLocator and MP4Flow."
     />
     <meta property="og:image" content="https://ixiehao.github.io/NextFramePlayer/assets/social/og-en.png" />
     <meta property="og:image:type" content="image/png" />
@@ -106,7 +106,7 @@
       "@type": "SoftwareApplication",
       "@id": "https://ixiehao.github.io/NextFramePlayer/#software",
       "name": "NextFramePlayer",
-      "description": "A free, MIT-licensed macOS video player for frame-by-frame review. A decoded filmstrip (6 to 16 cells) under the timeline, a timecode jump, A–B range loops and PNG export of the confirmed frame. The same player ships as NextFramePlayerKit, a Swift package that other Mac apps can embed.",
+      "description": "A free, MIT-licensed macOS video player for frame-by-frame review. A decoded filmstrip (6 to 16 cells) under the timeline, a timecode jump, A–B range loops and PNG export of the confirmed frame. The locally renamed player is available as ClipGlanceKit, a Swift package that other Mac apps can embed.",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "Video player",
       "operatingSystem": "macOS 13.0 or later",
@@ -162,7 +162,7 @@
       "@type": "SoftwareSourceCode",
       "@id": "https://ixiehao.github.io/NextFramePlayer/#source",
       "name": "NextFramePlayer source code",
-      "description": "Swift source for the NextFramePlayer app and for NextFramePlayerKit, the embeddable player package. A host pins an exact commit; the kit adds no FFmpeg, no helper process and no runtime download.",
+      "description": "Swift source for the NextFramePlayer app and for ClipGlanceKit, the embeddable player package. A host pins an exact commit; the kit adds no FFmpeg, no helper process and no runtime download.",
       "codeRepository": "https://github.com/ixiehao/NextFramePlayer",
       "programmingLanguage": {
         "@type": "ComputerLanguage",
@@ -190,7 +190,7 @@
           "name": "Is NextFramePlayer free?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. NextFramePlayer and the embeddable NextFramePlayerKit are both free and open source under the MIT License. No account and no licence key; the full source is on GitHub."
+            "text": "Yes. NextFramePlayer and the embeddable ClipGlanceKit are both free and open source under the MIT License. No account and no licence key; the full source is on GitHub."
           }
         },
         {
@@ -206,7 +206,7 @@
           "name": "How does NextFramePlayer compare with IINA?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "IINA is built on mpv and strong in format coverage and plugins; NextFramePlayer is built on AVFoundation, MIT licensed, and focused on frame-by-frame review — and the same player embeds in your own Mac app as NextFramePlayerKit. Pick IINA for mpv's formats and plugins, NextFramePlayer for the filmstrip, frame-step keys and an embeddable player."
+            "text": "IINA is built on mpv and strong in format coverage and plugins; NextFramePlayer is built on AVFoundation, MIT licensed, and focused on frame-by-frame review — and the same player embeds in your own Mac app as ClipGlanceKit. Pick IINA for mpv's formats and plugins, NextFramePlayer for the filmstrip, frame-step keys and an embeddable player."
           }
         },
         {
@@ -254,7 +254,7 @@
           "name": "Can I embed the player in my own Mac app?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "Yes. The player in the app is NextFramePlayerKit, a Swift package on AVFoundation with no FFmpeg, no helper process and no runtime download. A host pins an exact commit, so updating the kit never silently changes an app that already embeds it."
+            "text": "Yes. The player in the app is ClipGlanceKit, a Swift package on AVFoundation with no FFmpeg, no helper process and no runtime download. A host pins an exact commit, so updating the kit never silently changes an app that already embeds it."
           }
         },
         {
@@ -262,7 +262,7 @@
           "name": "How do ShotMap, VideoLocator and MP4Flow use the player?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "All three integrate NextFramePlayerKit: ShotMap in its review workspace, Video Locator in footage preview, and MP4Flow for trim preview and frame checks. The screenshots are in the NextFramePlayerKit section above."
+            "text": "All three integrate ClipGlanceKit: ShotMap in its review workspace, Video Locator in footage preview, and MP4Flow for trim preview and frame checks. The screenshots are in the ClipGlanceKit section above."
           }
         },
         {
@@ -344,7 +344,7 @@
             <p class="lede">
               A free, lightweight, native macOS player for anyone who has to stop on one
               exact frame: a decoded filmstrip, frame stepping that keeps up, and a ⌘J
-              timecode jump. The same player is NextFramePlayerKit, ready to embed in your
+              timecode jump. The same player is ClipGlanceKit, ready to embed in your
               Mac app.
             </p>
             <div class="cta-row">
@@ -631,7 +631,7 @@
                 </tr>
                 <tr>
                   <th scope="row">Embed in your own Mac app</th>
-                  <td class="is-own" data-col="NextFramePlayer">NextFramePlayerKit, a Swift package pinned to a commit; no FFmpeg, no helper process</td>
+                  <td class="is-own" data-col="NextFramePlayer">ClipGlanceKit, a Swift package pinned to a commit; no FFmpeg, no helper process</td>
                   <td data-col="QuickTime">—</td>
                   <td data-col="IINA">Extensible through plugins</td>
                   <td data-col="ffmpeg">Link the libav* libraries; licence terms apply</td>
@@ -677,9 +677,9 @@
       <section class="kit" id="kit">
         <div class="wrap">
           <div class="section-head">
-            <p class="kicker">NextFramePlayerKit</p>
+            <p class="kicker">ClipGlanceKit</p>
             <h2>The player you just read about is a Swift package. Embed the same lightweight, native player in your app.</h2>
-            <p>NextFramePlayerKit is the player in this app, not a separate SDK: one Swift package on AVFoundation, with no FFmpeg, no helper process and no runtime download. The three apps below integrate it.</p>
+            <p>ClipGlanceKit is the player in this app, not a separate SDK: one Swift package on AVFoundation, with no FFmpeg, no helper process and no runtime download. The three apps below integrate it.</p>
           </div>
 
           <ul class="hosts">
@@ -737,8 +737,12 @@
               </a>
             </p>
             <details class="kit-code">
-              <summary>Integration code: one dependency pinned to a commit</summary>
+              <summary>Integration code: local name and historical pinned release</summary>
+              <p>Local development uses ClipGlanceKit. The published Kit-v0.2.2 still exports NextFramePlayerKit; a renamed 1.x tag has not been published.</p>
               <div class="code-stack">
+              <pre><code>// Local development
+.package(path: "../ClipGlance")
+.product(name: "ClipGlanceKit", package: "ClipGlance")</code></pre>
               <pre><code>// Package.swift
 .package(url: "https://github.com/ixiehao/NextFramePlayer.git",
          revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
@@ -880,7 +884,7 @@ PlayerView(session: session, markers: markers, language: .english)
           <div class="faq-list">
           <details class="faq-item" id="faq-free">
             <summary><h3>Is NextFramePlayer free?</h3></summary>
-            <p>Yes. NextFramePlayer and the embeddable NextFramePlayerKit are both free and open source under the MIT License. No account and no licence key; the full source is on GitHub.</p>
+            <p>Yes. NextFramePlayer and the embeddable ClipGlanceKit are both free and open source under the MIT License. No account and no licence key; the full source is on GitHub.</p>
           </details>
           <details class="faq-item" id="faq-quicktime">
             <summary><h3>How is NextFramePlayer different from QuickTime Player?</h3></summary>
@@ -888,7 +892,7 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-iina">
             <summary><h3>How does NextFramePlayer compare with IINA?</h3></summary>
-            <p>IINA is built on mpv and strong in format coverage and plugins; NextFramePlayer is built on AVFoundation, MIT licensed, and focused on frame-by-frame review — and the same player embeds in your own Mac app as NextFramePlayerKit. Pick IINA for mpv's formats and plugins, NextFramePlayer for the filmstrip, frame-step keys and an embeddable player.</p>
+            <p>IINA is built on mpv and strong in format coverage and plugins; NextFramePlayer is built on AVFoundation, MIT licensed, and focused on frame-by-frame review — and the same player embeds in your own Mac app as ClipGlanceKit. Pick IINA for mpv's formats and plugins, NextFramePlayer for the filmstrip, frame-step keys and an embeddable player.</p>
           </details>
           <details class="faq-item" id="faq-privacy">
             <summary><h3>Does NextFramePlayer upload my videos anywhere?</h3></summary>
@@ -912,11 +916,11 @@ PlayerView(session: session, markers: markers, language: .english)
           </details>
           <details class="faq-item" id="faq-embed">
             <summary><h3>Can I embed the player in my own Mac app?</h3></summary>
-            <p>Yes. The player in the app is NextFramePlayerKit, a Swift package on AVFoundation with no FFmpeg, no helper process and no runtime download. A host pins an exact commit, so updating the kit never silently changes an app that already embeds it.</p>
+            <p>Yes. The player in the app is ClipGlanceKit, a Swift package on AVFoundation with no FFmpeg, no helper process and no runtime download. A host pins an exact commit, so updating the kit never silently changes an app that already embeds it.</p>
           </details>
           <details class="faq-item" id="faq-hosts">
             <summary><h3>How do ShotMap, VideoLocator and MP4Flow use the player?</h3></summary>
-            <p>All three integrate NextFramePlayerKit: ShotMap in its review workspace, Video Locator in footage preview, and MP4Flow for trim preview and frame checks. The screenshots are in the NextFramePlayerKit section above.</p>
+            <p>All three integrate ClipGlanceKit: ShotMap in its review workspace, Video Locator in footage preview, and MP4Flow for trim preview and frame checks. The screenshots are in the ClipGlanceKit section above.</p>
           </details>
           <details class="faq-item" id="faq-save-frame">
             <summary><h3>How do I save one frame as an image?</h3></summary>
@@ -980,7 +984,7 @@ PlayerView(session: session, markers: markers, language: .english)
           </nav>
           <nav aria-label="Developers">
             <p class="foot-title">Developers</p>
-            <a href="#kit">NextFramePlayerKit</a>
+            <a href="#kit">ClipGlanceKit</a>
             <a href="https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md">Integration guide</a>
             <a href="https://github.com/ixiehao/NextFramePlayer">Source</a>
             <a href="https://github.com/ixiehao/NextFramePlayer/issues/new/choose">Issues</a>

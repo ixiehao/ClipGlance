@@ -1,5 +1,5 @@
 #!/bin/bash
-# kit-host-upgrade.sh — 统一校验并更新 NextFramePlayerKit 宿主版本锁。
+# kit-host-upgrade.sh — 统一校验并更新 ClipGlanceKit / 历史 Kit 宿主版本锁。
 # 用法:
 #   Scripts/kit-host-upgrade.sh --host <宿主仓库> --env <Kit开关变量> \
 #       [--kit <Kit仓库>] [--to <版本号|标签|commit>] \
@@ -58,9 +58,27 @@ KIT=$(cd "$KIT" && pwd -P) || fail "Kit 目录不可访问"
 # 当前脚本所在控制仓的清单可以晚于被检出的冻结源码标签。
 MANIFEST="$KIT/KitVersion.json"
 [[ -f "$MANIFEST" ]] || MANIFEST="$DEFAULT_KIT/KitVersion.json"
+HOST_LOCK=$(python3 -B "$SCRIPT_DIR/kit_identity.py" --lock "$HOST") || fail "无法选择唯一宿主锁"
+HOST_REPOSITORY=$(git -C "$HOST" config --get remote.origin.url || true)
+POLICY=$(python3 -B "$SCRIPT_DIR/kit_update_policy.py" --manifest "$MANIFEST" --lock "$HOST_LOCK" --repository "$HOST_REPOSITORY") || fail "无法校验宿主 Kit 更新通道"
+CHANNEL=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["channel"])' <<< "$POLICY")
+NATIVE_SNAPSHOT=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["nativeSnapshot"] or "")' <<< "$POLICY")
+if [[ "$CHANNEL" == native ]]; then
+    APPROVED=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["baseline"]["baselineCommit"])' <<< "$POLICY")
+    APPROVED_VERSION=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["baseline"]["version"])' <<< "$POLICY")
+fi
 if [[ -z "$TO" ]]; then
-    [[ -f "$MANIFEST" ]] || fail "未找到版本清单，请使用 --to 指定目标"
-    TO=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["version"])' "$MANIFEST")
+    TO=$(python3 -c 'import json,sys; print(json.load(sys.stdin)["baseline"]["version"])' <<< "$POLICY")
+    if [[ -n "$NATIVE_SNAPSHOT" ]]; then
+        if git -C "$KIT" merge-base --is-ancestor "$NATIVE_SNAPSHOT" "$APPROVED"; then
+            :
+        elif [[ "$?" == 1 ]]; then
+            TO="$NATIVE_SNAPSHOT"
+            printf '原生通道批准版本尚未包含宿主固定快照，继续验证现有快照。\n'
+        else
+            fail "无法核对原生快照与批准基线的提交关系"
+        fi
+    fi
 fi
 
 # ---------- 1. 解析目标与规范版本号 ----------
@@ -88,14 +106,32 @@ else
     done < <(git -C "$KIT" tag --points-at "$TARGET")
     [[ -n "$VERSION" ]] || VERSION="unversioned"
 fi
-printf '[1/5] 目标 Kit %s%s → %s\n' "$VERSION" "${TAG:+ ($TAG)}" "$TARGET"
+if [[ "$CHANNEL" == native ]]; then
+    if [[ -n "$NATIVE_SNAPSHOT" && "$TARGET" == "$NATIVE_SNAPSHOT" && "$VERSION" == unversioned ]]; then
+        : # A registered untagged snapshot remains eligible for validation at its exact commit.
+    else
+        [[ "$TARGET" == "$APPROVED" && "$VERSION" == "$APPROVED_VERSION" ]] || fail "宿主使用轻量原生 Kit 通道，仅允许已批准的 Kit $APPROVED_VERSION ($APPROVED)；--force 不改变通道"
+        if [[ -n "$NATIVE_SNAPSHOT" ]]; then
+            git -C "$KIT" merge-base --is-ancestor "$NATIVE_SNAPSHOT" "$TARGET" || fail "批准的原生 Kit 不包含宿主固定快照，禁止降级或不明分支切换"
+        fi
+    fi
+    [[ -z "$(git -C "$KIT" ls-tree --name-only "$TARGET" Sources/NextFramePlayerCompatibilityCore CompatibilityRuntime)" ]] || fail "原生通道目标包含兼容引擎组件"
+fi
+PRODUCT=$(git -C "$KIT" show "$TARGET:Package.swift" | python3 -B "$SCRIPT_DIR/kit_identity.py" --product -) || fail "无法识别目标 Package.swift 的实际 Kit product"
+if [[ "$VERSION" != unversioned ]]; then
+    case "$VERSION" in
+        0.*) [[ "$PRODUCT" == NextFramePlayerKit ]] || fail "0.x 冻结版本必须保留历史 Kit product" ;;
+        *) [[ "$PRODUCT" == ClipGlanceKit ]] || fail "1.x 及以后冻结版本必须使用 ClipGlanceKit product" ;;
+    esac
+fi
+printf '[1/5] 目标 Kit %s%s → %s (%s)\n' "$VERSION" "${TAG:+ ($TAG)}" "$TARGET" "$PRODUCT"
 
 # ---------- 2. 校验冻结输入或生成独立快照 ----------
-KIT_INPUTS=(Package.swift Package.resolved Sources/NextFramePlayerKit Vendor)
+KIT_INPUTS=(Package.swift Package.resolved Sources/NextFramePlayerKit Sources/ClipGlanceKit Sources/NextFramePlayerCompatibilityCore CompatibilityRuntime Scripts/stage-compatibility-runtime.py Vendor)
 KIT_SOURCE="$KIT"
 if [[ "$DO_CHECKOUT" == 1 ]]; then
     SNAPSHOT_DIR=$(mktemp -d "${TMPDIR:-/tmp}/nextframe-kit-source.XXXXXX")
-    KIT_SOURCE="$SNAPSHOT_DIR/NextFramePlayer"
+    KIT_SOURCE="$SNAPSHOT_DIR/${PRODUCT%Kit}"
     mkdir "$KIT_SOURCE"
     git -C "$KIT" archive "$TARGET" | tar -xf - -C "$KIT_SOURCE"
     printf '[2/5] 已创建目标源码快照（共享工作树未切换）: %s\n' "$KIT_SOURCE"
@@ -106,13 +142,12 @@ else
 fi
 
 # ---------- 3. 核对宿主锁文件 ----------
-HOST_LOCK="$HOST/NextFramePlayerKit.lock.json"
 HOST_HEAD=$(git -C "$HOST" rev-parse HEAD)
 # The lock attests the source commit. A commit containing only this lock does
 # not change that source or force an endless sequence of new lock commits.
-HOST_COMMIT=$(git -C "$HOST" log -1 --format=%H -- . ':(exclude)NextFramePlayerKit.lock.json')
+HOST_COMMIT=$(git -C "$HOST" log -1 --format=%H -- . ':(exclude)NextFramePlayerKit.lock.json' ':(exclude)ClipGlanceKit.lock.json')
 if [[ "$WRITE_LOCK" == 1 ]]; then
-    [[ -z "$(git -C "$HOST" status --porcelain -- . ':(exclude)NextFramePlayerKit.lock.json')" ]] ||
+    [[ -z "$(git -C "$HOST" status --porcelain -- . ':(exclude)NextFramePlayerKit.lock.json' ':(exclude)ClipGlanceKit.lock.json')" ]] ||
         fail "宿主有未提交的源码或配置；可先完成回归，提交后再写入版本锁"
 fi
 if [[ -f "$HOST_LOCK" ]]; then
@@ -140,7 +175,7 @@ else
         mkdir -p "$(dirname "$HOST_LOG")"
         HOST_LOG=$(cd "$(dirname "$HOST_LOG")" && pwd -P)/$(basename "$HOST_LOG")
     fi
-    [[ "$HOST_LOG" != "$HOST_LOCK" ]] || fail "日志路径不能与版本锁相同"
+    [[ "$HOST_LOG" != "$HOST/NextFramePlayerKit.lock.json" && "$HOST_LOG" != "$HOST/ClipGlanceKit.lock.json" ]] || fail "日志路径不能与版本锁相同"
     # 默认缓存放在宿主工作区内，避免访问未授权的用户全局缓存目录。
     export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$HOST/.build/kit-module-cache}"
     export SWIFTPM_MODULECACHE_OVERRIDE="${SWIFTPM_MODULECACHE_OVERRIDE:-$CLANG_MODULE_CACHE_PATH}"
@@ -154,7 +189,7 @@ else
     if ! (cd "$HOST" && swift package --disable-sandbox --manifest-cache local dump-package) > "$RESOLVED_MANIFEST" 2>> "$HOST_LOG"; then
         fail "无法求值宿主 SwiftPM 清单"
     fi
-    python3 - "$RESOLVED_MANIFEST" "$KIT_SOURCE" <<'MANIFEST_CHECK' | tee -a "$HOST_LOG" || fail "宿主未启用指定 Kit 路径及 product；请核对 --env 和 Package.swift"
+    python3 - "$RESOLVED_MANIFEST" "$KIT_SOURCE" "$PRODUCT" <<'MANIFEST_CHECK' | tee -a "$HOST_LOG" || fail "宿主未启用指定 Kit 路径及 product；请核对 --env 和 Package.swift"
 import json, pathlib, sys
 package = json.loads(pathlib.Path(sys.argv[1]).read_text())
 expected = pathlib.Path(sys.argv[2]).resolve()
@@ -164,17 +199,19 @@ identities = {dependency["identity"].lower()
               if pathlib.Path(dependency["path"]).resolve() == expected}
 products = [entry["product"] for target in package.get("targets", [])
             for entry in target.get("dependencies", []) if "product" in entry]
-if not any(len(product) > 1 and product[0] == "NextFramePlayerKit" and
-           isinstance(product[1], str) and product[1].lower() in identities for product in products):
+selected = {product[0] for product in products if len(product) > 1
+            and product[0] in ("NextFramePlayerKit", "ClipGlanceKit")
+            and isinstance(product[1], str) and product[1].lower() in identities}
+if selected != {sys.argv[3]}:
     raise SystemExit(1)
-print("[4/5] SwiftPM 已实际解析冻结 Kit 路径和 NextFramePlayerKit product")
+print(f"[4/5] SwiftPM 已实际解析冻结 Kit 路径和 {sys.argv[3]} product")
 MANIFEST_CHECK
     if ! (cd "$HOST" && bash -c "$BUILD_CMD" && bash -c "$TEST_CMD") 2>&1 | tee -a "$HOST_LOG" | tail -20; then
         fail "构建或回归失败，保留原版本锁；完整日志 $HOST_LOG"
     fi
     [[ "$(git -C "$HOST" rev-parse HEAD)" == "$HOST_HEAD" ]] || fail "宿主 HEAD 在回归期间变化，无法写入本次版本锁"
     if [[ "$WRITE_LOCK" == 1 ]]; then
-        [[ -z "$(git -C "$HOST" status --porcelain -- . ':(exclude)NextFramePlayerKit.lock.json')" ]] ||
+        [[ -z "$(git -C "$HOST" status --porcelain -- . ':(exclude)NextFramePlayerKit.lock.json' ':(exclude)ClipGlanceKit.lock.json')" ]] ||
             fail "宿主源码或配置在回归期间变化，保留原版本锁"
     fi
     if [[ "$DO_CHECKOUT" == 0 ]]; then
@@ -186,6 +223,7 @@ fi
 
 # ---------- 5. 原子更新宿主锁 ----------
 if [[ "$WRITE_LOCK" == 1 ]]; then
+    [[ "$(python3 -B "$SCRIPT_DIR/kit_identity.py" --lock "$HOST")" == "$HOST_LOCK" ]] || fail "宿主锁文件身份在回归期间变化"
     python3 - "$HOST_LOCK" "$VERSION" "$TARGET" "$TAG" "$HOST_COMMIT" "$(date +%F)" <<'PY'
 import json, os, sys, tempfile
 path, version, commit, tag, host, date = sys.argv[1:]

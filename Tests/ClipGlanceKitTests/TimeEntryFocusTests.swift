@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 import XCTest
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 final class TimeEntryFocusTests: XCTestCase {
     @MainActor
@@ -95,7 +95,7 @@ final class TimeEntryFocusTests: XCTestCase {
     func testPopoverFocusesAndSelectsTimecodeOnPresentation() async throws {
         let app = NSApplication.shared
         let previousPolicy = app.activationPolicy()
-        app.setActivationPolicy(.accessory)
+        if previousPolicy != .regular { app.setActivationPolicy(.accessory) }
         defer { app.setActivationPolicy(previousPolicy) }
 
         let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 300, height: 160),

@@ -2,7 +2,7 @@ import AppKit
 import AVFoundation
 import XCTest
 @testable import NextFramePlayerApp
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 final class VideoWindowLayoutTests: XCTestCase {
     @MainActor

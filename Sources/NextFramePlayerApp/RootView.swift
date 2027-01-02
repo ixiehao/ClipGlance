@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 import UniformTypeIdentifiers
-import NextFramePlayerKit
+import ClipGlanceKit
 
 @MainActor
 struct RootView: View {

@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import NextFramePlayerKit
+import ClipGlanceKit
 
 @MainActor
 final class HelpWindow: NSWindow {

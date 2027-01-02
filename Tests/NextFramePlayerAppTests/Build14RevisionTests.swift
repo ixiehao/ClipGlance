@@ -3,7 +3,7 @@ import AVFoundation
 import Combine
 import XCTest
 @testable import NextFramePlayerApp
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 /// Regression tests derived from the independent Build 14 acceptance probes.
 /// Every case here failed that review once; they now run against the packaged
@@ -428,6 +428,6 @@ final class Build14RevisionTests: XCTestCase {
 
         // Playback keeps working after the switch.
         XCTAssertTrue(model.session.isReady)
-        XCTAssertEqual(model.session.url, video)
+        XCTAssertEqual(model.session.url, video.standardizedFileURL)
     }
 }

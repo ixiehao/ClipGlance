@@ -1,7 +1,7 @@
 import AppKit
 import AVFoundation
 import XCTest
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 @testable import NextFrameMediaPlaybackWheelTestSupport
 
 final class PlayerTests: XCTestCase {
@@ -69,7 +69,8 @@ final class PlayerTests: XCTestCase {
         guard let path = ProcessInfo.processInfo.environment["NEXTFRAMEPLAYER_TEST_VIDEO"] else {
             throw XCTSkip("Set NEXTFRAMEPLAYER_TEST_VIDEO to a silent locally generated H.264 sample.")
         }
-        let url = URL(fileURLWithPath: path)
+        let file = URL(fileURLWithPath: path)
+        let url = URL(fileURLWithPath: file.deletingLastPathComponent().path + "/./" + file.lastPathComponent)
         let session = PlaybackSession()
         defer { session.close() }
         session.open(url)
@@ -87,7 +88,8 @@ final class PlayerTests: XCTestCase {
         await waitFor { !session.isSeeking }
         XCTAssertEqual(session.confirmedTime, 4.5, accuracy: 0.04)
         XCTAssertEqual(session.lastCommit?.requestedTime, 4.5)
-        XCTAssertEqual(session.lastCommit?.url, url)
+        XCTAssertEqual(session.url, url.standardizedFileURL)
+        XCTAssertEqual(session.lastCommit?.url, url.standardizedFileURL)
         let priorCommit = session.lastCommit
         session.completeFrameStep(nil)
         XCTAssertEqual(session.notice, "Could not confirm the frame step.")

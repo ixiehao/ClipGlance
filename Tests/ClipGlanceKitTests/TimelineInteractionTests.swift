@@ -1,5 +1,6 @@
+import AppKit
 import XCTest
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 final class TimelineInteractionTests: XCTestCase {
     func testWheelDirectionWithEitherSystemScrollingPreference() {
@@ -91,6 +92,16 @@ final class TimelineInteractionTests: XCTestCase {
         // The locked axis keeps the gesture even when the other axis dominates.
         XCTAssertEqual(seconds(0, 100), 0)
         XCTAssertEqual(seconds(2, 100), 2 * TimelineWheelTuning.preciseScale, accuracy: 0.000_001)
+    }
+
+    func testWheelAndTrackpadIdleLimitsMatchEventPhases() {
+        let lineWheel = TimelineWheelTuning.idleLimit(phase: [], momentum: false)
+        XCTAssertEqual(lineWheel, .milliseconds(160))
+        XCTAssertGreaterThan(lineWheel, .milliseconds(120), "A second wheel tick before the silent tail must stay in the same gesture")
+        XCTAssertEqual(TimelineWheelTuning.idleLimit(phase: .began, momentum: false), .milliseconds(1_200))
+        XCTAssertEqual(TimelineWheelTuning.idleLimit(phase: .changed, momentum: false), .milliseconds(1_200))
+        XCTAssertEqual(TimelineWheelTuning.idleLimit(phase: .ended, momentum: false), .milliseconds(80))
+        XCTAssertEqual(TimelineWheelTuning.idleLimit(phase: [], momentum: true), .milliseconds(80))
     }
 
     func testFeelTuningKeepsDeliverySnappyAndMomentumBounded() {

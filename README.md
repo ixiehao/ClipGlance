@@ -1,6 +1,6 @@
 # NextFramePlayer
 
-**Browse fast, land on the exact frame.** A lightweight native macOS player built on AVFoundation: a decoded filmstrip under the timeline, trackpad scrubbing that keeps up, and seeking that stops on the frame you clicked. The same player ships as **NextFramePlayerKit**, a Swift package you can embed in your own Mac app.
+**Browse fast, land on the exact frame.** A lightweight native macOS player built on AVFoundation: a decoded filmstrip under the timeline, trackpad scrubbing that keeps up, and seeking that stops on the frame you clicked. The locally renamed player is available as **ClipGlanceKit**, a Swift package you can embed in your own Mac app.
 
 [Website](https://ixiehao.github.io/NextFramePlayer/) · [简体中文](docs/i18n/README.zh-Hans.md) · [日本語](docs/i18n/README.ja.md) · [Source](https://github.com/ixiehao/NextFramePlayer) · [Report an issue](https://github.com/ixiehao/NextFramePlayer/issues/new/choose)
 
@@ -44,9 +44,9 @@ shasum -a 256 -c SHA256SUMS.txt   # or compare with the sidecar .dmg.sha256
 - **Languages.** English, 简体中文, 繁體中文 and 日本語 — follow the system language or switch at runtime.
 - **Autoplay on open.** Choose in Settings whether opening a file starts playback or stays paused; paused is the default.
 
-## NextFramePlayerKit: embed the player in your app
+## ClipGlanceKit: embed the player in your app
 
-The player in this app *is* the `NextFramePlayerKit` Swift package. Add one dependency and your Mac app gets the video surface, filmstrip, gestures, subtitles, audio tracks and picture-in-picture — your menus, queue and data model stay yours.
+The player in this app *is* the `ClipGlanceKit` Swift package. Add one dependency and your Mac app gets the video surface, filmstrip, gestures, subtitles, audio tracks and picture-in-picture — your menus, queue and data model stay yours.
 
 - **No outside dependencies.** No FFmpeg, no helper process, no runtime download; only the bundled MediaPlayback snapshot and a Tabler Icons subset (both MIT).
 - **Small footprint.** At most two thumbnail generators, a 24 MiB cache budget and three idle-release levels.
@@ -55,11 +55,10 @@ The player in this app *is* the `NextFramePlayerKit` Swift package. Add one depe
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
+.package(path: "../ClipGlance")
 
 // Host target dependencies
-.product(name: "NextFramePlayerKit", package: "NextFramePlayer")
+.product(name: "ClipGlanceKit", package: "ClipGlance")
 ```
 
 ```swift
@@ -69,7 +68,7 @@ PlayerView(session: session, markers: markers, language: .english)
     .onDisappear { session.close() }
 ```
 
-The pinned `07faf3a` is the commit behind tag **Kit-v0.2.2**. Integration steps, host lifecycle and upgrades are in [Player components and integration](docs/README.md) and the [Kit integration and upgrade rules](docs/Kit接入与更新规范.md); `bash Scripts/kit-status.sh` cross-checks the source against every host lock.
+The example above uses the locally renamed source; no 1.x Kit tag has been published. Existing releases pin **Kit-v0.2.2** (`07faf3a`), which exports the historical `NextFramePlayerKit` product. Integration steps, host lifecycle and upgrades are in [Player components and integration](docs/README.md) and the [Kit integration and upgrade rules](docs/Kit接入与更新规范.md); `bash Scripts/kit-status.sh` cross-checks the source against every host lock.
 
 ### Apps that embed the kit
 

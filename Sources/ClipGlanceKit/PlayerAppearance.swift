@@ -107,7 +107,7 @@ public enum PlayerText {
     }()
 
     private static let resourceBundle: Bundle = {
-        if let url = Bundle.main.url(forResource: "NextFramePlayer_NextFramePlayerKit", withExtension: "bundle"),
+        if let url = Bundle.main.url(forResource: "ClipGlance_ClipGlanceKit", withExtension: "bundle"),
            let bundle = Bundle(url: url) { return bundle }
         return Bundle.module
     }()

@@ -4,7 +4,7 @@
 
 <https://ixiehao.github.io/NextFramePlayer/>
 
-NextFramePlayer is a free, MIT-licensed macOS video player built to stop on one exact frame: a decoded filmstrip under the timeline, frame stepping, a ⌘J timecode jump, an A–B loop and PNG export. The same player ships as NextFramePlayerKit, a Swift package that other Mac apps embed.
+NextFramePlayer is a free, MIT-licensed macOS video player built to stop on one exact frame: a decoded filmstrip under the timeline, frame stepping, a ⌘J timecode jump, an A–B loop and PNG export. The locally renamed player is available as ClipGlanceKit, a Swift package that other Mac apps embed.
 
 ## Features
 
@@ -25,7 +25,7 @@ NextFramePlayer is a free, MIT-licensed macOS video player built to stop on one 
 
 ## Kit
 
-- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) is the same player as a Swift package; the app itself uses it. Version 0.2.2 (tag `Kit-v0.2.2`). ShotMap, VideoLocator and MP4Flow embed it.
+- [ClipGlanceKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) is the same player as a Swift package; the app itself uses it. The published historical module is NextFramePlayerKit 0.2.2 (tag `Kit-v0.2.2`). ClipGlanceKit is the local development name. ShotMap, VideoLocator and MP4Flow embed it.
 
 ## Download
 

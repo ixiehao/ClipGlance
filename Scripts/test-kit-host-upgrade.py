@@ -23,7 +23,7 @@ class UpgradeTests(unittest.TestCase):
             repo.mkdir()
             self.git(repo, "init", "-q")
         (self.kit / "Sources/NextFramePlayerKit").mkdir(parents=True)
-        (self.kit / "Package.swift").write_text("kit package")
+        (self.kit / "Package.swift").write_text('let package = Package(name: "NextFramePlayer", products: [\n    .library(name: "NextFramePlayerKit", targets: ["NextFramePlayerKit"])\n])\n')
         self.source = self.kit / "Sources/NextFramePlayerKit/content.swift"
         self.source.write_text("frozen")
         self.commit(self.kit, "frozen kit")
@@ -35,23 +35,25 @@ class UpgradeTests(unittest.TestCase):
         self.control_head = self.git(self.kit, "rev-parse", "HEAD").strip()
         (self.host / "Package.swift").write_text("host package")
         self.commit(self.host, "host")
-        self.lock = self.host / "NextFramePlayerKit.lock.json"
+        self.lock = self.host / "ClipGlanceKit.lock.json"
         # Stand in for SwiftPM manifest evaluation. No toolchain or external
         # dependency is needed to test the script's own control flow.
         swift = self.bin / "swift"
         swift.write_text('''#!/usr/bin/env python3
 import json, os, pathlib
-root = os.environ.get("HOST_NEXTFRAMEPLAYER_PATH")
+root = os.environ.get("HOST_CLIPGLANCE_PATH") or os.environ.get("HOST_NEXTFRAMEPLAYER_PATH")
+product = "ClipGlanceKit" if os.environ.get("HOST_CLIPGLANCE_PATH") else "NextFramePlayerKit"
 if root:
     name = pathlib.Path(root).name
     print(json.dumps({"dependencies":[{"fileSystem":[{"path":root,"identity":name.lower()}]}],
-     "targets":[{"dependencies":[{"product":["NextFramePlayerKit",name,None,None]}]}]}))
+     "targets":[{"dependencies":[{"product":[product,name,None,None]}]}]}))
 else:
     print(json.dumps({"dependencies":[],"targets":[]}))
 ''')
         swift.chmod(0o755)
         self.environment = os.environ.copy()
         self.environment.pop("HOST_NEXTFRAMEPLAYER_PATH", None)
+        self.environment.pop("HOST_CLIPGLANCE_PATH", None)
         self.environment["PATH"] = str(self.bin) + os.pathsep + self.environment["PATH"]
         self.environment["CLANG_MODULE_CACHE_PATH"] = str(self.root / "module-cache")
         self.environment["SWIFTPM_MODULECACHE_OVERRIDE"] = str(self.root / "module-cache")
@@ -95,6 +97,92 @@ else:
         self.assertEqual(lock["kitTag"], "Kit-v0.1.0")
         self.assertEqual(self.git(self.kit, "rev-parse", "HEAD").strip(), self.control_head)
         self.assertEqual(self.source.read_text(), "changed after the frozen version")
+
+    def test_native_snapshot_default_and_upgrade_cannot_downgrade(self):
+        self.source.write_text("newer native snapshot")
+        self.commit(self.kit, "untagged native snapshot")
+        snapshot = self.git(self.kit, "rev-parse", "HEAD").strip()
+        self.git(self.host, "remote", "add", "origin", "https://github.com/example/NativeHost.git")
+        locked = {"kitVersion": "unversioned", "kitCommit": snapshot, "updateChannel": "native"}
+        self.lock.write_text(json.dumps(locked))
+        self.commit(self.host, "record native snapshot")
+        manifest = {"version": "0.1.0", "nativeBaseline": {"version": "0.1.0", "tag": "Kit-v0.1.0", "baselineCommit": self.target},
+                    "integratedHosts": [locked | {"repository": "example/NativeHost"}]}
+        (self.kit / "KitVersion.json").write_text(json.dumps(manifest))
+        self.commit(self.kit, "register snapshot")
+        result = self.run_upgrade("--checkout", "--skip-test")
+        self.assert_success(result)
+        self.assertIn(f"Kit unversioned ({snapshot})", result.stdout)
+        result = self.run_upgrade("--to", "0.1.0", "--force", "--checkout", "--skip-test")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("禁止降级", result.stderr)
+        self.source.write_text("approved native successor")
+        self.commit(self.kit, "new native release")
+        successor = self.git(self.kit, "rev-parse", "HEAD").strip()
+        self.git(self.kit, "tag", "Kit-v0.1.1", successor)
+        manifest["nativeBaseline"] = {"version": "0.1.1", "tag": "Kit-v0.1.1", "baselineCommit": successor}
+        (self.kit / "KitVersion.json").write_text(json.dumps(manifest))
+        result = self.run_upgrade("--force", "--checkout", "--skip-test")
+        self.assert_success(result)
+        self.assertIn("Kit 0.1.1", result.stdout)
+
+    def test_native_channel_blocks_full_kit_even_with_force(self):
+        (self.kit / "CompatibilityRuntime").mkdir()
+        (self.kit / "CompatibilityRuntime" / "fixture.txt").write_text("compatibility fixture")
+        self.commit(self.kit, "full kit")
+        full = self.git(self.kit, "rev-parse", "HEAD").strip()
+        self.git(self.kit, "tag", "Kit-v0.3.1", full)
+        (self.kit / "KitVersion.json").write_text(json.dumps({
+            "version": "0.3.1", "baselineCommit": full, "tag": "Kit-v0.3.1",
+            "nativeBaseline": {"version": "0.1.0", "baselineCommit": self.target, "tag": "Kit-v0.1.0"},
+        }))
+        self.commit(self.kit, "select native channel")
+        self.lock.write_text(json.dumps({"kitVersion": "0.1.0", "kitCommit": self.target, "updateChannel": "native"}))
+        original = self.lock.read_bytes()
+        result = self.run_upgrade("--checkout", "--skip-test")
+        self.assert_success(result)
+        self.assertIn(self.target, result.stdout)
+        for target in ("0.3.1", full):
+            result = self.run_upgrade("--to", target, "--force", "--checkout", "--skip-test")
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("--force", result.stderr)
+            self.assertEqual(self.lock.read_bytes(), original)
+        self.commit(self.host, "record native channel")
+        self.assert_success(self.run_upgrade("--checkout", "--write-lock", "--build-cmd", "true", "--test-cmd", "true"))
+        self.assertEqual(json.loads(self.lock.read_text())["updateChannel"], "native")
+        # Even a mistaken native-baseline declaration cannot select a tree
+        # containing the compatibility runtime.
+        (self.kit / "KitVersion.json").write_text(json.dumps({"version": "0.3.1", "nativeBaseline": {"version": "0.3.1", "baselineCommit": full, "tag": "Kit-v0.3.1"}}))
+        result = self.run_upgrade("--checkout", "--force", "--skip-test")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("兼容引擎", result.stderr)
+
+    def test_legacy_existing_lock_and_dual_lock_conflict(self):
+        legacy = self.host / "NextFramePlayerKit.lock.json"
+        legacy.write_text(json.dumps({"kitVersion": "0.1.0", "kitCommit": self.target}))
+        self.commit(self.host, "legacy host lock")
+        result = self.run_upgrade("--to", "0.1.0", "--write-lock", "--build-cmd", "true", "--test-cmd", "true")
+        self.assert_success(result)
+        self.assertFalse(self.lock.exists())
+        old = legacy.read_bytes()
+        self.lock.write_bytes(old)
+        result = self.run_upgrade("--to", "0.1.0", "--skip-test")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("both ClipGlanceKit.lock.json and NextFramePlayerKit.lock.json", result.stderr)
+        self.assertEqual(legacy.read_bytes(), old)
+        self.assertEqual(self.lock.read_bytes(), old)
+
+    def test_renamed_frozen_product_and_wrong_legacy_switch(self):
+        (self.kit / "Sources/NextFramePlayerKit").rename(self.kit / "Sources/ClipGlanceKit")
+        (self.kit / "Package.swift").write_text('let package = Package(name: "ClipGlance", products: [\n    .library(name: "ClipGlanceKit", targets: ["ClipGlanceKit"])\n])\n')
+        self.commit(self.kit, "renamed kit")
+        self.git(self.kit, "tag", "Kit-v1.0.0")
+        args = ("--to", "1.0.0", "--checkout", "--write-lock", "--build-cmd", "true", "--test-cmd", "true")
+        failure = self.run_upgrade(*args)
+        self.assertNotEqual(failure.returncode, 0)
+        self.assertFalse(self.lock.exists())
+        self.assert_success(self.run_upgrade(*args, env="HOST_CLIPGLANCE_PATH"))
+        self.assertEqual(json.loads(self.lock.read_text())["kitVersion"], "1.0.0")
 
     def test_wrong_switch_and_failed_build_cannot_write_lock(self):
         bad_switch = self.run_upgrade("--to", "0.1.0", "--write-lock", "--build-cmd", "true", "--test-cmd", "true", env="WRONG_SWITCH")

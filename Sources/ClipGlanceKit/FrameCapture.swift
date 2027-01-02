@@ -17,7 +17,7 @@ public enum FrameCaptureError: LocalizedError {
     }
 }
 
-public struct CapturedVideoFrame {
+public struct CapturedVideoFrame: Sendable {
     public let mediaID: UUID
     public let url: URL
     /// The confirmed playhead when the command was invoked.
