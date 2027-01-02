@@ -57,7 +57,16 @@
 // .product(name: "VideoLocatorBridge", package: "ClipGlance")
 ```
 
-上方是本地新模块 `ClipGlanceKit` 的开发接入；当前没有公开 1.x Kit 标签。以下是已发布 `Kit-v0.3.1` 的历史冻结依赖示例，其 product 和 import 仍为 `NextFramePlayerKit`，保留历史真实身份：
+上方是本地新模块 `ClipGlanceKit` 的开发接入。正式轻量原生通道使用 [Kit-v1.0.0](https://github.com/ixiehao/ClipGlance/tree/Kit-v1.0.0)，固定提交 `92baea2e2f44f698a836cbd85bd1483eeab93bb3`，不包含可选兼容运行时。远程依赖按以下方式固定：
+
+```swift
+.package(url: "https://github.com/ixiehao/ClipGlance.git",
+         revision: "92baea2e2f44f698a836cbd85bd1483eeab93bb3")
+// 宿主 target dependencies
+.product(name: "ClipGlanceKit", package: "ClipGlance")
+```
+
+独立 Latest 通道当前已发布 `Kit-v0.3.1`，其历史冻结依赖的 product 和 import 仍为 `NextFramePlayerKit`：
 
 ```swift
 .package(url: "https://github.com/ixiehao/ClipGlance.git",

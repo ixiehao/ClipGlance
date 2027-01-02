@@ -110,9 +110,9 @@
     }
   },
   "nativeBaseline": {
-    "version": "0.2.2",
-    "tag": "Kit-v0.2.2",
-    "baselineCommit": "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed",
-    "description": "轻量原生播放基线，仅使用原生播放 Kit，无 libmpv 兼容运行时。"
+    "version": "1.0.0",
+    "tag": "Kit-v1.0.0",
+    "baselineCommit": "92baea2e2f44f698a836cbd85bd1483eeab93bb3",
+    "description": "Native ClipGlanceKit 1.0.0：SwiftPM product/module 正式改名为 ClipGlanceKit，采用轻量原生 AVFoundation 播放、无 libmpv 兼容运行时；保持 macOS 13.0 最低支持版本。"
   }
 }

@@ -14,7 +14,7 @@
 | 开发与集成细节 | [docs/README.md](README.md) |
 | 测试与验收口径 | [docs/TESTING.md](TESTING.md) |
 
-**名称迁移（本地候选）**：SwiftPM package 为 `ClipGlance`，product/module 为 `ClipGlanceKit`，资源包为 `ClipGlance_ClipGlanceKit.bundle`。已公开 0.x 标签、`KitVersion.json` 冻结清单和旧宿主固定提交实际上仍使用 `NextFramePlayerKit`；历史标签和 SHA 保持原样。本轮仅迁移本地候选，尚未冻结或发布 1.x 标签。新模块名称属于主版本迁移；中央可复用工作流先支持双锁名，然后宿主才能迁移，实际版本锁必须记录真实提交。 历史原生源码树携带的是当年的清单；当前正式通道校验使用包含 `nativeBaseline` 的中央 `main` 清单和工具，历史清单中的宿主登记只作当时记录。
+**名称迁移（正式原生版本）**：Native ClipGlanceKit 1.0.0（[Kit-v1.0.0](https://github.com/ixiehao/ClipGlance/tree/Kit-v1.0.0)，`92baea2e2f44f698a836cbd85bd1483eeab93bb3`）已发布。SwiftPM package 为 `ClipGlance`，product/module 为 `ClipGlanceKit`，资源包为 `ClipGlance_ClipGlanceKit.bundle`，不包含可选兼容运行时。独立 Latest 通道的已发布基线仍为 `Kit-v0.3.1`；历史 0.x 标签和旧宿主固定提交仍使用 `NextFramePlayerKit`，历史标签和 SHA 保持原样。中央可复用工作流已支持双锁名，宿主须在实际升级并验证后记录真实版本和提交。历史原生源码树携带的是当时的清单；当前正式通道校验使用包含 `nativeBaseline` 的中央 `main` 清单和工具，历史清单中的宿主登记只作当时记录。
 
 ## 1. Kit 的独立性承诺
 
@@ -44,7 +44,7 @@ let playerTargets: [Target.Dependency] = playerPath.map {
 
 约定：
 
-- 环境变量命名 `<HOST>_CLIPGLANCE_PATH`（现有：`SHOTMAP_`、`MP4FLOW_`、`VIDEOLOCATOR_` 前缀）。旧 `<HOST>_NEXTFRAMEPLAYER_PATH` 继续用于已发布 0.x 的旧 product；本地新候选使用对应 `<HOST>_CLIPGLANCE_PATH`。
+- 环境变量命名 `<HOST>_CLIPGLANCE_PATH`（现有：`SHOTMAP_`、`MP4FLOW_`、`VIDEOLOCATOR_` 前缀）。旧 `<HOST>_NEXTFRAMEPLAYER_PATH` 继续用于已发布 0.x 的旧 product；Native ClipGlanceKit 1.0.0 使用对应 `<HOST>_CLIPGLANCE_PATH`。
 - 播放与胶片仅引入 `ClipGlanceKit` product。已有标签数据库的宿主应通过自己的业务接口提供 `PlaybackMarker`；仅在需要读取用户主动选择的外部 VideoLocator 本地索引时才额外引入只读 `VideoLocatorBridge`。
 - Kit 源文件放在独立文件（如 `NextFrameManualVideoPlayback.swift`），并用条件编译或 typealias 保证无 Kit 时回退原实现，原逻辑不删改。
 
