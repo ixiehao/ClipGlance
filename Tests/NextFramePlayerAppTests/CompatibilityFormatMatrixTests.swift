@@ -6,7 +6,7 @@ import Foundation
 import SwiftUI
 import XCTest
 @testable import NextFramePlayerApp
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 @MainActor
 final class CompatibilityFormatMatrixTests: XCTestCase {

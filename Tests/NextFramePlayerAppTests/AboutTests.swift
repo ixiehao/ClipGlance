@@ -2,7 +2,7 @@ import AppKit
 import XCTest
 import SwiftUI
 @testable import NextFramePlayerApp
-import NextFramePlayerKit
+import ClipGlanceKit
 
 final class AboutTests: XCTestCase {
     @MainActor

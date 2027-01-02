@@ -24,13 +24,31 @@ python3 -B Scripts/verify.py qa
 
 它复用[六组夹具生成命令](TESTING-DETAILS.md#逐项命令与前置依赖)、Swift 测试、兼容矩阵和 A–B 探针，自动指定合成夹具路径。每次运行在 `.build/qa-results/verify-qa-*/` 保留独立日志、`summary.json`、兼容矩阵及探针明细。校验 19 个必需合成夹具及应不存在的 Missing.mp4、9 个兼容矩阵文件和 6 个探针场景。夹具缺失或生成失败时阻止媒体测试，测试跳过、覆盖不完整或任一命令失败均返回非零。并行全量 QA 锁冲突也返回失败；报告中的 `blocked` 表示前置步骤未完成或当前没有执行资格。普通 Swift 测试可能因缺少夹具跳过媒体用例，未设置探针环境变量时探针可直接返回，因此不能据此确认全量 QA。
 
+当前 main/latest 含集成兼容引擎专项 XCTest。运行全量 QA 前须配置本轮实际候选的本地输入；原生源码树没有此专项，仍可直接使用 `verify.py qa`。
+
+| 环境变量 | 全量 QA 输入 |
+| --- | --- |
+| `NFP_G1_RUNTIME` | 与编译时 `TrustedManifestID.h` 对应、已核验签名与文件身份的本地 G0Runtime 目录 |
+| `NFP_G1_POSITIVE_FIXTURE` | 合成正起点 MKV，原始帧 60 对应源时钟 7 秒（现有 `n1-origin-pos5.mkv`） |
+| `NFP_G1_INVALID_TIMELINE_FIXTURE` | 合成 H.264/MP3 AVI，独立帧标记完整而时间戳缺项（`avi-h264-mp3.avi`） |
+| `NFP_G1_UNIFIED_CLOSE_FIXTURE` | 已核验的合成双音轨 MKV（`sync-two-track.mkv`），实际统一时基播放与关闭生命周期验证 |
+| `NFP_G1_ROTATION_FIXTURE` | 合成竖屏四色非对称 MKV（`portrait-quadrants.mkv`），旋转、展示自然比例、截帧及零尺寸恢复验证 |
+| `CLIP_MATRIX_FIXTURES` | `CompatibilityFormatMatrixTests.swift` 定义的 18 种合成格式及本轮生成的 `manifest-rational.json`，含真实文件 SHA-256、整数 PTS/time_base 与独立解码的帧标记 |
+| `NFP_SPLIT_ENGINE_ZIP`、`NFP_COMPONENT_SOURCE_ZIP` | 本轮确切的兼容引擎和对应源码 ZIP |
+| `NFP_SPLIT_ENGINE_METADATA` | 与两份 ZIP 的 SHA-256 和大小相同的候选组件元数据 JSON；About 测试自动沿用此文件 |
+| `NFP_SPLIT_ENGINE_URL`、`NFP_SPLIT_ENGINE_SLOW_URL`、`NFP_COMPONENT_SOURCE_URL` | `http://127.0.0.1` 等回环地址的本地附件服务器；普通、限速引擎下载及首轮可取消的源码下载分别提供真实候选内容，支持下载、取消、404、重试和离线安装回归 |
+
+`verify.py qa` 核对上述本地输入、两个 ZIP 与元数据、兼容清单 SHA 和 18 个格式夹具身份；实际运行时仍由产品可信入口验证。输入缺失或不一致时记录 `compatibility-inputs: blocked` 并返回非零。专项矩阵的 `CLIP_MATRIX_OUTPUT` 由脚本设为本轮独立证据目录；全量入口拒绝 `CLIP_MATRIX_FILES` 子集和公开下载模式，核对 18 行结果及 G1、未索引播放、统一时基关闭、旋转与零尺寸恢复、组件安装、下载取消与重试/离线验证的实际成功标志。独立定向诊断仍可调用相关 XCTest；未执行完整配置、媒体矩阵与探针的结果不等同全量 QA。
+
+兼容全量入口同时编译并执行 `Tests/CompatibilityRuntimeTests/TrustedRuntimeTests.c` 的真实 C 故障注入，在本轮独立授权记录目录中核对描述符、快照清理、运行时引用与授权列表错误返回，保存四项通过标志，不读取用户替换授权记录。
+
 官网或 Kit 维护工具也有独立的本地检查入口。
 
 ```sh
 python3 -B Scripts/verify.py checks
 ```
 
-这个入口运行官网校验、Kit 升级与更新提醒脚本测试、版本发布通道检查及其回归测试、维护入口自身的回归测试，以及暂存区和工作树的 `git diff --check`。Kit 登记发行与本机版本锁状态同时打印，并以 `informational` 记录。实际宿主业务验收、公开发行回读、真实 App 操作和安装包验证仍使用对应的原有入口。每次运行的日志和摘要保存在 `.build/qa-results/verify-checks-*/`。
+这个入口运行官网校验、历史冻结归档许可内容回归、Kit 升级与更新提醒脚本测试、版本发布通道检查及其回归测试、维护入口自身的回归测试，以及暂存区和工作树的 `git diff --check`。完整许可归档与独立宿主打包门禁仍通过 `Scripts/check-kit-license-archive.sh` 的默认模式单独执行。Kit 登记发行与本机版本锁状态同时打印，并以 `informational` 记录。实际宿主业务验收、公开发行回读、真实 App 操作和安装包验证仍使用对应的原有入口。每次运行的日志和摘要保存在 `.build/qa-results/verify-checks-*/`。
 
 ## 二、夹具清单
 

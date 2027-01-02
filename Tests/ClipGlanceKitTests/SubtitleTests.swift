@@ -1,6 +1,8 @@
+import AppKit
 import AVFoundation
+import UniformTypeIdentifiers
 import XCTest
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 final class SubtitleTests: XCTestCase {
     func testSRTAndVTTUseCueBoundariesAndOverlap() throws {
@@ -26,6 +28,46 @@ final class SubtitleTests: XCTestCase {
         let utf16 = try XCTUnwrap(srt.data(using: .utf16))
         XCTAssertEqual(try SubtitleDocument(data: utf16, format: "srt").text(at: 2), "双语字幕")
         XCTAssertThrowsError(try SubtitleDocument(data: Data("not subtitles".utf8), format: "srt"))
+    }
+
+    @MainActor
+    func testSubtitlePickerConfiguresLocalSelectionAndCancellation() async throws {
+        guard let path = ProcessInfo.processInfo.environment["NEXTFRAMEPLAYER_TEST_VIDEO"] else {
+            throw XCTSkip("Set the primary synthetic fixture.")
+        }
+        _ = NSApplication.shared
+        let session = PlaybackSession()
+        defer { session.close() }
+        session.chooseSubtitleFile(language: .english) { _ in
+            XCTFail("An unopened session must not present a subtitle picker")
+            return nil
+        }
+        session.open(URL(fileURLWithPath: path))
+        try await waitFor { session.isReady }
+        let priorChoice = session.subtitleSelection
+        let priorFile = session.externalSubtitleURL
+        session.chooseSubtitleFile(language: .japanese) { panel in
+            XCTAssertEqual(panel.title, PlayerText.string("Add Subtitle File…", language: .japanese))
+            XCTAssertFalse(panel.canChooseDirectories)
+            XCTAssertTrue(panel.canChooseFiles)
+            XCTAssertFalse(panel.allowsMultipleSelection)
+            XCTAssertEqual(Set(panel.allowedContentTypes), Set(["srt", "vtt", "ass", "ssa"].compactMap { UTType(filenameExtension: $0) }))
+            XCTAssertEqual(panel.directoryURL?.standardizedFileURL, session.url?.deletingLastPathComponent().standardizedFileURL)
+            return nil
+        }
+        XCTAssertEqual(session.subtitleSelection, priorChoice)
+        XCTAssertEqual(session.externalSubtitleURL, priorFile)
+
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("nfp-picker-\(UUID())")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let subtitle = folder.appendingPathComponent("manual.srt")
+        try "1\n00:00:01,000 --> 00:00:03,000\nPicker subtitle".write(to: subtitle, atomically: true, encoding: .utf8)
+        session.chooseSubtitleFile(language: .english) { _ in subtitle }
+        try await waitFor { session.subtitleSelection == .external && session.externalSubtitleURL == subtitle }
+        session.seek(to: 1.5)
+        try await waitFor { !session.isSeeking }
+        XCTAssertEqual(session.externalSubtitleText, "Picker subtitle")
     }
 
     @MainActor

@@ -2,7 +2,7 @@ import AppKit
 import Combine
 import SwiftUI
 import UniformTypeIdentifiers
-import NextFramePlayerKit
+import ClipGlanceKit
 
 enum PlayerAppBrand {
     static let name = "ClipGlance"

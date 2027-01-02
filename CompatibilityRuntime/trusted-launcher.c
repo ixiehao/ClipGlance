@@ -54,8 +54,11 @@ int main(int argc, char **argv) {
         return 0;
     }
     if (argc == 2 && !strcmp(argv[1], "--list-replacements")) {
-        char buffer[8192];
-        nfp_trusted_list_replacements(buffer, sizeof buffer);
+        char buffer[65536];
+        if (nfp_trusted_list_replacements(buffer, sizeof buffer)) {
+            fprintf(stderr, "AUTH_LIST_FAILED\n");
+            return 14;
+        }
         fputs(buffer, stdout);
         return 0;
     }

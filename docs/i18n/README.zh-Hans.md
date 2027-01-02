@@ -2,7 +2,7 @@
 
 > 此前发布的安装包和截图可能仍显示旧名称 NextFramePlayer。项目和下载入口在此继续提供。
 
-**快速浏览视频，精确找到画面。** 轻量、原生的 macOS 播放器，基于 AVFoundation：时间轴下方是一条真实解码的胶片预览，触控板拖动跟得上手，点哪一帧就停在哪一帧。同一个播放器也是 Swift 包 **NextFramePlayerKit**，可以嵌进你自己的 Mac 应用。
+**快速浏览视频，精确找到画面。** 轻量、原生的 macOS 播放器，基于 AVFoundation：时间轴下方是一条真实解码的胶片预览，触控板拖动跟得上手，点哪一帧就停在哪一帧。同一个播放器也是 Swift 包 **ClipGlanceKit**，可以嵌进你自己的 Mac 应用。
 
 [官网](https://ixiehao.github.io/ClipGlance/zh/) · [English](../../README.md) · [日本語](README.ja.md) · [源代码](https://github.com/ixiehao/ClipGlance) · [报告问题](https://github.com/ixiehao/ClipGlance/issues/new/choose)
 
@@ -35,9 +35,9 @@
 - **界面语言。** 英语、简体中文、繁體中文、日本語；跟随系统或运行时切换。
 - **打开即播。** 可在设置里选择打开文件时自动播放还是保持暂停，默认暂停。
 
-## NextFramePlayerKit：把播放器嵌进你的应用
+## ClipGlanceKit：把播放器嵌进你的应用
 
-应用里的播放器就是 `NextFramePlayerKit` 这个 Swift 包。加一条依赖，你的 Mac 应用就有视频画面、胶片预览、手势、字幕、音轨和画中画，而菜单、队列和数据模型仍然是你自己的。
+应用里的播放器就是 `ClipGlanceKit` 这个 Swift 包。加一条依赖，你的 Mac 应用就有视频画面、胶片预览、手势、字幕、音轨和画中画，而菜单、队列和数据模型仍然是你自己的。
 
 - 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。 可选兼容后端采用 LGPL 2.1 或更新版本许可的 FFmpeg 与 libmpv。每份应用内均附对应源码、许可证、补丁及本地替换说明。
 - **占用很小。** 最多两个缩略图生成器、24 MiB 缓存预算、三级空闲回收。
@@ -46,11 +46,10 @@
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/ixiehao/ClipGlance.git",
-         revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
+.package(path: "../ClipGlance")
 
 // 宿主 target 依赖
-.product(name: "NextFramePlayerKit", package: "ClipGlance")
+.product(name: "ClipGlanceKit", package: "ClipGlance")
 ```
 
 ```swift
@@ -60,7 +59,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
     .onDisappear { session.close() }
 ```
 
-固定的 `1951fbc` 是标签 **Kit-v0.3.1** 的提交。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](../README.md) 与 [Kit 接入与更新规范](../Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
+上例使用本地改名候选源码；当前尚未发布 1.x Kit 标签。已发布的 **Kit-v0.3.1**（`1951fbc`）仍提供历史 product `NextFramePlayerKit`。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](../README.md) 与 [Kit 接入与更新规范](../Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
 
 ### 接入的软件
 

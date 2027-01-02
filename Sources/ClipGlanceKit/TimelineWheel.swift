@@ -38,6 +38,12 @@ enum TimelineWheelTuning {
     /// While the fingers are still moving, a pause this long means the gesture
     /// is over even though no end phase arrived.
     static let gestureIdleLimit = Duration.milliseconds(1_200)
+
+    static func idleLimit(phase: NSEvent.Phase, momentum: Bool) -> Duration {
+        if momentum { return liftCommitDelay }
+        if phase.isEmpty { return wheelIdleLimit }
+        return phase.contains(.began) || phase.contains(.changed) ? gestureIdleLimit : liftCommitDelay
+    }
 }
 
 /// Scroll sensitivity and momentum are derived from the visible interval. The
@@ -261,8 +267,7 @@ private final class TimelineWheelRouter {
                                       fine: event.modifierFlags.contains(.option), momentum: momentum, span: span)
         pendingSeconds += seconds
         lastInput = clock.now
-        idleLimit = !momentum && (event.phase.contains(.began) || event.phase.contains(.changed))
-            ? TimelineWheelTuning.gestureIdleLimit : TimelineWheelTuning.liftCommitDelay
+        idleLimit = TimelineWheelTuning.idleLimit(phase: event.phase, momentum: momentum)
 
         if event.phase.contains(.cancelled) || event.momentumPhase.contains(.cancelled) || event.momentumPhase.contains(.ended) {
             finish(commit: true, suppressMomentum: false)

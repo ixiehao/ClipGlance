@@ -1,7 +1,7 @@
 import AVFoundation
 import SwiftUI
 import XCTest
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 final class FilmstripTests: XCTestCase {
     func testSampleKeySurvivesTimeConversionWithoutLosingATick() {

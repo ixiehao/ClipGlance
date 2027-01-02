@@ -1,7 +1,7 @@
 import AppKit
 import AVFoundation
 import XCTest
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 /// Opt-in real-media probe for the A–B loop (set NEXTFRAMEPLAYER_RANGE_PROBE=1).
 /// It measures where each loop lands, how far past B playback ran before the

@@ -7,7 +7,6 @@
 #include <CoreFoundation/CoreFoundation.h>
 #include <mach-o/loader.h>
 #include <mach-o/fat.h>
-#include <mach-o/fat.h>
 #include <sys/stat.h>
 #include <sys/types.h>
 #include <sys/dirent.h>
@@ -15,6 +14,7 @@
 #include <sys/xattr.h>
 #include <limits.h>
 #include <stdint.h>
+#include <stdatomic.h>
 #include <fcntl.h>
 #include <unistd.h>
 #include <dirent.h>
@@ -40,6 +40,7 @@ typedef struct {
 } Manifest;
 
 struct NFPTrustedRuntime {
+    atomic_uint references;
     char root[PATH_MAX];
     char snapshot[PATH_MAX];
     Manifest manifest;
@@ -390,8 +391,10 @@ static int load_auth_records(AuthLine *lines, int max, int *countOut, int *fileF
         if (!strcmp(line, AUTH_HEADER)) continue;
         AuthLine parsed;
         if (parse_auth_line(line, &parsed)) { fclose(f); return -1; }
-        if (*countOut < max) lines[(*countOut)++] = parsed;
+        if (*countOut >= max) { fclose(f); return -1; }
+        lines[(*countOut)++] = parsed;
     }
+    if (ferror(f)) { fclose(f); return -1; }
     fclose(f);
     return 0;
 }
@@ -751,7 +754,7 @@ int nfp_trusted_list_replacements(char *out, size_t cap) {
         if (strcmp(lines[i].manifest, NFP_TRUSTED_MANIFEST_SHA256)) continue;
         int n = snprintf(out + used, cap - used, "%s\t%s\t%s\t%s\t%s\t%u\n", lines[i].component, lines[i].hash,
                          lines[i].path, lines[i].when, lines[i].reason, (unsigned)lines[i].uid);
-        if (n < 0 || (size_t)n >= cap - used) break;
+        if (n < 0 || (size_t)n >= cap - used) { out[0] = 0; return -1; }
         used += (size_t)n;
     }
     return 0;
@@ -807,15 +810,16 @@ static int copy_fd_to_snapshot(const char *snapshotRoot, const char *relative, i
     CC_SHA256_Final(digest, &ctx);
     for (size_t i = 0; i < sizeof digest; i++) snprintf(hexOut + i * 2, 3, "%02x", digest[i]);
     hexOut[64] = 0;
-    if (fchmod(outfd, executable ? 0500 : 0400) || close(outfd)) { set_error(error, errorCap, "SNAPSHOT_CLOSE"); return -1; }
+    int permissionStatus = fchmod(outfd, executable ? 0500 : 0400);
+    int closeStatus = close(outfd);
+    if (permissionStatus || closeStatus) { set_error(error, errorCap, "SNAPSHOT_CLOSE"); return -1; }
     if (!hex_equal(hexOut, expectedHash)) { set_error(error, errorCap, "SNAPSHOT_MISMATCH"); return -1; }
     return 0;
 }
 
 static int materialize_entry(const char *snapshotRoot, const char *rootPath, const char *relative, int code,
-                             const char *expectedHash, Manifest *manifest, int snapshotFd,
+                             const char *expectedHash,
                              char *error, size_t errorCap) {
-    (void)snapshotFd;
     char canonRoot[PATH_MAX];
     if (!realpath(rootPath, canonRoot)) { set_error(error, errorCap, "ROOT_RESOLVE"); return -1; }
     int rootfd = open(canonRoot, O_RDONLY | O_DIRECTORY | O_NOFOLLOW);
@@ -835,14 +839,10 @@ static int materialize_entry(const char *snapshotRoot, const char *rootPath, con
     if (code && !(st.st_mode & 0100)) {
         close(sourceFd); char msg[320]; snprintf(msg, sizeof msg, "REJECT_PERMISSIONS:%s:not_executable", relative); set_error(error, errorCap, msg); return -1;
     }
-    if (code && !(st.st_mode & 0100)) {
-        close(sourceFd); char msg[320]; snprintf(msg, sizeof msg, "REJECT_PERMISSIONS:%s:not_executable", relative); set_error(error, errorCap, msg); return -1;
-    }
     char hash[65];
     if (hash_fd(sourceFd, hash)) { close(sourceFd); set_error(error, errorCap, "HASH_FAILED"); return -1; }
 
     AuthLine authorization; memset(&authorization, 0, sizeof authorization);
-    int replaced = 0;
     int authState = 1;
     if (code && replacement_allowed(relative)) authState = find_authorization(relative, &authorization);
 
@@ -877,17 +877,12 @@ static int materialize_entry(const char *snapshotRoot, const char *rootPath, con
         if (!is_macho_dylib_path(snapshotPath)) { close(sourceFd); set_error(error, errorCap, "REPLACEMENT_NOT_DYLIB"); return -1; }
         if (verify_code_signature(snapshotPath, 0)) { close(sourceFd); set_error(error, errorCap, "REPLACEMENT_SIGNATURE_INVALID"); return -1; }
         close(sourceFd);
-        replaced = 1;
         fprintf(stderr, "TRUSTED_REPLACEMENT component=%s sha256=%s path=%s\n", relative, authorization.hash, authorization.path);
         return 0;
     }
     if (authState < 0) { close(sourceFd); set_error(error, errorCap, "AUTH_RECORD_INVALID"); return -1; }
 
-    if (code) {
-        if (!hex_equal(hash, expectedHash)) {
-            close(sourceFd); char msg[320]; snprintf(msg, sizeof msg, "REJECT_FILE:%s:hash", relative); set_error(error, errorCap, msg); return -1;
-        }
-    } else if (!hex_equal(hash, expectedHash)) {
+    if (!hex_equal(hash, expectedHash)) {
         close(sourceFd); char msg[320]; snprintf(msg, sizeof msg, "REJECT_FILE:%s:hash", relative); set_error(error, errorCap, msg); return -1;
     }
     char copied[65];
@@ -900,7 +895,6 @@ static int materialize_entry(const char *snapshotRoot, const char *rootPath, con
             char msg[320]; snprintf(msg, sizeof msg, "REJECT_SIGNATURE:%s", relative); set_error(error, errorCap, msg); return -1;
         }
     }
-    (void)manifest;
     return 0;
 }
 
@@ -1041,7 +1035,7 @@ NFPTrustedRuntime *nfp_trusted_open(const char *root, char *error, size_t errorC
      * the snapshot copy so verification and loaded bytes are the same inode. */
     for (int i = 0; i < manifest.fileCount; i++) {
         if (materialize_entry(snapshot, canonRoot, manifest.files[i].path, manifest.files[i].code,
-                              manifest.files[i].hash, &manifest, snapshotFd, error, errorCap)) {
+                              manifest.files[i].hash, error, errorCap)) {
             close(snapshotFd); remove_snapshot_tree(snapshot, &manifest); return NULL;
         }
     }
@@ -1062,22 +1056,21 @@ NFPTrustedRuntime *nfp_trusted_open(const char *root, char *error, size_t errorC
     close(snapshotFd);
     set_dirs_readonly(snapshot);
     NFPTrustedRuntime *runtime = calloc(1, sizeof *runtime);
-    if (!runtime) { set_error(error, errorCap, "ALLOCATION"); return NULL; }
+    if (!runtime) { remove_snapshot_tree(snapshot, &manifest); set_error(error, errorCap, "ALLOCATION"); return NULL; }
+    atomic_init(&runtime->references, 1);
     snprintf(runtime->root, sizeof runtime->root, "%s", canonRoot);
     snprintf(runtime->snapshot, sizeof runtime->snapshot, "%s", snapshot);
     runtime->manifest = manifest;
     return runtime;
 }
 
+void nfp_trusted_retain(NFPTrustedRuntime *runtime) {
+    if (runtime) atomic_fetch_add_explicit(&runtime->references, 1, memory_order_relaxed);
+}
+
 void nfp_trusted_close(NFPTrustedRuntime *runtime) {
-    if (!runtime) return;
-    chmod_tree_writable(runtime->snapshot);
-    /* Remove only paths known to the manifest and standard dirs. */
-    for (int i = 0; i < runtime->manifest.fileCount; i++) { char p[PATH_MAX]; snprintf(p, sizeof p, "%s/%s", runtime->snapshot, runtime->manifest.files[i].path); unlink(p); }
-    for (int i = 0; i < runtime->manifest.linkCount; i++) { char p[PATH_MAX]; snprintf(p, sizeof p, "%s/%s", runtime->snapshot, runtime->manifest.links[i].path); unlink(p); }
-    const char *dirs[] = {"runtime/lib/cmake", "runtime/lib/pkgconfig", "runtime/lib", "runtime/bin", "runtime", "bin", "licenses"};
-    for (size_t i = 0; i < sizeof dirs / sizeof dirs[0]; i++) { char p[PATH_MAX]; snprintf(p, sizeof p, "%s/%s", runtime->snapshot, dirs[i]); rmdir(p); }
-    rmdir(runtime->snapshot);
+    if (!runtime || atomic_fetch_sub_explicit(&runtime->references, 1, memory_order_acq_rel) != 1) return;
+    remove_snapshot_tree(runtime->snapshot, &runtime->manifest);
     free(runtime);
 }
 

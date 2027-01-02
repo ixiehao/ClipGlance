@@ -6,6 +6,7 @@ from pathlib import Path
 import subprocess
 
 from kit_update_policy import commit, repository_name, verify_native_tree, version
+from kit_identity import frozen_product, release_product
 
 
 def git(repo, *args):
@@ -15,6 +16,8 @@ def git(repo, *args):
 def identity(baseline):
     release = baseline['version']
     version(release)
+    if baseline.get('kit', release_product(release)) != release_product(release):
+        raise ValueError(f'Kit product does not match version {release}')
     if baseline['tag'] != f'Kit-v{release}':
         raise ValueError(f'Kit tag does not match version {release}')
     return release, baseline['tag'], commit(baseline['baselineCommit'])
@@ -43,11 +46,13 @@ def validate_target(repo, baseline, *, native=False):
         raise ValueError(f'{tag} points to {actual}, expected {expected}')
     if native:
         verify_native_tree(repo, expected)
+    if frozen_product(repo, expected) != release_product(release):
+        raise ValueError(f'{tag} has a Kit product inconsistent with its version')
     return release, tag, expected
 
 
 def validate_transition(previous, current, repo):
-    if current['kit'] != 'NextFramePlayerKit':
+    if current['kit'] != release_product(current['version']) or previous['kit'] != release_product(previous['version']):
         raise ValueError('invalid Kit identity')
     old_global, new_global = identity(previous), identity(current)
     old_native = previous['nativeBaseline']
@@ -62,6 +67,8 @@ def validate_transition(previous, current, repo):
             raise ValueError('global Kit release must preserve the native baseline and native host registrations')
         if old_global[0] == new_global[0]:
             raise ValueError('published global Kit version cannot change its frozen identity')
+        if version(new_global[0]) < version(old_global[0]):
+            raise ValueError('global Kit release requires a new, higher version')
     if old_native_id != new_native_id and version(new_native_id[0]) <= version(old_native_id[0]):
         raise ValueError('native Kit promotion requires a new, higher version')
 

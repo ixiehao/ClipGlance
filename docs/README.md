@@ -7,7 +7,7 @@
 | SwiftPM target | 职责 |
 | --- | --- |
 | `NextFrameMediaPlayback` | 私有供应商 target，现有共享时间边界、时间码、AVPlayer seek。复制自工作区 MediaPlayback 目录，源码保持一致。使用专属 target 名称，宿主可以继续保留自己的 MediaPlayback 模块。旧版公开 View 滚轮扩展仅由测试支持 target 编译，Kit 的运行依赖采用自己的范围感知滚轮逻辑。 |
-| `NextFramePlayerKit` | 播放会话、原生画面、胶片条、播放控制、输入、标记显示、多语言界面。 |
+| `ClipGlanceKit` | 播放会话、原生画面、胶片条、播放控制、输入、标记显示、多语言界面。 |
 | `VideoLocatorBridge` | 当前视频的本地主库只读验证和时间标记查询。 |
 | `NextFramePlayerApp` | 独立窗口、播放列表、视图及语言菜单、数据库连接和标签筛选、关于窗口。 |
 
@@ -45,19 +45,19 @@
 
 宿主首次接入后保留业务适配层，按 [Kit 接入与更新规范](Kit接入与更新规范.md) 切换至明确的源码提交或版本后重新构建、回归验证。实际冻结版本、提交和各宿主登记状态以 [KitVersion.json](../KitVersion.json) 为准；运行 `bash Scripts/kit-status.sh --releases` 一次查看登记分支、Kit 提交和公开发行包含状态，运行 `bash Scripts/kit-status.sh` 核对本机真实版本锁、冻结输入与标签。登记只代表清单记录，实际公开发行须独立核对标签、包与公开回读证据；缺少证据时不更新登记。宿主升级使用 `Scripts/kit-host-upgrade.sh`。
 
-宿主应用加入本项目路径依赖，目标依赖选取 `NextFramePlayerKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。假设工作区项目目录相邻，例如在现有 Package.swift 的对应数组中加入：
+宿主应用加入本项目路径依赖，目标依赖选取 `ClipGlanceKit` product。如需标签联动，再添加 `VideoLocatorBridge` product。假设工作区项目目录相邻，例如在现有 Package.swift 的对应数组中加入：
 
 ```swift
 // Package dependencies
 .package(path: "../ClipGlance")
 
 // Host target dependencies
-.product(name: "NextFramePlayerKit", package: "ClipGlance")
+.product(name: "ClipGlanceKit", package: "ClipGlance")
 // Optional local catalog access:
 // .product(name: "VideoLocatorBridge", package: "ClipGlance")
 ```
 
-公开源码的 SwiftPM 依赖可固定同一冻结提交，避免将独立 App 的发布版本误用作 Kit 版本选择：
+上方是本地新模块 `ClipGlanceKit` 的开发接入；当前没有公开 1.x Kit 标签。以下是已发布 `Kit-v0.3.1` 的历史冻结依赖示例，其 product 和 import 仍为 `NextFramePlayerKit`，保留历史真实身份：
 
 ```swift
 .package(url: "https://github.com/ixiehao/ClipGlance.git",
@@ -74,7 +74,7 @@ Kit 不依赖独立 App target；宿主保留自身 MediaPlayback target、窗�
 
 ```swift
 import SwiftUI
-import NextFramePlayerKit
+import ClipGlanceKit
 
 struct HostPreview: View {
     let video: URL

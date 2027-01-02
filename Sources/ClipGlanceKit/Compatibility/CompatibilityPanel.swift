@@ -55,7 +55,7 @@ public final class CompatibilityRuntime {
     }
 }
 
-private struct FileIdentity: Equatable {
+struct FileIdentity: Equatable {
     let size: UInt64, inode: UInt64, device: UInt64, modified: Date
     init(_ url:URL) throws {
         let a=try FileManager.default.attributesOfItem(atPath:url.path)
@@ -358,8 +358,8 @@ public final class CompatibilityPanel: NSView {
     private func stopUnifiedAndConfirm(){
         guard let handle=unified,let timeline else{return}
         playback?.cancel();playback=nil
-        unified=nil
         trace("unified_stop","presented=\(unifiedPresented) gen=\(g0TestGeneration) diag=\(unifiedDiagnostics)")
+        unified=nil
         let captured=nfp_unified_destroy(handle)
         unifiedSurface.isHidden=true;surface.isHidden=false
         let position=captured.isFinite ? captured:(unifiedSourceTime ?? timeline.starts[0])

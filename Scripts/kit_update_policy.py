@@ -5,6 +5,7 @@ import json
 import re
 import subprocess
 from pathlib import Path
+from kit_identity import frozen_product, lock_path, release_product
 
 
 def version(value):
@@ -48,6 +49,8 @@ def select_baseline(manifest, lock, repository=None):
         raise ValueError("native channel requires an approved nativeBaseline in KitVersion.json")
     version(baseline["version"])
     commit(baseline["baselineCommit"])
+    if baseline.get("kit", release_product(baseline["version"])) != release_product(baseline["version"]):
+        raise ValueError("native baseline Kit identity does not match its version")
     if baseline["tag"] != f"Kit-v{baseline['version']}":
         raise ValueError("native baseline tag and version differ")
     return channel, baseline
@@ -73,6 +76,7 @@ def verify_native_tree(repo, revision):
                                           "CompatibilityRuntime", "Sources/NextFramePlayerCompatibilityCore"], text=True)
     if paths.strip():
         raise ValueError(f"native Kit contains compatibility engine paths: {paths.strip()}")
+    frozen_product(repo, revision)
 
 
 def snapshot_status(repo, pinned, approved):
@@ -94,7 +98,8 @@ def main():
     args = parser.parse_args()
     try:
         manifest = json.loads(args.manifest.read_text(encoding="utf-8"))
-        lock = json.loads(args.lock.read_text(encoding="utf-8")) if args.lock.exists() else {}
+        lock_file = lock_path(args.lock)
+        lock = json.loads(lock_file.read_text(encoding="utf-8")) if lock_file.exists() else {}
         channel, baseline = select_baseline(manifest, lock, args.repository)
         snapshot = native_snapshot(manifest, lock, args.repository, channel)
         print(json.dumps({"channel": channel, "baseline": baseline, "nativeSnapshot": snapshot}))

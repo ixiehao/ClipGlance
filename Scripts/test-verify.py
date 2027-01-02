@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Exercise the QA entry point with synthetic child-command responses."""
 import fcntl
+import hashlib
 import importlib.util
 import json
 import os
@@ -51,6 +52,8 @@ class VerifyTests(unittest.TestCase):
         self.env = os.environ | {'PATH': f'{tools}:{os.environ["PATH"]}',
                                  'NEXTFRAMEPLAYER_TEST_VIDEO': '/outside/fixture.mp4',
                                  'NFP14_EXTRA_FIXTURES': '/outside/extra'}
+        for key in verify.G1_FILE_ENV + verify.G1_DIR_ENV + verify.G1_URL_ENV + ('NFP_COMPONENT_PUBLIC_DOWNLOAD', 'CLIP_MATRIX_FILES'):
+            self.env.pop(key, None)
 
     def run_qa(self):
         result = subprocess.run([sys.executable, str(self.scripts / SCRIPT.name), 'qa'],
@@ -66,6 +69,137 @@ class VerifyTests(unittest.TestCase):
         self.assertEqual((code, result), (0, 'passed'))
         self.assertEqual(set(stages.values()), {'passed'})
         self.assertEqual(len(stages), 10)
+
+    def add_compatibility_suite(self):
+        tests = self.root / 'Tests/NextFramePlayerAppTests'
+        tests.mkdir(parents=True)
+        (tests / 'G1CompatibilityHandoffTests.swift').touch()
+
+    def add_compatibility_inputs(self):
+        self.add_compatibility_suite()
+        self.clang = self.root / 'bin/clang'
+        self.clang.write_text('#!/bin/bash\nwhile [[ "$1" != -o ]]; do shift; done\nshift\n'
+                              'cat > "$1" <<\'HARNESS\'\n#!/bin/bash\n'
+                              + '\n'.join(f'echo "{marker}"' for marker in verify.RUNTIME_FAULT_MARKERS)
+                              + '\nHARNESS\nchmod +x "$1"\n')
+        self.clang.chmod(0o755)
+        inputs = self.root / 'local inputs'
+        inputs.mkdir()
+        runtime = inputs / 'G0Runtime/bin'
+        runtime.mkdir(parents=True)
+        trusted = runtime / 'trusted-manifest.txt'
+        trusted.write_text('synthetic test runtime manifest')
+        header = self.root / 'Sources/NextFramePlayerCompatibilityCore/TrustedManifestID.h'
+        header.parent.mkdir(parents=True)
+        header.write_text(f'#define NFP_TRUSTED_MANIFEST_SHA256 "{hashlib.sha256(trusted.read_bytes()).hexdigest()}"\n')
+        self.env['NFP_G1_RUNTIME'] = str(runtime.parent)
+        for key in verify.G1_FILE_ENV:
+            path = inputs / key
+            path.write_text(key)
+            self.env[key] = str(path)
+        def asset(key):
+            file = Path(self.env[key])
+            return file.stat().st_size, hashlib.sha256(file.read_bytes()).hexdigest()
+        size, digest = asset('NFP_SPLIT_ENGINE_ZIP')
+        source_size, source_digest = asset('NFP_COMPONENT_SOURCE_ZIP')
+        Path(self.env['NFP_SPLIT_ENGINE_METADATA']).write_text(json.dumps({'bytes': size, 'sha256': digest,
+                                                                          'sourceBytes': source_size, 'sourceSHA256': source_digest}))
+        self.env.update(NFP_SPLIT_ENGINE_URL='http://localhost:1234/engine.zip',
+                        NFP_SPLIT_ENGINE_SLOW_URL='http://localhost:1234/engine.zip?slow=1',
+                        NFP_COMPONENT_SOURCE_URL='http://localhost:1234/source.zip')
+        matrix = inputs / 'matrix'
+        matrix.mkdir()
+        self.env['CLIP_MATRIX_FIXTURES'] = str(matrix)
+        manifest = {}
+        for name in verify.EXTENDED_MATRIX_FILES:
+            fixture = matrix / name
+            fixture.write_text(name)
+            manifest[name] = {'sha256': hashlib.sha256(fixture.read_bytes()).hexdigest(),
+                              'ids': [1], 'timestamps': [0], 'timestamp_ticks': [0]}
+        (matrix / 'manifest-rational.json').write_text(json.dumps(manifest))
+
+    def mock_compatibility_results(self, markers=None, names=None):
+        markers = verify.G1_MARKERS if markers is None else markers
+        names = verify.EXTENDED_MATRIX_FILES if names is None else names
+        code = self.swift.read_text()
+        code += '[ "$NFP_QA_COMPONENT_METADATA" = "$NFP_SPLIT_ENGINE_METADATA" ] || exit 4\n'
+        code += 'mkdir -p "$CLIP_MATRIX_OUTPUT"\n'
+        rows = json.dumps([{'file': name} for name in names])
+        code += f'printf "%s" \'{rows}\' > "$CLIP_MATRIX_OUTPUT/results.json"\n'
+        for marker, count in markers.items():
+            code += (f'echo {marker}\n') * count
+        self.swift.write_text(code)
+
+    def test_compatibility_missing_inputs_blocks_full_qa_before_media(self):
+        self.add_compatibility_suite()
+        code, result, stages = self.run_qa()
+        self.assertEqual((code, result), (1, 'failed'))
+        self.assertEqual(stages, {name: 'blocked' for name in ('compatibility-inputs', 'runtime-fault-build', 'runtime-fault-tests', 'swift-tests', 'compatibility', 'range-probe')})
+
+    def test_full_integrated_compatibility_inputs_and_evidence(self):
+        self.add_compatibility_inputs()
+        self.mock_compatibility_results()
+        code, result, stages = self.run_qa()
+        self.assertEqual((code, result), (0, 'passed'))
+        self.assertEqual(stages['compatibility-inputs'], 'passed')
+        self.assertEqual(stages['runtime-fault-tests'], 'passed')
+
+    def test_missing_runtime_fault_evidence_fails_full_qa(self):
+        self.add_compatibility_inputs()
+        self.mock_compatibility_results()
+        code = self.clang.read_text().replace(f'echo "{verify.RUNTIME_FAULT_MARKERS[0]}"\n', '')
+        self.clang.write_text(code)
+        result_code, result, stages = self.run_qa()
+        self.assertEqual((result_code, result, stages['runtime-fault-tests']), (1, 'failed', 'failed'))
+
+    def test_tampered_candidate_archive_blocks_qa(self):
+        self.add_compatibility_inputs()
+        Path(self.env['NFP_SPLIT_ENGINE_ZIP']).write_text('wrong candidate archive')
+        code, result, stages = self.run_qa()
+        self.assertEqual((code, result), (1, 'failed'))
+        self.assertEqual(stages['compatibility-inputs'], 'blocked')
+
+    def test_tampered_extended_fixture_blocks_qa(self):
+        self.add_compatibility_inputs()
+        (Path(self.env['CLIP_MATRIX_FIXTURES']) / verify.EXTENDED_MATRIX_FILES[0]).write_text('wrong fixture')
+        code, result, stages = self.run_qa()
+        self.assertEqual((code, result, stages['compatibility-inputs']), (1, 'failed', 'blocked'))
+
+    def test_unrecognized_runtime_manifest_blocks_qa(self):
+        self.add_compatibility_inputs()
+        (Path(self.env['NFP_G1_RUNTIME']) / 'bin/trusted-manifest.txt').write_text('other runtime')
+        code, result, stages = self.run_qa()
+        self.assertEqual((code, result, stages['compatibility-inputs']), (1, 'failed', 'blocked'))
+
+    def test_public_download_is_not_local_qa(self):
+        self.add_compatibility_inputs()
+        self.env['NFP_COMPONENT_PUBLIC_DOWNLOAD'] = '1'
+        code, result, stages = self.run_qa()
+        self.assertEqual((code, result, stages['compatibility-inputs']), (1, 'failed', 'blocked'))
+
+    def test_partial_extended_matrix_is_not_full_qa(self):
+        self.add_compatibility_inputs()
+        self.env['CLIP_MATRIX_FILES'] = verify.EXTENDED_MATRIX_FILES[0]
+        code, result, stages = self.run_qa()
+        self.assertEqual((code, result), (1, 'failed'))
+        self.assertEqual(stages['compatibility-inputs'], 'blocked')
+
+    def test_compatibility_cancellation_evidence_cannot_be_skipped(self):
+        self.add_compatibility_inputs()
+        self.mock_compatibility_results(markers={key: value for key, value in verify.G1_MARKERS.items()
+                                                 if key != 'SPLIT_ENGINE_DOWNLOAD_CANCEL_RETRY_OK'})
+        code, result, stages = self.run_qa()
+        self.assertEqual((code, result), (1, 'failed'))
+        self.assertEqual(stages['compatibility-inputs'], 'passed')
+        self.assertEqual(stages['swift-tests'], 'failed')
+        self.assertEqual(stages['compatibility'], 'passed')
+
+    def test_compatibility_matrix_result_must_include_every_fixture(self):
+        self.add_compatibility_inputs()
+        self.mock_compatibility_results(names=verify.EXTENDED_MATRIX_FILES[:-1])
+        code, result, stages = self.run_qa()
+        self.assertEqual((code, result), (1, 'failed'))
+        self.assertEqual(stages['swift-tests'], 'failed')
 
     def test_missing_fixture_blocks_media_even_if_generator_returns_zero(self):
         (self.root / verify.MEDIA / verify.MATRIX_FILES[3]).unlink()

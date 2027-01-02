@@ -2,7 +2,7 @@ import Darwin
 import CryptoKit
 import Foundation
 import SQLite3
-import NextFramePlayerKit
+import ClipGlanceKit
 
 public enum CatalogMatch: Equatable, Sendable {
     case matched([PlaybackMarker])

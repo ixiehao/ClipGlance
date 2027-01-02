@@ -1,5 +1,5 @@
 #!/bin/bash
-# kit-status.sh — 显示 NextFramePlayerKit 版本、冻结输入和宿主实际版本锁。
+# kit-status.sh — 显示 ClipGlanceKit 与历史冻结版本、冻结输入和宿主实际版本锁。
 # 用法: Scripts/kit-status.sh [--releases] [Kit仓库路径] （默认: 脚本所在仓库）
 set -euo pipefail
 
@@ -48,9 +48,9 @@ VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["versi
 TAG=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tag"])' "$MANIFEST")
 BASELINE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["baselineCommit"])' "$MANIFEST")
 HEAD_SHA=$(git rev-parse HEAD)
-KIT_INPUTS=(Package.swift Package.resolved Sources/NextFramePlayerKit Sources/NextFramePlayerCompatibilityCore CompatibilityRuntime Scripts/stage-compatibility-runtime.py Vendor)
+KIT_INPUTS=(Package.swift Package.resolved Sources/NextFramePlayerKit Sources/ClipGlanceKit Sources/NextFramePlayerCompatibilityCore CompatibilityRuntime Scripts/stage-compatibility-runtime.py Vendor)
 
-printf '== NextFramePlayerKit 版本状态 ==\n'
+printf '== ClipGlanceKit / 历史 Kit 版本状态 ==\n'
 printf '清单版本:     %s  (标签 %s)\n冻结基线:     %s\n当前 HEAD:    %s\n' "$VERSION" "$TAG" "$BASELINE" "$HEAD_SHA"
 if [[ -n "$(git status --porcelain -- "${KIT_INPUTS[@]}")" ]]; then
     printf 'Kit 构建输入: ⚠️  存在未提交改动\n'
@@ -75,8 +75,11 @@ python3 -B - "$MANIFEST" "$KIT" "$SCRIPT_DIR" <<'PY'
 import json, pathlib, subprocess, sys
 sys.path.insert(0, sys.argv[3])
 from kit_update_policy import native_snapshot, select_baseline, snapshot_status
+from kit_identity import lock_path
 manifest = json.loads(pathlib.Path(sys.argv[1]).read_text())
 workspace = pathlib.Path(sys.argv[2]).parent
+if workspace.name == ".worktrees":
+    workspace = workspace.parent
 for host in manifest.get("integratedHosts", []):
     print(f"  {host['host']} · {host['branch']} · 登记 Kit {host['kitCommit'][:9]} · {host['env']}")
     repo = workspace / host.get("localDirectory", host["host"])
@@ -99,15 +102,19 @@ for host in manifest.get("integratedHosts", []):
     else:
         print("    ⚠️ 未找到登记分支对应的工作树")
         continue
-    lock_path = path / "NextFramePlayerKit.lock.json"
-    if not lock_path.is_file():
+    try:
+        selected_lock = lock_path(path)
+    except (ValueError, OSError) as exc:
+        print(f"    ⚠️ 宿主锁文件身份冲突: {exc}")
+        continue
+    if not selected_lock.is_file():
         print(f"    ⚠️ 尚无版本锁（当前宿主 {head[:9]}）: {path}")
         continue
     try:
-        lock = json.loads(lock_path.read_text())
+        lock = json.loads(selected_lock.read_text())
         version, commit = lock["kitVersion"], lock["kitCommit"]
     except (ValueError, OSError, KeyError, TypeError):
-        print(f"    ⚠️ 锁文件格式无效: {lock_path}")
+        print(f"    ⚠️ 锁文件格式无效: {selected_lock}")
         continue
     symbol = "✅" if commit == host["kitCommit"] else "⚠️"
     print(f"    {symbol} 实际锁 Kit {version} ({commit[:9]}) · 宿主 HEAD {head[:9]} · {lock.get('verifiedAt','未知日期')}")

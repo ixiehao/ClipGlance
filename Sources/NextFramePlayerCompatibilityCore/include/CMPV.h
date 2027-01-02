@@ -13,6 +13,7 @@ typedef struct NFPUnified NFPUnified;
  * private read-only snapshot. All processes and dylibs for a session load
  * from that snapshot, closing the verify-to-load replacement race. */
 NFPTrustedRuntime *nfp_trusted_open(const char *root, char *error, size_t errorCap);
+void nfp_trusted_retain(NFPTrustedRuntime *runtime);
 void nfp_trusted_close(NFPTrustedRuntime *runtime);
 const char *nfp_trusted_snapshot(const NFPTrustedRuntime *runtime);
 const char *nfp_trusted_path(const NFPTrustedRuntime *runtime, const char *relative);
@@ -48,6 +49,7 @@ NFPMPV *nfp_mpv_create(const char *library, const char *audio_output, const char
 /* Isolated seek worker: keep the native demux timestamps, without rebasing. */
 NFPMPV *nfp_mpv_create_absolute_seek(const char *library, int width, int height);
 int nfp_mpv_command(NFPMPV *, const char *, const char *, const char *);
+int nfp_mpv_resize(NFPMPV *, int width, int height);
 int nfp_mpv_pump(NFPMPV *, int *restart, int *ended);
 int nfp_mpv_pump_scheduled(NFPMPV *, int *restart, int *ended, uint64_t *target);
 int nfp_mpv_number(NFPMPV *, const char *, double *);

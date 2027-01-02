@@ -2,7 +2,7 @@ import AppKit
 import Combine
 import CryptoKit
 import Foundation
-import NextFramePlayerKit
+import ClipGlanceKit
 
 struct CompatibilityEngineAsset: Decodable, Sendable {
     let url: URL

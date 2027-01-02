@@ -2,7 +2,7 @@ import AVFoundation
 import Combine
 import XCTest
 @testable import NextFramePlayerApp
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 /// Regression tests for the native external transport path shared with system
 /// Picture in Picture. The independent r2 review reproduced two failures here:

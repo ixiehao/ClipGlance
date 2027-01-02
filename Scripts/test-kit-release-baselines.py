@@ -20,7 +20,7 @@ class ReleaseBaselineTests(unittest.TestCase):
         self.git('init', '-q')
         self.git('config', 'user.name', 'Fixture')
         self.git('config', 'user.email', 'fixture@example.invalid')
-        (self.repo / 'Package.swift').write_text('// synthetic native fixture\n')
+        self.write_package('NextFramePlayerKit', 'synthetic native fixture')
         self.native = self.freeze('0.2.2')
         (self.repo / 'CompatibilityRuntime').mkdir()
         (self.repo / 'CompatibilityRuntime' / 'README.md').write_text('compatibility engine fixture')
@@ -33,16 +33,22 @@ class ReleaseBaselineTests(unittest.TestCase):
         self.git('add', 'KitVersion.json')
         self.git('commit', '-qm', 'previous published manifest')
         self.previous = self.git('rev-parse', 'HEAD')
-        (self.repo / 'Package.swift').write_text('// synthetic full update\n')
+        self.write_package('NextFramePlayerKit', 'synthetic full update')
         self.next_full = self.freeze('0.3.2')
         self.git('switch', '--detach', self.native['baselineCommit'])
-        (self.repo / 'Package.swift').write_text('// synthetic untagged native snapshot\n')
+        self.write_package('NextFramePlayerKit', 'synthetic untagged native snapshot')
         self.git('add', 'Package.swift')
         self.git('commit', '-qm', 'native snapshot')
         self.snapshot = self.git('rev-parse', 'HEAD')
-        (self.repo / 'Package.swift').write_text('// synthetic newer native fixture\n')
+        self.write_package('NextFramePlayerKit', 'synthetic newer native fixture')
         self.next_native = self.freeze('0.2.3')
         self.git('switch', '-')
+
+    def write_package(self, product, reason):
+        (self.repo / 'Package.swift').write_text(f'// {reason}\nlet package = Package(name: "{product.removesuffix("Kit")}", products: [\n'
+                                                f'    .library(name: "{product}", targets: ["{product}"])\n])\n')
+        (self.repo / 'Sources' / product).mkdir(parents=True, exist_ok=True)
+        (self.repo / 'Sources' / product / 'Fixture.swift').write_text('// actual source directory fixture\n')
 
     def git(self, *args):
         return subprocess.check_output(['git', '-C', str(self.repo), *args], text=True,
@@ -148,6 +154,30 @@ class ReleaseBaselineTests(unittest.TestCase):
         self.assertNotEqual(subprocess.run(command, capture_output=True).returncode, 0)
         candidate['integratedHosts'][-1]['kitCommit'] = self.full['baselineCommit']
         self.run_check(candidate, expected='contains compatibility engine paths')
+
+    def test_renamed_native_and_global_are_independent(self):
+        self.git('switch', '--detach', self.next_native['baselineCommit'])
+        (self.repo / 'Sources/NextFramePlayerKit').rename(self.repo / 'Sources/ClipGlanceKit')
+        self.write_package('ClipGlanceKit', 'native renamed product')
+        renamed_native = self.freeze('1.0.0')
+        # Native 1.x may precede the global 1.x release.
+        self.run_check(self.manifest | {'nativeBaseline': renamed_native})
+        candidate = self.manifest | {'nativeBaseline': renamed_native | {'kit': 'NextFramePlayerKit'}}
+        self.run_check(candidate, expected='Kit product does not match version')
+        (self.repo / 'KitVersion.json').unlink(missing_ok=True)
+        self.git('switch', '--discard-changes', '--detach', self.next_full['baselineCommit'])
+        (self.repo / 'Sources/NextFramePlayerKit').rename(self.repo / 'Sources/ClipGlanceKit')
+        self.write_package('ClipGlanceKit', 'global renamed product')
+        renamed_full = self.freeze('1.1.0')
+        self.run_check(self.manifest | renamed_full | {'kit': 'ClipGlanceKit'})
+        self.run_check(self.manifest | renamed_full, expected='invalid Kit identity')
+        self.run_check(self.manifest | renamed_full | {'kit': 'ClipGlanceKit', 'nativeBaseline': renamed_native},
+                       expected='global Kit release must preserve')
+        # A version declaration and catalog identity alone cannot attest an old product.
+        self.git('switch', '--discard-changes', '--detach', self.next_full['baselineCommit'])
+        self.write_package('NextFramePlayerKit', 'wrong product at renamed version')
+        wrong = self.freeze('1.2.0')
+        self.run_check(self.manifest | wrong | {'kit': 'ClipGlanceKit'}, expected='Kit product inconsistent')
 
     def test_other_host_registration_can_change_with_full_release(self):
         candidate = copy.deepcopy(self.manifest | self.next_full)

@@ -1,7 +1,7 @@
 import AVFoundation
 import CoreMedia
 import XCTest
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 final class PlaybackModeAndRangeTests: XCTestCase {
     private func fixture() throws -> URL {

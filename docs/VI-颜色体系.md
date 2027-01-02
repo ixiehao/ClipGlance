@@ -108,7 +108,7 @@
 
 ## 七、代码落点
 
-应用内已实现的色值与此规范一致，映射如下（`Sources/NextFramePlayerKit/PlayerAppearance.swift`）：
+应用内已实现的色值与此规范一致，映射如下（`Sources/ClipGlanceKit/PlayerAppearance.swift`）：
 
 | 规范名 | 代码常量 | 现状 |
 | --- | --- | --- |
