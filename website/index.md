@@ -36,7 +36,7 @@ NextFramePlayer is a free, MIT-licensed macOS video player built to stop on one 
 
 ## Source
 
-- [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT License](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [Third-party notices](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
+- [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT License](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [Third-party notices](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/NOTICE.md)
 - [Release v0.1.0](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0)
 
 ## Demo footage

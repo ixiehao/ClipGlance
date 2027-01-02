@@ -36,7 +36,7 @@ NextFramePlayer は MIT ライセンスの無料 macOS 動画プレーヤーで�
 
 ## ソース
 
-- [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT ライセンス](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [サードパーティ通知](https://github.com/ixiehao/NextFramePlayer/blob/main/NOTICE.md)
+- [GitHub](https://github.com/ixiehao/NextFramePlayer) · [MIT ライセンス](https://github.com/ixiehao/NextFramePlayer/blob/main/LICENSE) · [サードパーティ通知](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/NOTICE.md)
 - [v0.1.0 リリース](https://github.com/ixiehao/NextFramePlayer/releases/tag/v0.1.0)
 
 ## デモ映像

@@ -2,9 +2,9 @@
 
 **速く見て、フレーム単位で正確に。** AVFoundation を使った軽量な macOS ネイティブ動画プレーヤーです。タイムラインの下には実際にデコードしたフィルムストリップが並び、トラックパッドの操作に追従し、クリックしたコマでそのまま停止します。同じプレーヤーは Swift パッケージ **NextFramePlayerKit** として、自分の Mac アプリに組み込めます。
 
-[ウェブサイト（日本語）](https://ixiehao.github.io/NextFramePlayer/ja/) · [English](README.md) · [简体中文](README.zh-Hans.md) · [ソースコード](https://github.com/ixiehao/NextFramePlayer) · [問題を報告](https://github.com/ixiehao/NextFramePlayer/issues/new/choose)
+[ウェブサイト（日本語）](https://ixiehao.github.io/NextFramePlayer/ja/) · [English](../../README.md) · [简体中文](README.zh-Hans.md) · [ソースコード](https://github.com/ixiehao/NextFramePlayer) · [問題を報告](https://github.com/ixiehao/NextFramePlayer/issues/new/choose)
 
-<img src="website/assets/player-full.webp" width="880" alt="NextFramePlayer のメインウインドウ。一時停止した Tears of Steel の映像の下に 8 コマのフィルムストリップ、右にプレイリストと音量">
+<img src="../../website/assets/player-full.webp" width="880" alt="NextFramePlayer のメインウインドウ。一時停止した Tears of Steel の映像の下に 8 コマのフィルムストリップ、右にプレイリストと音量">
 
 > **デモ映像のクレジット：** *Tears of Steel*（2012）© Blender Foundation / Blender Institute、[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ライセンス。上のスクリーンショット、ウェブサイトの画像、共有カードにはこの映像を使用しています。
 
@@ -69,13 +69,13 @@ PlayerView(session: session, markers: markers, language: .japanese)
     .onDisappear { session.close() }
 ```
 
-固定している `07faf3a` はタグ **Kit-v0.2.2** のコミットです。組み込み手順、ホストのライフサイクル、更新フローは [プレーヤーコンポーネントと統合](docs/README.md) と [Kit 統合・更新ルール](docs/Kit接入与更新规范.md) にあります。`bash Scripts/kit-status.sh` でソースと各ホストのロックを照合できます。
+固定している `07faf3a` はタグ **Kit-v0.2.2** のコミットです。組み込み手順、ホストのライフサイクル、更新フローは [プレーヤーコンポーネントと統合](../README.md) と [Kit 統合・更新ルール](../Kit接入与更新规范.md) にあります。`bash Scripts/kit-status.sh` でソースと各ホストのロックを照合できます。
 
 ### 組み込み済みのアプリ
 
 | | ShotMap | Video Locator | MP4Flow |
 | --- | --- | --- | --- |
-| 画面 | <img src="website/assets/hosts/shotmap-en.webp" width="230" alt="ShotMap のワークスペース。動画の絵コンテグリッド"> | <img src="website/assets/hosts/videolocator.webp" width="230" alt="Video Locator のライブラリウインドウ。ローカルの動画ファイル一覧"> | <img src="website/assets/hosts/mp4flow.webp" width="230" alt="MP4Flow の変換キューとトリミングプレビュー"> |
+| 画面 | <img src="../../website/assets/hosts/shotmap-en.webp" width="230" alt="ShotMap のワークスペース。動画の絵コンテグリッド"> | <img src="../../website/assets/hosts/videolocator.webp" width="230" alt="Video Locator のライブラリウインドウ。ローカルの動画ファイル一覧"> | <img src="../../website/assets/hosts/mp4flow.webp" width="230" alt="MP4Flow の変換キューとトリミングプレビュー"> |
 | 用途 | 動画の絵コンテとフレームシート。プレーヤーはレビュー用ワークスペースの中に | 説明文でローカル素材を検索し、結果を同じフィルムストリップで開いてタグを書き戻す | MP4 変換と軽い編集。トリミングのプレビューとフレーム確認にプレーヤーを使用 |
 | リンク | [github.com/ixiehao/ShotMap](https://github.com/ixiehao/ShotMap) | [github.com/ixiehao/VideoLocator](https://github.com/ixiehao/VideoLocator) | [github.com/ixiehao/MP4Flow](https://github.com/ixiehao/MP4Flow) |
 
@@ -99,7 +99,7 @@ PlayerView(session: session, markers: markers, language: .japanese)
 ## 動作環境と既知の制限
 
 - **システム**：macOS 13.0 以降、Apple シリコンまたは Intel。
-- **形式**：AVFoundation がデコードできる形式。H.264、`hvc1` タグの HEVC、ProRes、MPEG-2 は再生可能。MKV、WebM、AVI、WMV、FLV、`hev1` タグの HEVC は再生できません。実測表は[ウェブサイト](https://ixiehao.github.io/NextFramePlayer/ja/#formats)と [TESTING](docs/TESTING.md) にあります。
+- **形式**：AVFoundation がデコードできる形式。H.264、`hvc1` タグの HEVC、ProRes、MPEG-2 は再生可能。MKV、WebM、AVI、WMV、FLV、`hev1` タグの HEVC は再生できません。実測表は[ウェブサイト](https://ixiehao.github.io/NextFramePlayer/ja/#formats)と [TESTING](../TESTING.md) にあります。
 - **署名**：ad-hoc（`codesign --sign -`）、Apple の公証なし。初回起動時に Gatekeeper の確認が 1 回必要です。
 - **Intel**：`x86_64` パッケージはクロスコンパイル、署名、構造検証まで行っていますが、Intel 実機では一度も実行していません。
 - **未検証**：HDR10 / 10-bit の色の正確さ、Dolby Vision。複雑な ASS/SSA の組版はスタイル付きテキストとして再生します。
@@ -107,7 +107,7 @@ PlayerView(session: session, markers: markers, language: .japanese)
 
 ## フィードバックとソース
 
-問題があれば macOS のバージョン、Mac の機種、ファイルの種類を添えて [Issues](https://github.com/ixiehao/NextFramePlayer/issues/new/choose) で報告してください。テスト記録と互換性の一覧は [TESTING](docs/TESTING.md) にあります。
+問題があれば macOS のバージョン、Mac の機種、ファイルの種類を添えて [Issues](https://github.com/ixiehao/NextFramePlayer/issues/new/choose) で報告してください。テスト記録と互換性の一覧は [TESTING](../TESTING.md) にあります。
 
 検証済みのツールチェーンは Xcode 27.2、Swift 6.4.2（Swift tools 5.9）。外部 SwiftPM 依存はありません。
 
@@ -117,10 +117,10 @@ bash Scripts/package-dmg.sh         # DMG を dist/ に生成
 swift test --disable-sandbox        # 先に Scripts/make-fixtures.sh を実行
 ```
 
-パッケージの詳細は[開発ドキュメント](docs/README.md)、再現できる範囲（アプリバンドルはバイト単位で一致、イメージのハッシュはビルド時刻で変わる）は[インストーラのビルド](docs/INSTALLER-BUILD.md) にあります。
+パッケージの詳細は[開発ドキュメント](../README.md)、再現できる範囲（アプリバンドルはバイト単位で一致、イメージのハッシュはビルド時刻で変わる）は[インストーラのビルド](../INSTALLER-BUILD.md) にあります。
 
 ## ライセンス
 
-[MIT](LICENSE)。第三者コンポーネントとアイコンは [NOTICE](NOTICE.md) に記載：MediaPlayback（MIT）、Tabler Icons Outline v3.57.0（MIT）。3 つのライセンス全文はアプリバンドルに同梱され、「NextFramePlayer について → ライセンス」からオフラインで読めます。
+[MIT](../../LICENSE)。第三者コンポーネントとアイコンは [NOTICE](../NOTICE.md) に記載：MediaPlayback（MIT）、Tabler Icons Outline v3.57.0（MIT）。3 つのライセンス全文はアプリバンドルに同梱され、「NextFramePlayer について → ライセンス」からオフラインで読めます。
 
 - ウェブサイトと README のデモ画像および共有カードの映像は *Tears of Steel*（2012）© Blender Foundation / Blender Institute、[CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) ライセンス（[プロジェクトページ](https://mango.blender.org/)）です。この動画はアプリに同梱されていません。

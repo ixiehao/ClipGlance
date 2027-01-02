@@ -565,6 +565,8 @@ def main() -> int:
         for host in HOST_LINKS:
             if host not in page.anchors:
                 fail(f"{label}: missing host link {host}")
+        if f"{REPO}/blob/main/docs/NOTICE.md" not in page.anchors:
+            fail(f"{label}: missing third-party notice link")
         for link in RELEASE_LINKS:
             if link not in page.anchors:
                 fail(f"{label}: missing release link {link}")

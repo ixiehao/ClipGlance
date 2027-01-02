@@ -1,5 +1,7 @@
 # NextFramePlayer 开发与集成
 
+[产品介绍](../README.md) · [简体中文](i18n/README.zh-Hans.md) · [日本語](i18n/README.ja.md) · [第三方声明与许可](NOTICE.md)
+
 ## 组件结构
 
 | SwiftPM target | 职责 |
