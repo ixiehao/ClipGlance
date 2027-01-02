@@ -174,6 +174,7 @@ def qa(run):
 def checks(run):
     for name, command in (
         ('site', [sys.executable, '-B', 'Scripts/check-site.py']),
+        ('kit-license-archive-tests', [sys.executable, '-B', 'Scripts/test-kit-license-archive.py']),
         ('kit-upgrade-tests', [sys.executable, '-B', 'Scripts/test-kit-host-upgrade.py']),
         ('kit-reminder-tests', [sys.executable, '-B', 'Scripts/test-kit-update-reminder.py']),
         ('automation-tests', [sys.executable, '-B', 'Scripts/test-verify.py']),

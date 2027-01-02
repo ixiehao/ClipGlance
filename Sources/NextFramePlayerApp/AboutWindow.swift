@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import NextFramePlayerKit
+import ClipGlanceKit
 
 struct AboutVersion {
     let name: String
@@ -180,7 +180,7 @@ private struct AboutLicensesView: View {
     }
 
     private var tablerLicense: URL? {
-        guard let url = Bundle.main.url(forResource: "NextFramePlayer_NextFramePlayerKit", withExtension: "bundle"),
+        guard let url = Bundle.main.url(forResource: "ClipGlance_ClipGlanceKit", withExtension: "bundle"),
               let bundle = Bundle(url: url) else { return nil }
         return bundle.url(forResource: "LICENSE", withExtension: "txt", subdirectory: "Tabler")
     }

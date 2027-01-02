@@ -4,7 +4,7 @@
 
 <https://ixiehao.github.io/NextFramePlayer/ja/>
 
-NextFramePlayer は MIT ライセンスの無料 macOS 動画プレーヤーで、1 コマを確かめて止まるために作られています。タイムライン下のフィルムストリップ、追従のよいコマ送り、⌘J のタイムコード移動、A–B ループ、確認したコマの PNG 書き出しを備えています。同じプレーヤーが NextFramePlayerKit として Swift パッケージでも提供され、ほかの Mac アプリに組み込めます。
+NextFramePlayer は MIT ライセンスの無料 macOS 動画プレーヤーで、1 コマを確かめて止まるために作られています。タイムライン下のフィルムストリップ、追従のよいコマ送り、⌘J のタイムコード移動、A–B ループ、確認したコマの PNG 書き出しを備えています。同じプレーヤーが ClipGlanceKit として Swift パッケージでも提供され、ほかの Mac アプリに組み込めます。
 
 ## 機能
 
@@ -25,7 +25,7 @@ NextFramePlayer は MIT ライセンスの無料 macOS 動画プレーヤーで�
 
 ## Kit
 
-- [NextFramePlayerKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) はアプリ本体が使っているのと同じプレーヤーを Swift パッケージにしたものです。バージョン 0.2.2（タグ `Kit-v0.2.2`）。ShotMap、VideoLocator、MP4Flow が組み込んでいます。
+- [ClipGlanceKit](https://github.com/ixiehao/NextFramePlayer/blob/main/docs/README.md) はアプリ本体が使っているのと同じプレーヤーを Swift パッケージにしたものです。公開済みの旧モジュールは NextFramePlayerKit 0.2.2（タグ `Kit-v0.2.2`）で、ClipGlanceKit はローカル開発名です。ShotMap、VideoLocator、MP4Flow が組み込んでいます。
 
 ## ダウンロード
 

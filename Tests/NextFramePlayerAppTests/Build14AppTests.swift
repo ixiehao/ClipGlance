@@ -1,6 +1,7 @@
 import AppKit
 import Foundation
-import NextFramePlayerKit
+import SwiftUI
+import ClipGlanceKit
 import XCTest
 @testable import NextFramePlayerApp
 
@@ -38,6 +39,50 @@ final class Build14AppTests: XCTestCase {
         XCTAssertTrue(defaults.bool(forKey: PlayerModel.alwaysOnTopKey))
         XCTAssertEqual(PlaybackMode.allCases.map(\.titleKey),
                        ["Stop at End", "Play Next Video", "Repeat Current Video", "Repeat Playlist"])
+    }
+
+    @MainActor
+    func testSettingsMenuDisplaysAndReusesLivePreferencesWindow() throws {
+        _ = NSApplication.shared
+        let domain = "NextFramePlayer.SettingsWindowTests.\(UUID())"
+        let defaults = UserDefaults(suiteName: domain)!
+        defer { defaults.removePersistentDomain(forName: domain) }
+        let originalLanguage = PlayerText.language
+        let originalRaw = UserDefaults.standard.string(forKey: "player.language")
+        defer {
+            PlayerText.setLanguage(originalLanguage)
+            if originalRaw == nil { UserDefaults.standard.removeObject(forKey: "player.language") }
+        }
+        let model = PlayerModel(defaults: defaults)
+        defer { model.close() }
+        model.language = .english
+        let delegate = PlayerAppDelegate(model: model)
+        let existingWindows = Set(NSApp.windows.map(ObjectIdentifier.init))
+        let action = NSSelectorFromString("openSettings")
+        delegate.perform(action)
+        let window = try XCTUnwrap(NSApp.windows.first { !existingWindows.contains(ObjectIdentifier($0)) && $0.isVisible && $0.title == "Settings" })
+        defer { window.close() }
+        let host = try XCTUnwrap(window.contentView as? NSHostingView<SettingsView>)
+        XCTAssertTrue(host.rootView.model === model)
+        host.layoutSubtreeIfNeeded()
+        XCTAssertGreaterThanOrEqual(host.fittingSize.width, 420)
+        XCTAssertGreaterThan(host.fittingSize.height, 120)
+
+        // The live view uses the same model and remains open after a language change.
+        model.savesHistory = true
+        model.playbackMode = .repeatAll
+        XCTAssertTrue(defaults.bool(forKey: PlayerModel.savesHistoryKey))
+        XCTAssertEqual(defaults.string(forKey: PlayerModel.playbackModeKey), "repeatAll")
+        let languageItem = NSMenuItem()
+        languageItem.representedObject = PlayerLanguage.simplifiedChinese.rawValue
+        delegate.perform(NSSelectorFromString("changeLanguage:"), with: languageItem)
+        XCTAssertEqual(window.title, PlayerText.string("Settings"))
+        window.orderOut(nil)
+        delegate.perform(action)
+        XCTAssertTrue(window.isVisible)
+        XCTAssertEqual(NSApp.windows.filter { !existingWindows.contains(ObjectIdentifier($0)) && $0.isVisible && $0.title == window.title }.count, 1)
+        model.restoreDefaultPreferences()
+        XCTAssertEqual(model.playbackMode, .stopAtEnd)
     }
 
     @MainActor
@@ -229,6 +274,27 @@ final class Build14AppTests: XCTestCase {
         XCTAssertTrue(model.playlist.isEmpty)
         try await Task.sleep(nanoseconds: 400_000_000)
         XCTAssertTrue(model.playlist.isEmpty, "The background scan must not overwrite manual edits")
+
+        let otherFolder = root.appendingPathComponent("second-folder")
+        try FileManager.default.createDirectory(at: otherFolder, withIntermediateDirectories: true)
+        let delta = otherFolder.appendingPathComponent("delta.mp4").standardizedFileURL
+        let echo = otherFolder.appendingPathComponent("echo.mp4").standardizedFileURL
+        for file in [delta, echo] { try Data("placeholder".utf8).write(to: file) }
+
+        // A newer directory scan replaces an in-flight one from another folder.
+        model.open([bravo])
+        XCTAssertTrue(model.isLoadingPlaylist)
+        model.open([delta])
+        await waitFor { !model.isLoadingPlaylist && model.playlist == [delta, echo] }
+        XCTAssertEqual(model.playlist, [delta, echo])
+
+        // Appending during discovery cancels the scan and keeps the explicit queue.
+        model.open([delta])
+        XCTAssertTrue(model.isLoadingPlaylist)
+        model.appendVideos([bravo])
+        XCTAssertFalse(model.isLoadingPlaylist)
+        try await Task.sleep(for: .milliseconds(400))
+        XCTAssertEqual(model.playlist, [delta, bravo])
     }
 
     // MARK: - Menus and commands
@@ -361,6 +427,25 @@ final class Build14AppTests: XCTestCase {
     }
 
     @MainActor
+    func testMediaInfoFormatterMarksInvalidResolutionsUnavailable() {
+        for value in [CGFloat.nan, .infinity, -.infinity, 0, -1, 0.25, CGFloat(Double(Int.max))] {
+            XCTAssertNil(MediaInfoFormatter.resolutionText(CGSize(width: value, height: 1080)))
+            XCTAssertNil(MediaInfoFormatter.resolutionText(CGSize(width: 1920, height: value)))
+        }
+        let invalid = CGSize(width: CGFloat.infinity, height: 1080)
+        let info = MediaInfo(url: URL(fileURLWithPath: "/tmp/nfp-placeholder.mp4"), fileExtension: "mp4",
+                             fileSizeBytes: nil, duration: nil, encodedResolution: invalid, displayResolution: invalid,
+                             videoCodec: nil, nominalFrameRate: nil, audio: nil, videoTrackCount: nil,
+                             audioTrackCount: nil, subtitleTrackCount: nil, error: nil)
+        let rows = MediaInfoFormatter.rows(for: info)
+        for key in ["Encoded Resolution", "Display Resolution", "Aspect Ratio"] {
+            let row = rows.first { $0.key == key }
+            XCTAssertEqual(row?.value, PlayerText.string("Unavailable"))
+            XCTAssertEqual(row?.isAvailable, false)
+        }
+    }
+
+    @MainActor
     func testVideoInfoPanelLoadsSwitchesAndClears() async throws {
         let environment = ProcessInfo.processInfo.environment
         guard let primaryPath = environment["NEXTFRAMEPLAYER_TEST_VIDEO"],
@@ -368,8 +453,10 @@ final class Build14AppTests: XCTestCase {
             throw XCTSkip("Set the primary and flash fixtures to test the info panel.")
         }
         _ = NSApplication.shared
-        let primary = URL(fileURLWithPath: primaryPath)
-        let flash = URL(fileURLWithPath: flashPath)
+        let primaryFile = URL(fileURLWithPath: primaryPath)
+        let flashFile = URL(fileURLWithPath: flashPath)
+        let primary = URL(fileURLWithPath: primaryFile.deletingLastPathComponent().path + "/./" + primaryFile.lastPathComponent)
+        let flash = URL(fileURLWithPath: flashFile.deletingLastPathComponent().path + "/./" + flashFile.lastPathComponent)
         let controller = VideoInfoPanelController()
         defer { controller.close() }
         controller.show(for: primary)
@@ -379,6 +466,10 @@ final class Build14AppTests: XCTestCase {
         XCTAssertEqual(controller.displayedInfo?.videoCodec, "H.264 (avc1)")
         XCTAssertEqual(controller.displayedInfo?.encodedResolution, CGSize(width: 640, height: 360))
         XCTAssertNil(controller.displayedInfo?.error)
+        let priorInfo = controller.displayedInfo
+        controller.update(url: primary.standardizedFileURL)
+        XCTAssertFalse(controller.isLoading, "Another URL spelling for the same file must not restart metadata loading")
+        XCTAssertEqual(controller.displayedInfo, priorInfo)
 
         // Switching the language re-renders the open panel, not only its window title.
         let originalLanguage = PlayerText.language

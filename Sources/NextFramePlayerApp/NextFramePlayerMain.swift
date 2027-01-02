@@ -2,7 +2,7 @@ import AppKit
 import Combine
 import SwiftUI
 import UniformTypeIdentifiers
-import NextFramePlayerKit
+import ClipGlanceKit
 
 @main
 struct NextFramePlayerMain {

@@ -1,6 +1,6 @@
 # NextFramePlayer
 
-**速く見て、フレーム単位で正確に。** AVFoundation を使った軽量な macOS ネイティブ動画プレーヤーです。タイムラインの下には実際にデコードしたフィルムストリップが並び、トラックパッドの操作に追従し、クリックしたコマでそのまま停止します。同じプレーヤーは Swift パッケージ **NextFramePlayerKit** として、自分の Mac アプリに組み込めます。
+**速く見て、フレーム単位で正確に。** AVFoundation を使った軽量な macOS ネイティブ動画プレーヤーです。タイムラインの下には実際にデコードしたフィルムストリップが並び、トラックパッドの操作に追従し、クリックしたコマでそのまま停止します。同じプレーヤーは Swift パッケージ **ClipGlanceKit** として、自分の Mac アプリに組み込めます。
 
 [ウェブサイト（日本語）](https://ixiehao.github.io/NextFramePlayer/ja/) · [English](../../README.md) · [简体中文](README.zh-Hans.md) · [ソースコード](https://github.com/ixiehao/NextFramePlayer) · [問題を報告](https://github.com/ixiehao/NextFramePlayer/issues/new/choose)
 
@@ -44,9 +44,9 @@ shasum -a 256 -c SHA256SUMS.txt   # または隣の .dmg.sha256 と比べる
 - **表示言語。** 英語、简体中文、繁體中文、日本語。システムに従うか、実行中に切り替え。
 - **開いたら自動再生。** ファイルを開いたときに再生するか一時停止のままにするかを設定で選べます。初期設定は一時停止です。
 
-## NextFramePlayerKit：自分のアプリにプレーヤーを組み込む
+## ClipGlanceKit：自分のアプリにプレーヤーを組み込む
 
-このアプリのプレーヤーは `NextFramePlayerKit` パッケージそのものです。依存を 1 つ加えるだけで、映像面、フィルムストリップ、ジェスチャ、字幕、音声トラック、ピクチャ・イン・ピクチャが手に入ります。メニュー、キュー、データモデルは自分のままです。
+このアプリのプレーヤーは `ClipGlanceKit` パッケージそのものです。依存を 1 つ加えるだけで、映像面、フィルムストリップ、ジェスチャ、字幕、音声トラック、ピクチャ・イン・ピクチャが手に入ります。メニュー、キュー、データモデルは自分のままです。
 
 - **外部依存なし。** FFmpeg も補助プロセスも実行時のダウンロードもありません。同梱は MediaPlayback のソーススナップショットと Tabler Icons のサブセット（いずれも MIT）だけです。
 - **小さいフットプリント。** サムネイル生成器は最大 2 つ、キャッシュ上限 24 MiB、3 段階の待機解放。
@@ -55,11 +55,10 @@ shasum -a 256 -c SHA256SUMS.txt   # または隣の .dmg.sha256 と比べる
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
+.package(path: "../ClipGlance")
 
 // ホスト target の依存
-.product(name: "NextFramePlayerKit", package: "NextFramePlayer")
+.product(name: "ClipGlanceKit", package: "ClipGlance")
 ```
 
 ```swift
@@ -69,7 +68,7 @@ PlayerView(session: session, markers: markers, language: .japanese)
     .onDisappear { session.close() }
 ```
 
-固定している `07faf3a` はタグ **Kit-v0.2.2** のコミットです。組み込み手順、ホストのライフサイクル、更新フローは [プレーヤーコンポーネントと統合](../README.md) と [Kit 統合・更新ルール](../Kit接入与更新规范.md) にあります。`bash Scripts/kit-status.sh` でソースと各ホストのロックを照合できます。
+上の例はローカルで改名した候補コード用です。1.x Kit タグはまだ公開されていません。公開済み **Kit-v0.2.2**（`07faf3a`）の product は従来の `NextFramePlayerKit` です。組み込み手順、ホストのライフサイクル、更新フローは [プレーヤーコンポーネントと統合](../README.md) と [Kit 統合・更新ルール](../Kit接入与更新规范.md) にあります。`bash Scripts/kit-status.sh` でソースと各ホストのロックを照合できます。
 
 ### 組み込み済みのアプリ
 

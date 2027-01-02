@@ -90,7 +90,8 @@ public struct MediaInfo: Equatable, Sendable {
                     encoded = stored
                     let transformed = stored.applying(transform)
                     let presented = CGSize(width: abs(transformed.width), height: abs(transformed.height))
-                    display = presented.width > 0 && presented.height > 0 ? presented : stored
+                    display = presented.width.isFinite && presented.height.isFinite && presented.width > 0 && presented.height > 0
+                        ? presented : stored
                 }
                 if nominal > 0, nominal.isFinite { nominalRate = Double(nominal) }
                 if let first = descriptions?.first {
@@ -123,8 +124,6 @@ public struct MediaInfo: Equatable, Sendable {
                              encodedResolution: encoded, displayResolution: display, videoCodec: codec,
                              nominalFrameRate: nominalRate, audio: audio, videoTrackCount: videoTracks.count,
                              audioTrackCount: audioTracks.count, subtitleTrackCount: subtitleCount, error: nil)
-        } catch is CancellationError {
-            return failed("Unable to read media information.")
         } catch {
             return failed("Unable to read media information.")
         }
@@ -156,20 +155,18 @@ public struct MediaInfo: Equatable, Sendable {
 
     /// Common display ratios first, then an exact reduced pixel ratio.
     public static func aspectRatioText(width: Double, height: Double) -> String? {
-        guard width.isFinite, height.isFinite, width > 0, height > 0 else { return nil }
+        guard width.isFinite, height.isFinite, width > 0, height > 0,
+              let roundedWidth = Int(exactly: width.rounded()), roundedWidth > 0,
+              let roundedHeight = Int(exactly: height.rounded()), roundedHeight > 0 else { return nil }
         let ratio = width / height
         let common: [(Int, Int)] = [(16, 9), (4, 3), (3, 2), (21, 9), (1, 1), (5, 4),
                                     (9, 16), (3, 4), (2, 3), (9, 21), (4, 5)]
         for (w, h) in common where abs(ratio - Double(w) / Double(h)) < 0.01 {
             return "\(w):\(h)"
         }
-        let roundedWidth = Int(width.rounded())
-        let roundedHeight = Int(height.rounded())
-        if roundedWidth > 0, roundedHeight > 0 {
-            let divisor = greatestCommonDivisor(roundedWidth, roundedHeight)
-            if divisor > 0, roundedWidth / divisor <= 100, roundedHeight / divisor <= 100 {
-                return "\(roundedWidth / divisor):\(roundedHeight / divisor)"
-            }
+        let divisor = greatestCommonDivisor(roundedWidth, roundedHeight)
+        if roundedWidth / divisor <= 100, roundedHeight / divisor <= 100 {
+            return "\(roundedWidth / divisor):\(roundedHeight / divisor)"
         }
         return String(format: "%.2f:1", ratio)
     }

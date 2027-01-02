@@ -3,7 +3,7 @@ import Combine
 import CoreMedia
 import CoreVideo
 import XCTest
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 /// Regression tests derived from the independent Build 14 acceptance probes.
 /// They cover the one-shot natural completion contract and the Picture in
@@ -14,7 +14,7 @@ final class Build14RevisionRangeTests: XCTestCase {
     private func fixturesRoot() throws -> URL {
         let environment = ProcessInfo.processInfo.environment
         let packageRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()   // NextFramePlayerKitTests
+            .deletingLastPathComponent()   // ClipGlanceKitTests
             .deletingLastPathComponent()   // Tests
             .deletingLastPathComponent()   // package root
         var candidates = [packageRoot.appendingPathComponent(".build/build14-fixtures")]

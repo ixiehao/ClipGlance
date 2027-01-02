@@ -1,6 +1,6 @@
 import AVFoundation
 import XCTest
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 @MainActor
 final class MemoryReleaseTests: XCTestCase {

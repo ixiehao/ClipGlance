@@ -2,11 +2,11 @@
 import PackageDescription
 
 let package = Package(
-    name: "NextFramePlayer",
+    name: "ClipGlance",
     defaultLocalization: "en",
     platforms: [.macOS(.v13)],
     products: [
-        .library(name: "NextFramePlayerKit", targets: ["NextFramePlayerKit"]),
+        .library(name: "ClipGlanceKit", targets: ["ClipGlanceKit"]),
         .library(name: "VideoLocatorBridge", targets: ["VideoLocatorBridge"]),
         .executable(name: "NextFramePlayer", targets: ["NextFramePlayerApp"])
     ],
@@ -17,12 +17,12 @@ let package = Package(
         .target(name: "NextFrameMediaPlayback", path: "Vendor/MediaPlayback/Sources", exclude: ["PlaybackWheel.swift"]),
         .target(name: "NextFrameMediaPlaybackWheelTestSupport", path: "Vendor/MediaPlayback/Sources",
                 exclude: ["PlaybackSeek.swift", "PlaybackTime.swift"]),
-        .target(name: "NextFramePlayerKit", dependencies: ["NextFrameMediaPlayback"],
+        .target(name: "ClipGlanceKit", dependencies: ["NextFrameMediaPlayback"],
                 resources: [.copy("Resources/Tabler"), .process("Resources/en.lproj"), .process("Resources/zh-Hans.lproj"), .process("Resources/zh-Hant.lproj"), .process("Resources/ja.lproj")]),
-        .target(name: "VideoLocatorBridge", dependencies: ["NextFramePlayerKit"], linkerSettings: [.linkedLibrary("sqlite3")]),
-        .executableTarget(name: "NextFramePlayerApp", dependencies: ["NextFramePlayerKit", "VideoLocatorBridge"]),
-        .testTarget(name: "NextFramePlayerKitTests", dependencies: ["NextFramePlayerKit", "NextFrameMediaPlaybackWheelTestSupport"]),
+        .target(name: "VideoLocatorBridge", dependencies: ["ClipGlanceKit"], linkerSettings: [.linkedLibrary("sqlite3")]),
+        .executableTarget(name: "NextFramePlayerApp", dependencies: ["ClipGlanceKit", "VideoLocatorBridge"]),
+        .testTarget(name: "ClipGlanceKitTests", dependencies: ["ClipGlanceKit", "NextFrameMediaPlaybackWheelTestSupport"]),
         .testTarget(name: "VideoLocatorBridgeTests", dependencies: ["VideoLocatorBridge"]),
-        .testTarget(name: "NextFramePlayerAppTests", dependencies: ["NextFramePlayerApp", "NextFramePlayerKit"])
+        .testTarget(name: "NextFramePlayerAppTests", dependencies: ["NextFramePlayerApp", "ClipGlanceKit"])
     ]
 )

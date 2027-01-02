@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import NextFramePlayerKit
+import ClipGlanceKit
 
 /// Compact preferences page opened from the application menu (⌘,). Every
 /// change applies immediately and is stored by `PlayerModel`.

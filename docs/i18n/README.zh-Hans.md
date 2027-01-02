@@ -1,6 +1,6 @@
 # NextFramePlayer
 
-**快速浏览视频，精确找到画面。** 轻量、原生的 macOS 播放器，基于 AVFoundation：时间轴下方是一条真实解码的胶片预览，触控板拖动跟得上手，点哪一帧就停在哪一帧。同一个播放器也是 Swift 包 **NextFramePlayerKit**，可以嵌进你自己的 Mac 应用。
+**快速浏览视频，精确找到画面。** 轻量、原生的 macOS 播放器，基于 AVFoundation：时间轴下方是一条真实解码的胶片预览，触控板拖动跟得上手，点哪一帧就停在哪一帧。同一个播放器也是 Swift 包 **ClipGlanceKit**，可以嵌进你自己的 Mac 应用。
 
 [官网](https://ixiehao.github.io/NextFramePlayer/zh/) · [English](../../README.md) · [日本語](README.ja.md) · [源代码](https://github.com/ixiehao/NextFramePlayer) · [报告问题](https://github.com/ixiehao/NextFramePlayer/issues/new/choose)
 
@@ -44,9 +44,9 @@ shasum -a 256 -c SHA256SUMS.txt   # 或与旁边的 .dmg.sha256 对照
 - **界面语言。** 英语、简体中文、繁體中文、日本語；跟随系统或运行时切换。
 - **打开即播。** 可在设置里选择打开文件时自动播放还是保持暂停，默认暂停。
 
-## NextFramePlayerKit：把播放器嵌进你的应用
+## ClipGlanceKit：把播放器嵌进你的应用
 
-应用里的播放器就是 `NextFramePlayerKit` 这个 Swift 包。加一条依赖，你的 Mac 应用就有视频画面、胶片预览、手势、字幕、音轨和画中画，而菜单、队列和数据模型仍然是你自己的。
+应用里的播放器就是 `ClipGlanceKit` 这个 Swift 包。加一条依赖，你的 Mac 应用就有视频画面、胶片预览、手势、字幕、音轨和画中画，而菜单、队列和数据模型仍然是你自己的。
 
 - **无外部依赖。** 不用 FFmpeg，不起辅助进程，不运行时下载；只内嵌 MediaPlayback 源码快照与 Tabler Icons 子集（均为 MIT）。
 - **占用很小。** 最多两个缩略图生成器、24 MiB 缓存预算、三级空闲回收。
@@ -55,11 +55,10 @@ shasum -a 256 -c SHA256SUMS.txt   # 或与旁边的 .dmg.sha256 对照
 
 ```swift
 // Package.swift
-.package(url: "https://github.com/ixiehao/NextFramePlayer.git",
-         revision: "07faf3ae5a20dd6d3c6cf2af4698e2e7e53428ed")
+.package(path: "../ClipGlance")
 
 // 宿主 target 依赖
-.product(name: "NextFramePlayerKit", package: "NextFramePlayer")
+.product(name: "ClipGlanceKit", package: "ClipGlance")
 ```
 
 ```swift
@@ -69,7 +68,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
     .onDisappear { session.close() }
 ```
 
-固定的 `07faf3a` 是标签 **Kit-v0.2.2** 的提交。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](../README.md) 与 [Kit 接入与更新规范](../Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
+上例使用本地改名候选源码；当前尚未发布 1.x Kit 标签。已发布的 **Kit-v0.2.2**（`07faf3a`）仍提供历史 product `NextFramePlayerKit`。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](../README.md) 与 [Kit 接入与更新规范](../Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
 
 ### 接入的软件
 

@@ -143,7 +143,8 @@ RELEASE_LINKS = [
 
 # The kit section is the point of the product page; these strings must survive edits.
 BODY_STRINGS = [
-    "NextFramePlayerKit",
+    "ClipGlanceKit",
+    "NextFramePlayerKit",  # Historical 0.x frozen dependency example.
     "ShotMap",
     "Video Locator",
     "MP4Flow",

@@ -1,5 +1,5 @@
 #!/bin/bash
-# kit-status.sh — 显示 NextFramePlayerKit 版本、冻结输入和宿主实际版本锁。
+# kit-status.sh — 显示 ClipGlanceKit 与历史冻结版本、冻结输入和宿主实际版本锁。
 # 用法: Scripts/kit-status.sh [--releases] [Kit仓库路径] （默认: 脚本所在仓库）
 set -euo pipefail
 
@@ -13,7 +13,8 @@ if [[ "$#" -gt 1 ]]; then
     exit 2
 fi
 
-KIT="${1:-$(cd "$(dirname "$0")/.." && pwd)}"
+SCRIPT_DIR=$(cd "$(dirname "$0")" && pwd)
+KIT="${1:-$(cd "$SCRIPT_DIR/.." && pwd)}"
 cd "$KIT"
 KIT=$(pwd -P)
 MANIFEST="$KIT/KitVersion.json"
@@ -33,7 +34,8 @@ for host in manifest["integratedHosts"]:
     if type(contains) is not bool:
         raise ValueError(f"{host['host']}: publicReleaseContainsKit must be boolean")
     state = "已包含 Kit" if contains else "尚未包含 Kit"
-    print(f"{host['host']} · {host['branch']} · {host['kitCommit']} · {host['publicRelease']} · {state}")
+    channel = host.get("updateChannel", "latest")
+    print(f"{host['host']} · {host['branch']} · {host['kitCommit']} · {host['publicRelease']} · {state} · 更新通道 {channel}")
 PYTHON
 }
 
@@ -46,9 +48,9 @@ VERSION=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["versi
 TAG=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tag"])' "$MANIFEST")
 BASELINE=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["baselineCommit"])' "$MANIFEST")
 HEAD_SHA=$(git rev-parse HEAD)
-KIT_INPUTS=(Package.swift Package.resolved Sources/NextFramePlayerKit Vendor)
+KIT_INPUTS=(Package.swift Package.resolved Sources/NextFramePlayerKit Sources/ClipGlanceKit Sources/NextFramePlayerCompatibilityCore CompatibilityRuntime Scripts/stage-compatibility-runtime.py Vendor)
 
-printf '== NextFramePlayerKit 版本状态 ==\n'
+printf '== ClipGlanceKit / 历史 Kit 版本状态 ==\n'
 printf '清单版本:     %s  (标签 %s)\n冻结基线:     %s\n当前 HEAD:    %s\n' "$VERSION" "$TAG" "$BASELINE" "$HEAD_SHA"
 if [[ -n "$(git status --porcelain -- "${KIT_INPUTS[@]}")" ]]; then
     printf 'Kit 构建输入: ⚠️  存在未提交改动\n'
@@ -69,13 +71,18 @@ else
 fi
 
 printf '\n== 已登记宿主及实际版本锁 ==\n'
-python3 - "$MANIFEST" "$KIT" <<'PY'
+python3 -B - "$MANIFEST" "$KIT" "$SCRIPT_DIR" <<'PY'
 import json, pathlib, subprocess, sys
+sys.path.insert(0, sys.argv[3])
+from kit_update_policy import native_snapshot, select_baseline, snapshot_status
+from kit_identity import lock_path
 manifest = json.loads(pathlib.Path(sys.argv[1]).read_text())
 workspace = pathlib.Path(sys.argv[2]).parent
+if workspace.name == ".worktrees":
+    workspace = workspace.parent
 for host in manifest.get("integratedHosts", []):
     print(f"  {host['host']} · {host['branch']} · 登记 Kit {host['kitCommit'][:9]} · {host['env']}")
-    repo = workspace / host["host"]
+    repo = workspace / host.get("localDirectory", host["host"])
     if not repo.is_dir():
         print("    ⚠️ 本机未找到宿主仓库")
         continue
@@ -95,18 +102,36 @@ for host in manifest.get("integratedHosts", []):
     else:
         print("    ⚠️ 未找到登记分支对应的工作树")
         continue
-    lock_path = path / "NextFramePlayerKit.lock.json"
-    if not lock_path.is_file():
+    try:
+        selected_lock = lock_path(path)
+    except (ValueError, OSError) as exc:
+        print(f"    ⚠️ 宿主锁文件身份冲突: {exc}")
+        continue
+    if not selected_lock.is_file():
         print(f"    ⚠️ 尚无版本锁（当前宿主 {head[:9]}）: {path}")
         continue
     try:
-        lock = json.loads(lock_path.read_text())
+        lock = json.loads(selected_lock.read_text())
         version, commit = lock["kitVersion"], lock["kitCommit"]
     except (ValueError, OSError, KeyError, TypeError):
-        print(f"    ⚠️ 锁文件格式无效: {lock_path}")
+        print(f"    ⚠️ 锁文件格式无效: {selected_lock}")
         continue
     symbol = "✅" if commit == host["kitCommit"] else "⚠️"
     print(f"    {symbol} 实际锁 Kit {version} ({commit[:9]}) · 宿主 HEAD {head[:9]} · {lock.get('verifiedAt','未知日期')}")
-    if commit != manifest["baselineCommit"]:
-        print(f"    ℹ️ 与当前 Kit 基线 {manifest['version']} ({manifest['baselineCommit'][:9]}) 不同，请检查是否需要升级")
+    try:
+        channel, baseline = select_baseline(manifest, lock, host.get("repository"))
+        snapshot = native_snapshot(manifest, lock, host.get("repository"), channel)
+        snapshot_state = snapshot_status(sys.argv[2], snapshot, baseline["baselineCommit"]) if snapshot else None
+    except (ValueError, KeyError, TypeError, OSError, subprocess.CalledProcessError) as exc:
+        print(f"    ⚠️ 宿主更新通道无效: {exc}")
+        continue
+    if channel == "native":
+        if snapshot_state:
+            print(f"    ✅ 已登记原生固定快照 {commit[:9]} · 状态 {snapshot_state} · 已批准原生版本 {baseline['version']}")
+        elif version == baseline["version"] and commit == baseline["baselineCommit"]:
+            print(f"    ✅ 轻量原生通道 Kit {version} 已是批准基线（全局 Kit {manifest['version']} 不适用于此通道）")
+        else:
+            print(f"    ⚠️ 实际锁与轻量原生通道批准基线 {baseline['version']} ({baseline['baselineCommit'][:9]}) 不同")
+    elif commit != baseline["baselineCommit"]:
+        print(f"    ℹ️ 与当前 Kit 基线 {baseline['version']} ({baseline['baselineCommit'][:9]}) 不同，请检查是否需要升级")
 PY

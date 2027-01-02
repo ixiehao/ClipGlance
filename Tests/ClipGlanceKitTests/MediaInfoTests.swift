@@ -1,6 +1,6 @@
 import Foundation
 import XCTest
-import NextFramePlayerKit
+import ClipGlanceKit
 
 final class MediaInfoTests: XCTestCase {
     func testFormatNamesFourCCAndAspectRatios() {
@@ -24,6 +24,15 @@ final class MediaInfoTests: XCTestCase {
         XCTAssertEqual(MediaInfo.aspectRatioText(width: 1001, height: 433), "2.31:1")
         XCTAssertNil(MediaInfo.aspectRatioText(width: 0, height: 100))
         XCTAssertNil(MediaInfo.aspectRatioText(width: .nan, height: 100))
+    }
+
+    func testAspectRatioRejectsUnrepresentablePixelDimensions() {
+        for value in [Double.nan, .infinity, -.infinity, 0, -1, 0.25, Double(Int.max), .greatestFiniteMagnitude] {
+            XCTAssertNil(MediaInfo.aspectRatioText(width: value, height: 1080))
+            XCTAssertNil(MediaInfo.aspectRatioText(width: 1920, height: value))
+        }
+        XCTAssertNil(MediaInfo.aspectRatioText(width: .greatestFiniteMagnitude, height: .leastNonzeroMagnitude))
+        XCTAssertEqual(MediaInfo.aspectRatioText(width: 1919.6, height: 1079.6), "16:9")
     }
 
     @MainActor
