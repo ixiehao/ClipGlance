@@ -2,7 +2,7 @@
 
 > Previously released installers and screenshots may still display the former name NextFramePlayer. The project and downloads continue at this address.
 
-**Browse fast, land on the exact frame.** A lightweight native macOS player built on AVFoundation: a decoded filmstrip under the timeline, trackpad scrubbing that keeps up, and seeking that stops on the frame you clicked. The locally renamed player is available as **ClipGlanceKit**, a Swift package you can embed in your own Mac app.
+**Browse fast, land on the exact frame.** A lightweight native macOS player built on AVFoundation: a decoded filmstrip under the timeline, trackpad scrubbing that keeps up, and seeking that stops on the frame you clicked. The player is also available as **ClipGlanceKit**, a Swift package you can embed in your own Mac app.
 
 [Website](https://ixiehao.github.io/ClipGlance/) · [简体中文](docs/i18n/README.zh-Hans.md) · [日本語](docs/i18n/README.ja.md) · [Source](https://github.com/ixiehao/ClipGlance) · [Report an issue](https://github.com/ixiehao/ClipGlance/issues/new/choose)
 
@@ -46,7 +46,8 @@ The player in this app *is* the `ClipGlanceKit` Swift package. Add one dependenc
 
 ```swift
 // Package.swift
-.package(path: "../ClipGlance")
+.package(url: "https://github.com/ixiehao/ClipGlance.git",
+         revision: "92baea2e2f44f698a836cbd85bd1483eeab93bb3")
 
 // Host target dependencies
 .product(name: "ClipGlanceKit", package: "ClipGlance")
@@ -59,7 +60,7 @@ PlayerView(session: session, markers: markers, language: .english)
     .onDisappear { session.close() }
 ```
 
-The example above uses the locally renamed source; no 1.x Kit tag has been published. Existing releases pin **Kit-v0.3.1** (`1951fbc`), which exports the historical `NextFramePlayerKit` product. Integration steps, host lifecycle and upgrades are in [Player components and integration](docs/README.md) and the [Kit integration and upgrade rules](docs/Kit接入与更新规范.md); `bash Scripts/kit-status.sh` cross-checks the source against every host lock.
+The example pins **Native ClipGlanceKit 1.0.0** ([Kit-v1.0.0](https://github.com/ixiehao/ClipGlance/tree/Kit-v1.0.0)), which uses AVFoundation without an optional compatibility runtime. The separate published Latest channel remains **Kit-v0.3.1** (`1951fbc`), which exports the historical `NextFramePlayerKit` product. Previously released native hosts retain their recorded 0.x pins until upgraded and verified. Integration steps, host lifecycle and upgrades are in [Player components and integration](docs/README.md) and the [Kit integration and upgrade rules](docs/Kit接入与更新规范.md); `bash Scripts/kit-status.sh` cross-checks the source against every host lock.
 
 ### Apps that embed the kit
 

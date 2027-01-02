@@ -46,7 +46,8 @@
 
 ```swift
 // Package.swift
-.package(path: "../ClipGlance")
+.package(url: "https://github.com/ixiehao/ClipGlance.git",
+         revision: "92baea2e2f44f698a836cbd85bd1483eeab93bb3")
 
 // 宿主 target 依赖
 .product(name: "ClipGlanceKit", package: "ClipGlance")
@@ -59,7 +60,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
     .onDisappear { session.close() }
 ```
 
-上例使用本地改名候选源码；当前尚未发布 1.x Kit 标签。已发布的 **Kit-v0.3.1**（`1951fbc`）仍提供历史 product `NextFramePlayerKit`。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](../README.md) 与 [Kit 接入与更新规范](../Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
+上例固定 **Native ClipGlanceKit 1.0.0**（[Kit-v1.0.0](https://github.com/ixiehao/ClipGlance/tree/Kit-v1.0.0)），采用 AVFoundation 原生播放，无可选兼容运行时。独立发布的 Latest 通道仍为 **Kit-v0.3.1**（`1951fbc`），提供历史 product `NextFramePlayerKit`。此前发行的原生宿主在升级并回归验证前继续保留各自登记的 0.x 固定版本。完整接入步骤、宿主生命周期与升级流程见 [播放器组件与集成](../README.md) 与 [Kit 接入与更新规范](../Kit接入与更新规范.md)；`bash Scripts/kit-status.sh` 可核对源码与各宿主版本锁。
 
 ### 接入的软件
 

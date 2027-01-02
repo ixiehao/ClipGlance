@@ -46,7 +46,8 @@ Mac のチップに合う ZIP を展開し、アプリを「アプリケーシ�
 
 ```swift
 // Package.swift
-.package(path: "../ClipGlance")
+.package(url: "https://github.com/ixiehao/ClipGlance.git",
+         revision: "92baea2e2f44f698a836cbd85bd1483eeab93bb3")
 
 // ホスト target の依存
 .product(name: "ClipGlanceKit", package: "ClipGlance")
@@ -59,7 +60,7 @@ PlayerView(session: session, markers: markers, language: .japanese)
     .onDisappear { session.close() }
 ```
 
-上の例はローカルで改名した候補コード用です。1.x Kit タグはまだ公開されていません。公開済み **Kit-v0.3.1**（`1951fbc`）の product は従来の `NextFramePlayerKit` です。組み込み手順、ホストのライフサイクル、更新フローは [プレーヤーコンポーネントと統合](../README.md) と [Kit 統合・更新ルール](../Kit接入与更新规范.md) にあります。`bash Scripts/kit-status.sh` でソースと各ホストのロックを照合できます。
+上の例は **Native ClipGlanceKit 1.0.0**（[Kit-v1.0.0](https://github.com/ixiehao/ClipGlance/tree/Kit-v1.0.0)）を固定します。AVFoundation を使用するネイティブ再生版で、オプションの互換ランタイムは含みません。独立した Latest チャネルの公開版は **Kit-v0.3.1**（`1951fbc`）で、従来の `NextFramePlayerKit` product を提供します。既存のネイティブホストは更新と回帰検証が完了するまで、登録済みの 0.x 固定バージョンを維持します。組み込み手順、ホストのライフサイクル、更新フローは [プレーヤーコンポーネントと統合](../README.md) と [Kit 統合・更新ルール](../Kit接入与更新规范.md) にあります。`bash Scripts/kit-status.sh` でソースと各ホストのロックを照合できます。
 
 ### 組み込み済みのアプリ
 
