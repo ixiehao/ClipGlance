@@ -30,7 +30,7 @@
     <meta property="og:title" content="ClipGlance — フレーム単位で正確に" />
     <meta
       property="og:description"
-      content="無料・MIT の macOS 動画プレーヤー。フィルムストリップ、⌘J のタイムコード移動、PNG 書き出し。NextFramePlayerKit は同じプレーヤーを ClipArray、ClipLocate、MP4Flow に組み込んでいます。"
+      content="無料・MIT の macOS 動画プレーヤー。フィルムストリップ、⌘J のタイムコード移動、PNG 書き出し。ClipGlanceKit は同じプレーヤーを ClipArray、ClipLocate、MP4Flow に組み込んでいます。"
     />
     <meta property="og:image" content="https://ixiehao.github.io/ClipGlance/assets/social/og-ja.png" />
     <meta property="og:image:type" content="image/png" />
@@ -107,7 +107,7 @@
       "@id": "https://ixiehao.github.io/ClipGlance/ja/#software",
       "name": "ClipGlance",
       "alternateName": "ClipGlance コマ送りプレーヤー",
-      "description": "無料・MIT ライセンスの macOS 動画プレーヤー。タイムラインの下に 6〜16 コマのデコード済みフィルムストリップ、タイムコード移動、A–B ループ、確認したコマの PNG 書き出し。同じプレーヤーは Swift パッケージ NextFramePlayerKit として他の Mac アプリに組み込めます。",
+      "description": "無料・MIT ライセンスの macOS 動画プレーヤー。タイムラインの下に 6〜16 コマのデコード済みフィルムストリップ、タイムコード移動、A–B ループ、確認したコマの PNG 書き出し。同じプレーヤーは Swift パッケージ ClipGlanceKit として他の Mac アプリに組み込めます。",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "動画プレーヤー",
       "operatingSystem": "macOS 13.0 以降",
@@ -163,7 +163,7 @@
       "@type": "SoftwareSourceCode",
       "@id": "https://ixiehao.github.io/ClipGlance/ja/#source",
       "name": "ClipGlance のソースコード",
-      "description": "ClipGlance アプリと、組み込み用プレーヤーパッケージ NextFramePlayerKit の Swift ソース。組み込む側が特定のコミットを固定します。標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。",
+      "description": "ClipGlance アプリと、組み込み用プレーヤーパッケージ ClipGlanceKit の Swift ソース。組み込む側が特定のコミットを固定します。標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。",
       "codeRepository": "https://github.com/ixiehao/ClipGlance",
       "programmingLanguage": {
         "@type": "ComputerLanguage",
@@ -191,7 +191,7 @@
           "name": "ClipGlance は無料ですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "無料です。ClipGlance と組み込み用の NextFramePlayerKit はどちらも MIT ライセンスのオープンソースです。アカウント登録もライセンスキーも不要で、ソースコードは GitHub で公開しています。"
+            "text": "無料です。ClipGlance と組み込み用の ClipGlanceKit はどちらも MIT ライセンスのオープンソースです。アカウント登録もライセンスキーも不要で、ソースコードは GitHub で公開しています。"
           }
         },
         {
@@ -207,7 +207,7 @@
           "name": "IINA と比べるとどうですか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "IINA は mpv ベースで、対応形式の広さとプラグインが強みです。ClipGlance は AVFoundation ベースの MIT ライセンスのプレーヤーで、コマ単位の確認作業に絞っています。同じプレーヤーは NextFramePlayerKit として自分の Mac アプリにも組み込めます。mpv の形式対応やプラグインが要るなら IINA、フィルムストリップやコマ送りのキー操作、組み込めるプレーヤーが欲しいなら ClipGlance を。"
+            "text": "IINA は mpv ベースで、対応形式の広さとプラグインが強みです。ClipGlance は AVFoundation ベースの MIT ライセンスのプレーヤーで、コマ単位の確認作業に絞っています。同じプレーヤーは ClipGlanceKit として自分の Mac アプリにも組み込めます。mpv の形式対応やプラグインが要るなら IINA、フィルムストリップやコマ送りのキー操作、組み込めるプレーヤーが欲しいなら ClipGlance を。"
           }
         },
         {
@@ -255,7 +255,7 @@
           "name": "自分の Mac アプリにこのプレーヤーを組み込めますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "NextFramePlayerKit 0.3.1. 標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。"
+            "text": "NextFramePlayerKit 0.3.1（公開済み旧モジュール）。 標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。"
           }
         },
         {
@@ -263,7 +263,7 @@
           "name": "ClipArray、ClipLocate、MP4Flow はどうやってこのプレーヤーを使っていますか？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "3 つのアプリはすべて NextFramePlayerKit を組み込んでいます。ClipArray はレビュー用ワークスペース、ClipLocate は素材のプレビュー、MP4Flow はトリミングのプレビューとフレーム確認に使っています。スクリーンショットは上の NextFramePlayerKit のセクションにあります。"
+            "text": "3 つのアプリはすべて ClipGlanceKit を組み込んでいます。ClipArray はレビュー用ワークスペース、ClipLocate は素材のプレビュー、MP4Flow はトリミングのプレビューとフレーム確認に使っています。スクリーンショットは上の ClipGlanceKit のセクションにあります。"
           }
         },
         {
@@ -344,7 +344,7 @@
             <h1>フレーム単位で正確な macOS 動画プレーヤー。</h1><p>以前のインストーラーやスクリーンショットには旧名称 NextFramePlayer が表示されることがあります。プロジェクトとダウンロードはこのサイトで引き続き提供します。</p>
             <p class="lede">
               軽量でネイティブな macOS プレーヤー。コマで止まって確かめたい人のために、フィルムストリップ、追従のよいコマ送り、⌘J
-              のタイムコード移動があります。同じプレーヤーは NextFramePlayerKit として、自分の Mac アプリに組み込めます。
+              のタイムコード移動があります。同じプレーヤーは ClipGlanceKit として、自分の Mac アプリに組み込めます。
             </p>
             <div class="cta-row">
               <a class="button button-primary" href="#download">Mac 版をダウンロード</a>
@@ -612,7 +612,7 @@
                 </tr>
                 <tr>
                   <th scope="row">自アプリへの組み込み</th>
-                  <td class="is-own" data-col="ClipGlance">NextFramePlayerKit（Swift パッケージ、コミット固定、標準は AVFoundation。オプションの libmpv/FFmpeg 互換再生を同梱。なし）</td>
+                  <td class="is-own" data-col="ClipGlance">ClipGlanceKit（Swift パッケージ、コミット固定、標準は AVFoundation。オプションの libmpv/FFmpeg 互換再生を同梱。なし）</td>
                   <td data-col="QuickTime">—</td>
                   <td data-col="IINA">プラグインで拡張可能</td>
                   <td data-col="ffmpeg">libav* ライブラリをリンク可能。ライセンス条件に従う</td>
@@ -656,9 +656,9 @@
       <section class="kit" id="kit">
         <div class="wrap">
           <div class="section-head">
-            <p class="kicker">NextFramePlayerKit</p>
+            <p class="kicker">ClipGlanceKit</p>
             <h2>いま見たプレーヤーは、そのまま Swift パッケージです。軽量でネイティブな同じプレーヤーを、自分のアプリに組み込めます。</h2>
-            <p>このアプリのプレーヤーは NextFramePlayerKit そのもので、別に作られた SDK ではありません。AVFoundation を使う 1 つの Swift パッケージで、標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。次の 3 つのアプリが組み込んでいます。</p>
+            <p>このアプリのプレーヤーは ClipGlanceKit そのもので、別に作られた SDK ではありません。AVFoundation を使う 1 つの Swift パッケージで、標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。次の 3 つのアプリが組み込んでいます。</p>
           </div>
 
           <ul class="hosts">
@@ -717,7 +717,11 @@
             </p>
             <details class="kit-code">
               <summary>組み込みコード：コミット固定の依存を 1 つ</summary>
+              <p>ローカル開発では ClipGlanceKit を使用します。公開済み Kit-v0.3.1 は NextFramePlayerKit のままで、改名した 1.x タグはまだ公開されていません。</p>
               <div class="code-stack">
+              <pre><code>// Local development
+.package(path: "../ClipGlance")
+.product(name: "ClipGlanceKit", package: "ClipGlance")</code></pre>
               <pre><code>// Package.swift
 .package(url: "https://github.com/ixiehao/ClipGlance.git",
          revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
@@ -776,7 +780,7 @@ PlayerView(session: session, markers: markers, language: .system)
           <div class="faq-list">
           <details class="faq-item" id="faq-free">
             <summary><h3>ClipGlance は無料ですか？</h3></summary>
-            <p>無料です。ClipGlance と組み込み用の NextFramePlayerKit はどちらも MIT ライセンスのオープンソースです。アカウント登録もライセンスキーも不要で、ソースコードは GitHub で公開しています。</p>
+            <p>無料です。ClipGlance と組み込み用の ClipGlanceKit はどちらも MIT ライセンスのオープンソースです。アカウント登録もライセンスキーも不要で、ソースコードは GitHub で公開しています。</p>
           </details>
           <details class="faq-item" id="faq-quicktime">
             <summary><h3>QuickTime Player との違いは何ですか？</h3></summary>
@@ -784,7 +788,7 @@ PlayerView(session: session, markers: markers, language: .system)
           </details>
           <details class="faq-item" id="faq-iina">
             <summary><h3>IINA と比べるとどうですか？</h3></summary>
-            <p>IINA は mpv ベースで、対応形式の広さとプラグインが強みです。ClipGlance は AVFoundation ベースの MIT ライセンスのプレーヤーで、コマ単位の確認作業に絞っています。同じプレーヤーは NextFramePlayerKit として自分の Mac アプリにも組み込めます。mpv の形式対応やプラグインが要るなら IINA、フィルムストリップやコマ送りのキー操作、組み込めるプレーヤーが欲しいなら ClipGlance を。</p>
+            <p>IINA は mpv ベースで、対応形式の広さとプラグインが強みです。ClipGlance は AVFoundation ベースの MIT ライセンスのプレーヤーで、コマ単位の確認作業に絞っています。同じプレーヤーは ClipGlanceKit として自分の Mac アプリにも組み込めます。mpv の形式対応やプラグインが要るなら IINA、フィルムストリップやコマ送りのキー操作、組み込めるプレーヤーが欲しいなら ClipGlance を。</p>
           </details>
           <details class="faq-item" id="faq-privacy">
             <summary><h3>動画がどこかにアップロードされることはありますか？</h3></summary>
@@ -808,11 +812,11 @@ PlayerView(session: session, markers: markers, language: .system)
           </details>
           <details class="faq-item" id="faq-embed">
             <summary><h3>自分の Mac アプリにこのプレーヤーを組み込めますか？</h3></summary>
-            <p>NextFramePlayerKit 0.3.1. 標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。</p>
+            <p>NextFramePlayerKit 0.3.1（公開済み旧モジュール）。 標準は AVFoundation です。追加のコンテナやコーデックはオプションの互換再生を利用できます。</p>
           </details>
           <details class="faq-item" id="faq-hosts">
             <summary><h3>ClipArray、ClipLocate、MP4Flow はどうやってこのプレーヤーを使っていますか？</h3></summary>
-            <p>3 つのアプリはすべて NextFramePlayerKit を組み込んでいます。ClipArray はレビュー用ワークスペース、ClipLocate は素材のプレビュー、MP4Flow はトリミングのプレビューとフレーム確認に使っています。スクリーンショットは上の NextFramePlayerKit のセクションにあります。</p>
+            <p>3 つのアプリはすべて ClipGlanceKit を組み込んでいます。ClipArray はレビュー用ワークスペース、ClipLocate は素材のプレビュー、MP4Flow はトリミングのプレビューとフレーム確認に使っています。スクリーンショットは上の ClipGlanceKit のセクションにあります。</p>
           </details>
           <details class="faq-item" id="faq-save-frame">
             <summary><h3>フレームを画像として保存できますか？</h3></summary>
@@ -874,7 +878,7 @@ PlayerView(session: session, markers: markers, language: .system)
           </nav>
           <nav aria-label="開発者向け">
             <p class="foot-title">開発者向け</p>
-            <a href="#kit">NextFramePlayerKit</a>
+            <a href="#kit">ClipGlanceKit</a>
             <a href="https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md">組み込みガイド</a>
             <a href="https://github.com/ixiehao/ClipGlance">ソース</a>
             <a href="https://github.com/ixiehao/ClipGlance/issues/new/choose">Issues</a>

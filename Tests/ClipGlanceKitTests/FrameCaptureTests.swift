@@ -2,7 +2,7 @@ import AppKit
 import AVFoundation
 import ImageIO
 import XCTest
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 final class FrameCaptureTests: XCTestCase {
     @MainActor
@@ -29,13 +29,14 @@ final class FrameCaptureTests: XCTestCase {
         let commit = session.lastCommit
         let frame = try await session.captureCurrentFrame()
         XCTAssertEqual(frame.mediaID, session.mediaID)
-        XCTAssertEqual(frame.url, url)
+        XCTAssertEqual(frame.url, url.standardizedFileURL)
         XCTAssertEqual(frame.requestedTime, requested)
         XCTAssertEqual(frame.actualTime, requested, accuracy: 1.0 / 30)
         let size = try XCTUnwrap(session.presentationSize)
         XCTAssertEqual(frame.image.width, Int(size.width))
         XCTAssertEqual(frame.image.height, Int(size.height))
-        let png = try frame.pngData()
+        // The App encodes captured immutable frames off the main actor.
+        let png = try await Task.detached(priority: .userInitiated) { try frame.pngData() }.value
         let source = try XCTUnwrap(CGImageSourceCreateWithData(png as CFData, nil))
         let decoded = try XCTUnwrap(CGImageSourceCreateImageAtIndex(source, 0, nil))
         XCTAssertEqual(decoded.width, frame.image.width)

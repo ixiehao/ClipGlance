@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import NextFramePlayerKit
+import ClipGlanceKit
 
 /// Checks only the official stable release page. Never follows redirects or downloads an installer.
 @MainActor

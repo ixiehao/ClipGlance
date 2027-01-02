@@ -286,8 +286,8 @@ public struct PlayerView: View {
         ZStack {
             PlayerPalette.canvas
             if let playback = session.compatibilityPlayback {
-                IntegratedCompatibilitySurface(playback: playback)
-                    .aspectRatio(16 / 9, contentMode: .fit)
+                IntegratedCompatibilitySurface(playback: playback, displaySize: session.presentationSize,
+                                               rotationQuarterTurns: session.rotationQuarterTurns)
                     .accessibilityLabel(text("Video"))
                     .accessibilityIdentifier("player-integrated-video")
             } else {

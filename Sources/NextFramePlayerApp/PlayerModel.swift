@@ -3,7 +3,7 @@ import Combine
 import Foundation
 import UniformTypeIdentifiers
 import VideoLocatorBridge
-import NextFramePlayerKit
+import ClipGlanceKit
 
 @MainActor
 final class PlayerModel: ObservableObject {
@@ -93,7 +93,6 @@ final class PlayerModel: ObservableObject {
 
     private var directoryTask: Task<Void, Never>?
     private var directoryRequest = UUID()
-    private var playlistEditedManually = false
     private var catalogTask: Task<Void, Never>?
     private var catalogRequest = UUID()
     private var playerState: AnyCancellable?
@@ -309,7 +308,6 @@ final class PlayerModel: ObservableObject {
         let files = uniqueFiles(urls)
         guard let first = files.first else { return }
         cancelDirectoryLoad()
-        playlistEditedManually = false
         playlist = files
         openFile(first)
         if files.count > 1 { showPlaylistSection = true; showSidebar = true }
@@ -320,7 +318,6 @@ final class PlayerModel: ObservableObject {
         let files = uniqueFiles(playlist + urls)
         guard let first = files.first else { return }
         cancelDirectoryLoad()
-        playlistEditedManually = false
         playlist = files
         if session.url == nil { openFile(first) }
         showPlaylistSection = true
@@ -458,7 +455,6 @@ final class PlayerModel: ObservableObject {
     func removeFromPlaylist(_ url: URL) {
         guard let index = playlist.firstIndex(of: url) else { return }
         cancelDirectoryLoad()
-        playlistEditedManually = true
         playlist.remove(at: index)
         // Playback continues; a removed current item simply has no queue relation.
         if session.url == url { fileStatus = "This video is no longer in the playlist." }
@@ -472,7 +468,6 @@ final class PlayerModel: ObservableObject {
     func movePlaylistItem(_ url: URL, by delta: Int) {
         guard let index = playlist.firstIndex(of: url), playlist.indices.contains(index + delta) else { return }
         cancelDirectoryLoad()
-        playlistEditedManually = true
         playlist.swapAt(index, index + delta)
     }
 
@@ -481,7 +476,6 @@ final class PlayerModel: ObservableObject {
         guard url != target, let from = playlist.firstIndex(of: url), let to = playlist.firstIndex(of: target),
               playlist.indices.contains(from), playlist.indices.contains(to) else { return }
         cancelDirectoryLoad()
-        playlistEditedManually = true
         let item = playlist.remove(at: from)
         let insertion = playlist.firstIndex(of: target) ?? min(to, playlist.count)
         playlist.insert(item, at: insertion)
@@ -490,7 +484,6 @@ final class PlayerModel: ObservableObject {
     func sortPlaylistByName() {
         guard playlist.count > 1 else { return }
         cancelDirectoryLoad()
-        playlistEditedManually = true
         playlist.sort { lhs, rhs in
             let order = lhs.lastPathComponent.localizedStandardCompare(rhs.lastPathComponent)
             if order == .orderedSame { return lhs.path.localizedStandardCompare(rhs.path) == .orderedAscending }
@@ -585,13 +578,11 @@ final class PlayerModel: ObservableObject {
 
     private func loadDirectory(around current: URL) {
         let request = directoryRequest
-        playlistEditedManually = false
         isLoadingPlaylist = true
         directoryTask = Task { [weak self] in
             let worker = Task.detached(priority: .utility) { Self.adjacentFiles(current) }
             let files = await withTaskCancellationHandler { await worker.value } onCancel: { worker.cancel() }
-            guard !Task.isCancelled, let self, self.directoryRequest == request,
-                  !self.playlistEditedManually else { return }
+            guard !Task.isCancelled, let self, self.directoryRequest == request else { return }
             self.playlist = files.contains(current) ? files : self.uniqueFiles([current] + files)
             self.isLoadingPlaylist = false
             self.directoryTask = nil

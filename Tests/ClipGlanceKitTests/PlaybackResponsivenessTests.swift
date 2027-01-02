@@ -1,7 +1,7 @@
 import AVFoundation
 import Combine
 import XCTest
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 
 /// Compare identical Release runs on the same machine. Time is diagnostic only.
 /// Correct output, independent of the speed of the machine, is the assertion.

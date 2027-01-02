@@ -438,6 +438,7 @@ static void maximum(_Atomic double *field,double value){
 -(void)prepare;
 -(int)poll:(double*)sourceTime presented:(uint64_t*)presented hardware:(uint64_t*)hardware dropped:(uint64_t*)dropped;
 -(double)stop;
+-(void)afterStop:(dispatch_block_t)completion;
 @end
 static int interruptSession(void*opaque){NFPUnifiedSession*s=(__bridge NFPUnifiedSession*)opaque;return atomic_load(&s->cancelled);}
 @implementation NFPUnifiedSession
@@ -522,7 +523,8 @@ static int interruptSession(void*opaque){NFPUnifiedSession*s=(__bridge NFPUnifie
     if(atomic_load(&prepared)&&atomic_load(&started))position=fmax(sourceStart,[clockMap sourceForOutput:CMTimeGetSeconds(sync.currentTime)]+origin);
     if(atomic_exchange(&cancelled,YES))return position;
     [sync setRate:0 time:kCMTimeInvalid];renderer.muted=YES;atomic_store(&video->armed,NO);
-    dispatch_async(management ?: dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
+    if(!management)management=dispatch_queue_create("nfp.unified.lifecycle",DISPATCH_QUEUE_SERIAL);
+    dispatch_async(management,^{
         atomic_store(&self->video->stopDecode,YES);
         [self->video->condition lock];[self->video->condition broadcast];[self->video->condition unlock];
         StreamFeed*a=self->audio;
@@ -540,16 +542,17 @@ static int interruptSession(void*opaque){NFPUnifiedSession*s=(__bridge NFPUnifie
     });
     return position;
 }
+-(void)afterStop:(dispatch_block_t)completion{
+    dispatch_async(management,completion);
+}
 @end
 
-// C ABI resolved only when the experimental unified backend is selected.
+// Historical direct-constructor ABI. It has no verified runtime-root input;
+// leave the symbol available but reject creation rather than starting workers
+// that cannot resolve their trusted runtime. Hosts use g0_host_coordinator_create.
 void *g0_unified_create(void *view,const char*path,double absoluteStart,int audioTrack,const char*uid,
                         double audioOffset,double videoOffset,int mute,int requireHardware){
-    if(!view||!path||audioTrack<0||!isfinite(absoluteStart)||!isfinite(audioOffset)||!isfinite(videoOffset)||fabs(audioOffset)>.2||fabs(videoOffset)>.2)return NULL;
-    NFPUnifiedSession*s=[NFPUnifiedSession new];s->sourceStart=absoluteStart;s->path=[NSString stringWithUTF8String:path];s->track=audioTrack;s->audioOffset=audioOffset;s->videoOffset=videoOffset;s->preferHardware=requireHardware!=0;
-    if(![s configureView:(__bridge NSView*)view]){if(s->video&&s->video->renderThread)[s->video shutdownRender];return NULL;}
-    if(uid&&*uid)s->renderer.audioOutputDeviceUniqueID=[NSString stringWithUTF8String:uid];
-    s->renderer.muted=mute!=0;[s prepare];return (void*)CFBridgingRetain(s);
+    return NULL;
 }
 int g0_unified_poll(void*p,double*sourceTime,uint64_t*presented,uint64_t*hardware,uint64_t*dropped){
     if(!p||!sourceTime||!presented||!hardware||!dropped)return -1;
@@ -598,6 +601,7 @@ double g0_unified_start_host(void*p){if(!p)return NAN;NFPUnifiedSession*s=(__bri
     NSView *view;
     NSString *path,*uid,*runtimeRoot;
     NFPUnifiedSession *active,*retiring;
+    dispatch_group_t pendingOperations;
     double nextStart,limit,audioOffset,videoOffset;
     int track,generation,retries;
     BOOL mute,hardware,recovering,failed,seekPending;
@@ -607,6 +611,10 @@ double g0_unified_start_host(void*p){if(!p)return NAN;NFPUnifiedSession*s=(__bri
 -(int)poll:(double*)time presented:(uint64_t*)presented hardware:(uint64_t*)decoded dropped:(uint64_t*)dropped;
 @end
 @implementation G0Coordinator
+-(instancetype)init{
+    if((self=[super init]))pendingOperations=dispatch_group_create();
+    return self;
+}
 -(BOOL)openAt:(double)time{
     active=[NFPUnifiedSession new];
     active->sourceStart=time;active->path=path;active->runtimeRoot=runtimeRoot;active->track=track;active->preferHardware=hardware;active->audioOffset=audioOffset;active->videoOffset=videoOffset;
@@ -677,6 +685,7 @@ int g0_coordinator_seek(void*p,double target){
     NSString*worker=[c->runtimeRoot stringByAppendingPathComponent:@"runtime/bin/seek-worker"];
     NSString*library=[c->runtimeRoot stringByAppendingPathComponent:@"runtime/lib/libmpv.2.dylib"];
     c->seekPending=YES;
+    dispatch_group_enter(c->pendingOperations);
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED,0),^{
         NSTask*task=[NSTask new];task.executableURL=[NSURL fileURLWithPath:worker];
         task.arguments=@[library,c->path,[NSString stringWithFormat:@"%.9f",target]];
@@ -691,10 +700,14 @@ int g0_coordinator_seek(void*p,double target){
         BOOL valid=launched&&task.terminationStatus==0&&frame.length==320*180*4;
         dispatch_async(dispatch_get_main_queue(),^{
             c->seekPending=NO;
-            if(c->failed)return;
-            if(!valid||!c->active||c->retiring){c->failed=YES;fprintf(stderr,"LIBMPV_SEEK_FAILURE\n");return;}
-            printf("LIBMPV_SEEK_CONFIRMED %.9f bytes=%lu\n",target,(unsigned long)frame.length);fflush(stdout);
-            [c replaceAt:target recovery:NO];
+            if(!c->failed){
+                if(!valid||!c->active||c->retiring){c->failed=YES;fprintf(stderr,"LIBMPV_SEEK_FAILURE\n");}
+                else {
+                    printf("LIBMPV_SEEK_CONFIRMED %.9f bytes=%lu\n",target,(unsigned long)frame.length);fflush(stdout);
+                    [c replaceAt:target recovery:NO];
+                }
+            }
+            dispatch_group_leave(c->pendingOperations);
         });
     });
     return 0;
@@ -751,10 +764,24 @@ int g0_host_coordinator_diagnostics(void*p,char*out,size_t cap){
     return 0;
 }
 
-double g0_host_coordinator_destroy(void*p){
+double g0_host_coordinator_destroy_async(void*p,void(*completion)(void*),void*context){
     if(!p)return NAN;G0Coordinator*c=CFBridgingRelease(p);c->failed=YES;
+    dispatch_group_t pending=c->pendingOperations;
     double position=c->nextStart;
-    if(c->active)position=[c->active stop];
-    if(c->retiring)[c->retiring stop];
+    if(c->active){
+        dispatch_group_enter(pending);
+        position=[c->active stop];
+        [c->active afterStop:^{dispatch_group_leave(pending);}];
+    }
+    if(c->retiring){
+        dispatch_group_enter(pending);
+        [c->retiring stop];
+        [c->retiring afterStop:^{dispatch_group_leave(pending);}];
+    }
+    if(completion)dispatch_group_notify(pending,dispatch_get_global_queue(QOS_CLASS_UTILITY,0),^{completion(context);});
     return position;
+}
+
+double g0_host_coordinator_destroy(void*p){
+    return g0_host_coordinator_destroy_async(p,NULL,NULL);
 }

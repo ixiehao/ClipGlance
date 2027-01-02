@@ -1,7 +1,7 @@
 import AppKit
 import Combine
 import SwiftUI
-import NextFramePlayerKit
+import ClipGlanceKit
 
 /// One localized label/value line of the media information inspector.
 struct MediaInfoRow: Identifiable, Equatable {
@@ -41,8 +41,8 @@ enum MediaInfoFormatter {
             row("Container (extension)", info.fileExtension.isEmpty ? nil : info.fileExtension.uppercased()),
             row("Duration", info.duration.map { PlayerTime.code($0) }),
             row("File Size", info.fileSizeBytes.map { byteText($0) }),
-            row("Encoded Resolution", info.encodedResolution.map { resolutionText($0) }),
-            row("Display Resolution", display.map { resolutionText($0) }),
+            row("Encoded Resolution", info.encodedResolution.flatMap(resolutionText)),
+            row("Display Resolution", display.flatMap(resolutionText)),
             row("Aspect Ratio", display.flatMap {
                 MediaInfo.aspectRatioText(width: Double($0.width), height: Double($0.height))
             }),
@@ -61,8 +61,10 @@ enum MediaInfoFormatter {
         rows.map { "\($0.title): \($0.value)" }.joined(separator: "\n")
     }
 
-    static func resolutionText(_ size: CGSize) -> String {
-        "\(Int(size.width.rounded())) × \(Int(size.height.rounded()))"
+    static func resolutionText(_ size: CGSize) -> String? {
+        guard let width = Int(exactly: size.width.rounded()), width > 0,
+              let height = Int(exactly: size.height.rounded()), height > 0 else { return nil }
+        return "\(width) × \(height)"
     }
 
     static func frameRateText(_ fps: Double) -> String {
@@ -153,7 +155,7 @@ final class VideoInfoPanelController: NSObject, NSWindowDelegate {
     func update(url: URL?) {
         guard isVisible else { return }
         if let url {
-            if state.url?.standardizedFileURL != url.standardizedFileURL { load(url) }
+            if state.url != url.standardizedFileURL { load(url) }
         } else {
             cancelLoading()
             state.url = nil
@@ -184,6 +186,7 @@ final class VideoInfoPanelController: NSObject, NSWindowDelegate {
     }
 
     private func load(_ url: URL) {
+        let url = url.standardizedFileURL
         cancelLoading()
         let id = UUID()
         loadID = id

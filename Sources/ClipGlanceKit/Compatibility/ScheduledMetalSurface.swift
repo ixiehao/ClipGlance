@@ -41,6 +41,8 @@ public final class ScheduledMetalSurface: NSView {
     }
     private var activeGeneration: UInt64?
     public private(set) var confirmedDisplayedGeneration: UInt64?
+    private(set) var videoRotationQuarterTurns = 0
+    private(set) var presentedRotationQuarterTurns: Int?
     private var pendingCommit: FrameCommit?
     private var retryTask: Task<Void,Never>?
     private var retryCount=0
@@ -69,6 +71,10 @@ public final class ScheduledMetalSurface: NSView {
         layer = metal
         self.queue = queue
         metalLayer = metal
+        pipeline = Self.makePipeline(device: device)
+    }
+
+    static func makePipeline(device: MTLDevice) -> MTLRenderPipelineState? {
         let shader = """
         #include <metal_stdlib>
         using namespace metal;
@@ -77,22 +83,67 @@ public final class ScheduledMetalSurface: NSView {
             float2 points[3]={float2(-1,-1),float2(3,-1),float2(-1,3)};
             V o; o.p=float4(points[i],0,1); o.uv=float2((points[i].x+1)/2,(1-points[i].y)/2); return o;
         }
-        fragment float4 frag(V v [[stage_in]],texture2d<float> image [[texture(0)]]) {
+        fragment float4 frag(V v [[stage_in]],texture2d<float> image [[texture(0)]],constant uint &turns [[buffer(0)]]) {
             constexpr sampler s(filter::linear);
-            return float4(image.sample(s,v.uv).rgb,1);
+            float2 uv=v.uv;
+            // Image coordinates start at the top left; map each destination
+            // pixel back into the unrotated source for clockwise rotation.
+            if (turns==1) uv=float2(v.uv.y,1-v.uv.x);
+            else if (turns==2) uv=1-v.uv;
+            else if (turns==3) uv=float2(1-v.uv.y,v.uv.x);
+            return float4(image.sample(s,uv).rgb,1);
         }
         """
-        guard let library = try? device.makeLibrary(source: shader, options: nil) else { return }
+        guard let library = try? device.makeLibrary(source: shader, options: nil) else { return nil }
         let desc = MTLRenderPipelineDescriptor()
         desc.vertexFunction = library.makeFunction(name:"vert")
         desc.fragmentFunction = library.makeFunction(name:"frag")
         desc.colorAttachments[0].pixelFormat = .bgra8Unorm
-        pipeline = try? device.makeRenderPipelineState(descriptor: desc)
+        return try? device.makeRenderPipelineState(descriptor: desc)
+    }
+
+    func setVideoRotation(_ turns: Int) {
+        guard videoRotationQuarterTurns != turns else { return }
+        videoRotationQuarterTurns = turns
+        confirmedDisplayedGeneration = nil
+        presentedRotationQuarterTurns = nil
+    }
+
+    /// The production drawable and an offscreen render target use the same
+    /// texture upload, pipeline and coordinate transform.
+    static func encodePixels(device: MTLDevice, pipeline: MTLRenderPipelineState, buffer: MTLCommandBuffer,
+                             target: MTLTexture, width: Int, height: Int, pixels: Data, rotation: Int) -> String? {
+        let td = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .rgba8Unorm, width: width, height: height, mipmapped: false)
+        td.storageMode = .shared
+        td.usage = .shaderRead
+        guard let texture = device.makeTexture(descriptor: td) else { return "no_texture" }
+        pixels.withUnsafeBytes { bytes in
+            if let address = bytes.baseAddress {
+                texture.replace(region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0, withBytes: address, bytesPerRow: width * 4)
+            }
+        }
+        let pass = MTLRenderPassDescriptor()
+        pass.colorAttachments[0].texture = target
+        pass.colorAttachments[0].loadAction = .dontCare
+        pass.colorAttachments[0].storeAction = .store
+        guard let encoder = buffer.makeRenderCommandEncoder(descriptor: pass) else { return "no_encoder" }
+        encoder.setRenderPipelineState(pipeline)
+        encoder.setFragmentTexture(texture, index: 0)
+        var turns = UInt32(rotation)
+        encoder.setFragmentBytes(&turns, length: MemoryLayout<UInt32>.size, index: 0)
+        encoder.drawPrimitives(type: .triangle, vertexStart: 0, vertexCount: 3)
+        encoder.endEncoding()
+        return nil
     }
     public override func layout() {
         super.layout()
+        guard bounds.width > 0, bounds.height > 0 else { return }
         let scale = window?.backingScaleFactor ?? 1
         metalLayer?.drawableSize = CGSize(width: max(1,bounds.width*scale), height: max(1,bounds.height*scale))
+        if let commit = pendingCommit, activeGeneration == commit.generation,
+           confirmedDisplayedGeneration != commit.generation {
+            scheduleConfirmedRetry(commit.generation)
+        }
     }
     public override func viewDidMoveToWindow() {
         super.viewDidMoveToWindow()
@@ -110,6 +161,7 @@ public final class ScheduledMetalSurface: NSView {
         previousPresentation = nil
         activeGeneration = nil
         confirmedDisplayedGeneration=nil
+        presentedRotationQuarterTurns=nil
         pendingCommit=nil
         retryTask?.cancel();retryTask=nil
         retryCount=0;retryStartedAt=0
@@ -155,35 +207,29 @@ public final class ScheduledMetalSurface: NSView {
     private func submit(source: Double,generation: UInt64,width: Int,height: Int,pixels: Data,target:Double?) -> Bool {
         guard width>0,height>0,pixels.count==width*height*4 else { noteFailure("invalid_input");return false }
         guard window != nil else { noteFailure("no_window");return false }
+        // A view can be mounted before SwiftUI offers its first layout. A
+        // receipt for a placeholder 1×1 drawable is not a visible video frame.
+        guard bounds.width > 0, bounds.height > 0 else { noteFailure("zero_bounds");return false }
         guard let metalLayer else { noteFailure("no_layer");return false }
         guard let device=metalLayer.device else { noteFailure("no_device");return false }
         guard let pipeline else { noteFailure("no_pipeline");return false }
         guard let queue else { noteFailure("no_queue");return false }
         guard let drawable=metalLayer.nextDrawable() else { noteFailure("no_drawable");return false }
         guard let buffer=queue.makeCommandBuffer() else { noteFailure("no_command_buffer");return false }
-        let td=MTLTextureDescriptor.texture2DDescriptor(pixelFormat:.rgba8Unorm,width:width,height:height,mipmapped:false)
-        td.storageMode = .shared;td.usage = .shaderRead
-        guard let texture=device.makeTexture(descriptor:td) else { noteFailure("no_texture");return false }
-        pixels.withUnsafeBytes { bytes in
-            if let address=bytes.baseAddress { texture.replace(region:MTLRegionMake2D(0,0,width,height),mipmapLevel:0,withBytes:address,bytesPerRow:width*4) }
+        let rotation = videoRotationQuarterTurns
+        if let failure = Self.encodePixels(device: device, pipeline: pipeline, buffer: buffer, target: drawable.texture,
+                                           width: width, height: height, pixels: pixels, rotation: rotation) {
+            noteFailure(failure);return false
         }
-        let pass=MTLRenderPassDescriptor()
-        pass.colorAttachments[0].texture=drawable.texture
-        pass.colorAttachments[0].loadAction = .dontCare
-        pass.colorAttachments[0].storeAction = .store
-        guard let encoder=buffer.makeRenderCommandEncoder(descriptor:pass) else { noteFailure("no_encoder");return false }
-        encoder.setRenderPipelineState(pipeline)
-        encoder.setFragmentTexture(texture,index:0)
-        encoder.drawPrimitives(type:.triangle,vertexStart:0,vertexCount:3)
-        encoder.endEncoding()
         activeGeneration=generation
         drawable.addPresentedHandler { [weak self] drawable in
             let actual=drawable.presentedTime
             Task { @MainActor [weak self] in
-                guard let self,self.activeGeneration==generation else { return }
+                guard let self,self.activeGeneration==generation,self.videoRotationQuarterTurns==rotation else { return }
                 guard actual>0 else { self.noteUnconfirmed("presented_time_zero");self.scheduleConfirmedRetry(generation);return }
                 self.lastPresentedTime=actual
                 self.observed += 1
+                self.presentedRotationQuarterTurns=rotation
                 if let pending=self.pendingCommit,pending.generation==generation,pending.confirmedSourceTime==source {
                     self.confirmedDisplayedGeneration=generation
                     self.pendingCommit=nil

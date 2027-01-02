@@ -52,14 +52,30 @@ static uint64_t host_ns(void){
     mach_timebase_info_data_t tb;mach_timebase_info(&tb);
     return (uint64_t)(((__uint128_t)mach_absolute_time()*tb.numer)/tb.denom);
 }
+static int draw_frame(NFPMPV *p,int size[2],size_t *stride,uint8_t *pixels,int scheduled){
+    char fmt[]="rgb0";int no_block=0;
+    Param draw[]={{17,size},{18,fmt},{19,stride},{20,pixels},{scheduled?12:0,&no_block},{0,NULL}};
+    return p->draw(p->render,draw);
+}
+
+int nfp_mpv_resize(NFPMPV *p,int width,int height){
+    if(!p||width<=0||height<=0||width>8192||height>8192)return -1;
+    if(p->size[0]==width&&p->size[1]==height)return 0;
+    int size[2]={width,height};size_t stride=(size_t)width*4;
+    uint8_t *pixels=NULL;
+    if(posix_memalign((void **)&pixels,64,stride*height))return -1;
+    /* Redraw the same decoded frame at its natural fitted aspect. A failure
+     * leaves the original buffer and dimensions valid. */
+    if(draw_frame(p,size,&stride,pixels,0)<0){free(pixels);return -1;}
+    free(p->pixels);p->pixels=pixels;p->size[0]=width;p->size[1]=height;p->stride=stride;
+    return 0;
+}
 static int pump(NFPMPV *p,int *restart,int *ended,uint64_t *target){
     if(!p)return -1;
     *restart=0;*ended=0;if(target)*target=0;
     Event *e;
     while((e=p->wait_event(p->handle,0))&&e->event_id){if(e->event_id==21)*restart=1;if(e->event_id==7)*ended=1;}
     if(!(p->update(p->render)&1))return 0;
-    char fmt[]="rgb0";int no_block=0;
-    Param draw[]={{17,p->size},{18,fmt},{19,&p->stride},{20,p->pixels},{target?12:0,&no_block},{0,NULL}};
     if(target){
         FrameInfo info={0};
         if(p->get_info(p->render,(Param){11,&info})>=0){
@@ -69,7 +85,7 @@ static int pump(NFPMPV *p,int *restart,int *ended,uint64_t *target){
             if(info.target_time>0&&llabs(delta)<500000000)*target=(uint64_t)((int64_t)now+delta);
         }
     }
-    return p->draw(p->render,draw)<0?-1:1;
+    return draw_frame(p,p->size,&p->stride,p->pixels,target!=NULL)<0?-1:1;
 }
 int nfp_mpv_pump(NFPMPV *p,int *restart,int *ended){return pump(p,restart,ended,NULL);}
 int nfp_mpv_pump_scheduled(NFPMPV *p,int *restart,int *ended,uint64_t *target){return pump(p,restart,ended,target);}
@@ -89,6 +105,7 @@ struct NFPUnified {
     NFPTrustedRuntime *runtime;
     int (*poll)(void*,double*,uint64_t*,uint64_t*,uint64_t*);
     double (*destroy)(void*);
+    double (*destroy_async)(void*,void(*)(void*),void*);
     int (*seek)(void*,double);
     int (*generation)(void*);
     int (*worker_pids)(void*,int*,int*);
@@ -110,6 +127,7 @@ NFPUnified *nfp_unified_create_trusted(NFPTrustedRuntime *runtime,void *view,con
     *(void **)(&create)=dlsym(p->library,"g0_host_coordinator_create");
     *(void **)(&p->poll)=dlsym(p->library,"g0_coordinator_poll");
     *(void **)(&p->destroy)=dlsym(p->library,"g0_host_coordinator_destroy");
+    *(void **)(&p->destroy_async)=dlsym(p->library,"g0_host_coordinator_destroy_async");
     *(void **)(&p->seek)=dlsym(p->library,"g0_coordinator_seek");
     *(void **)(&p->worker_pids)=dlsym(p->library,"g0_host_coordinator_worker_pids");
     *(void **)(&p->generation)=dlsym(p->library,"g0_coordinator_generation");
@@ -117,14 +135,18 @@ NFPUnified *nfp_unified_create_trusted(NFPTrustedRuntime *runtime,void *view,con
     if(!create||!p->poll||!p->destroy||!p->seek||!p->worker_pids||!p->generation)goto fail;
     p->session=create(view,path,absoluteStart,track,uid,audioOffset,videoOffset,mute,requireHardware,runtimeRoot);
     if(!p->session)goto fail;
+    if(p->destroy_async)nfp_trusted_retain(runtime);
     return p;
 fail:dlclose(p->library);free(p);return NULL;
 }
 int nfp_unified_poll(NFPUnified *p,double*t,uint64_t*presented,uint64_t*hardware,uint64_t*dropped){
     return p?p->poll(p->session,t,presented,hardware,dropped):-1;
 }
+static void release_unified_runtime(void *runtime){nfp_trusted_close(runtime);}
 double nfp_unified_destroy(NFPUnified *p){
-    if(!p)return NAN;double t=p->destroy(p->session);dlclose(p->library);free(p);return t;
+    if(!p)return NAN;
+    double t=p->destroy_async?p->destroy_async(p->session,release_unified_runtime,p->runtime):p->destroy(p->session);
+    dlclose(p->library);free(p);return t;
 }
 int nfp_unified_seek(NFPUnified*p,double target){return p?p->seek(p->session,target):-1;}
 int nfp_unified_generation(NFPUnified*p){return p?p->generation(p->session):0;}

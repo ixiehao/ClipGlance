@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import NextFramePlayerKit
+import ClipGlanceKit
 import XCTest
 @testable import NextFramePlayerApp
 

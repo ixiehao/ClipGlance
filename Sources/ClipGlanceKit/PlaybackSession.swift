@@ -340,18 +340,14 @@ public final class PlaybackSession: ObservableObject {
         state = .loading
         let identity = mediaID
         loadTask = Task { [weak self] in
+            guard !Task.isCancelled, self?.mediaID == identity else { return }
             guard let runtime = await provider(), runtime.trustedAvailable,
                   !Task.isCancelled, let self, self.mediaID == identity else {
                 if let self, !Task.isCancelled, self.mediaID == identity { self.fail(message) }
                 return
             }
+            let playback = IntegratedCompatibilityPlayback(runtime: runtime, source: file)
             do {
-                // Irregular or missing source timestamps must not prevent normal
-                // playback. They only disable the exact-frame path.
-                let timeline = try? await SourceTimelineProbe.read(file, ffprobe: runtime.ffprobe)
-                try Task.checkCancellation()
-                guard self.mediaID == identity else { return }
-                let playback = IntegratedCompatibilityPlayback(runtime: runtime, source: file, timeline: timeline)
                 var commit = try await playback.open()
                 guard !Task.isCancelled, self.mediaID == identity else { playback.close(); return }
                 let length = playback.duration
@@ -364,7 +360,7 @@ public final class PlaybackSession: ObservableObject {
                 self.usesCompatibilityDecoder = true
                 self.duration = length
                 self.presentationSize = playback.decoder.sourceDisplaySize ?? CGSize(width: commit.width, height: commit.height)
-                if let timeline, timeline.starts.count > 1 { self.frameDuration = timeline.starts[1] - timeline.starts[0] }
+                if let timeline = playback.timeline, timeline.starts.count > 1 { self.frameDuration = timeline.starts[1] - timeline.starts[0] }
                 else { self.frameDuration = 1 / 30 }
                 self.audioTracks = playback.decoder.audioTracks()
                 self.subtitleTracks = playback.decoder.subtitleTracks()
@@ -379,6 +375,7 @@ public final class PlaybackSession: ObservableObject {
                 }
                 if autoplay { self.startPlayback() }
             } catch {
+                playback.close()
                 guard !Task.isCancelled, self.mediaID == identity else { return }
                 self.fail("Unable to open this video.")
             }

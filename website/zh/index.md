@@ -6,7 +6,7 @@
 
 <https://ixiehao.github.io/ClipGlance/zh/>
 
-ClipGlance 是免费、MIT 许可的 macOS 视频播放器，为必须停在某一帧的人而生：时间轴下的胶片预览、跟手的逐帧步进、⌘J 时间码直达、A–B 区间循环，以及把确认好的那一帧存成 PNG。同一个播放器就是 NextFramePlayerKit，一个可嵌入其他 Mac 应用的 Swift 包。
+ClipGlance 是免费、MIT 许可的 macOS 视频播放器，为必须停在某一帧的人而生：时间轴下的胶片预览、跟手的逐帧步进、⌘J 时间码直达、A–B 区间循环，以及把确认好的那一帧存成 PNG。同一个播放器就是 ClipGlanceKit，一个可嵌入其他 Mac 应用的 Swift 包。
 
 ## 功能
 
@@ -29,7 +29,7 @@ ClipGlance 是免费、MIT 许可的 macOS 视频播放器，为必须停在某�
 
 ## Kit
 
-- [NextFramePlayerKit](https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md) 就是应用里在用的同一个播放器，以 Swift 包提供，版本 0.3.1（标签 `Kit-v0.3.1`）。ClipArray、ClipLocate 与 MP4Flow 已经接入。
+- [ClipGlanceKit](https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md) 就是应用里在用的同一个播放器，以 Swift 包提供，历史公开模块为 NextFramePlayerKit 0.3.1（标签 `Kit-v0.3.1`），ClipGlanceKit 是本地开发新名。ClipArray、ClipLocate 与 MP4Flow 已经接入。
 
 ## 下载
 

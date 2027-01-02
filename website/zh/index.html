@@ -30,7 +30,7 @@
     <meta property="og:title" content="ClipGlance — 找到那一帧" />
     <meta
       property="og:description"
-      content="免费开源的 macOS 逐帧审片播放器：胶片预览、⌘J 时间码跳转、PNG 导出当前帧。NextFramePlayerKit 让同一个播放器嵌入 ClipArray、ClipLocate、MP4Flow。"
+      content="免费开源的 macOS 逐帧审片播放器：胶片预览、⌘J 时间码跳转、PNG 导出当前帧。ClipGlanceKit 让同一个播放器嵌入 ClipArray、ClipLocate、MP4Flow。"
     />
     <meta property="og:image" content="https://ixiehao.github.io/ClipGlance/assets/social/og-zh.png" />
     <meta property="og:image:type" content="image/png" />
@@ -107,7 +107,7 @@
       "@id": "https://ixiehao.github.io/ClipGlance/zh/#software",
       "name": "ClipGlance",
       "alternateName": "ClipGlance 逐帧播放器",
-      "description": "免费开源的 macOS 逐帧视频播放器。时间轴下方有 6 到 16 格解码胶片预览，支持时间码跳转、A–B 区间循环，以及把确认好的那一帧存成 PNG。同一个播放器以 NextFramePlayerKit 的形式作为 Swift 包发布，可嵌入其他 Mac 应用。",
+      "description": "免费开源的 macOS 逐帧视频播放器。时间轴下方有 6 到 16 格解码胶片预览，支持时间码跳转、A–B 区间循环，以及把确认好的那一帧存成 PNG。同一个播放器以 ClipGlanceKit 的形式作为 Swift 包发布，可嵌入其他 Mac 应用。",
       "applicationCategory": "MultimediaApplication",
       "applicationSubCategory": "视频播放器",
       "operatingSystem": "macOS 13.0 或更新",
@@ -163,7 +163,7 @@
       "@type": "SoftwareSourceCode",
       "@id": "https://ixiehao.github.io/ClipGlance/zh/#source",
       "name": "ClipGlance 源代码",
-      "description": "ClipGlance 应用与可嵌入播放器包 NextFramePlayerKit 的 Swift 源码。默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。",
+      "description": "ClipGlance 应用与可嵌入播放器包 ClipGlanceKit 的 Swift 源码。默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。",
       "codeRepository": "https://github.com/ixiehao/ClipGlance",
       "programmingLanguage": {
         "@type": "ComputerLanguage",
@@ -191,7 +191,7 @@
           "name": "ClipGlance 是免费的吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "免费。ClipGlance 与可嵌入的 NextFramePlayerKit 都以 MIT 许可开源，不需要账号和许可证密钥，源码全部在 GitHub 上。"
+            "text": "免费。ClipGlance 与可嵌入的 ClipGlanceKit 都以 MIT 许可开源，不需要账号和许可证密钥，源码全部在 GitHub 上。"
           }
         },
         {
@@ -207,7 +207,7 @@
           "name": "和 IINA 比呢？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "IINA 基于 mpv，强在格式覆盖和插件；ClipGlance 基于 AVFoundation，MIT 开源，专注逐帧审片，而且同一个播放器还能以 NextFramePlayerKit 嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入选 ClipGlance。"
+            "text": "IINA 基于 mpv，强在格式覆盖和插件；ClipGlance 基于 AVFoundation，MIT 开源，专注逐帧审片，而且同一个播放器还能以 ClipGlanceKit 嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入选 ClipGlance。"
           }
         },
         {
@@ -255,7 +255,7 @@
           "name": "能把这个播放器嵌进我自己的 Mac 应用吗？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "NextFramePlayerKit 0.3.1. 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。"
+            "text": "NextFramePlayerKit 0.3.1（已发布旧模块）。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。"
           }
         },
         {
@@ -263,7 +263,7 @@
           "name": "ClipArray、ClipLocate、MP4Flow 是怎样用上这个播放器的？",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "三款软件都接入了 NextFramePlayerKit：ClipArray 用在审片工作区，ClipLocate 用在素材预览，MP4Flow 用在裁剪预览和逐帧核对。截图见上方的 NextFramePlayerKit 部分。"
+            "text": "三款软件都接入了 ClipGlanceKit：ClipArray 用在审片工作区，ClipLocate 用在素材预览，MP4Flow 用在裁剪预览和逐帧核对。截图见上方的 ClipGlanceKit 部分。"
           }
         },
         {
@@ -344,7 +344,7 @@
             <h1>精确到帧的 macOS 视频播放器。</h1><p>此前发布的安装包和截图可能仍显示旧名称 NextFramePlayer。项目和下载入口在此继续提供。</p>
             <p class="lede">
               轻量、原生的 macOS 播放器，为必须停在某一帧的人而生：胶片预览、跟手的逐帧步进、⌘J
-              时间码直达；同一个播放器就是可嵌入的 NextFramePlayerKit。
+              时间码直达；同一个播放器就是可嵌入的 ClipGlanceKit。
             </p>
             <div class="cta-row">
               <a class="button button-primary" href="#download">下载 Mac 版</a>
@@ -611,7 +611,7 @@
                 </tr>
                 <tr>
                   <th scope="row">嵌进自己的 Mac 应用</th>
-                  <td class="is-own" data-col="ClipGlance">NextFramePlayerKit：Swift 包，锁定 commit，无 FFmpeg、无辅助进程</td>
+                  <td class="is-own" data-col="ClipGlance">ClipGlanceKit：Swift 包，锁定 commit，无 FFmpeg、无辅助进程</td>
                   <td data-col="QuickTime">—</td>
                   <td data-col="IINA">可通过插件扩展</td>
                   <td data-col="ffmpeg">可链接 libav* 库，需遵守许可条款</td>
@@ -655,9 +655,9 @@
       <section class="kit" id="kit">
         <div class="wrap">
           <div class="section-head">
-            <p class="kicker">NextFramePlayerKit</p>
+            <p class="kicker">ClipGlanceKit</p>
             <h2>刚才看到的播放器，本身就是一个 Swift 包。把同一个轻量、原生的播放器嵌进你的应用。</h2>
-            <p>应用里的播放器就是 NextFramePlayerKit，不是另起炉灶的 SDK：一个基于 AVFoundation 的 Swift 包，默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。下面三款软件已经接入了它。</p>
+            <p>应用里的播放器就是 ClipGlanceKit，不是另起炉灶的 SDK：一个基于 AVFoundation 的 Swift 包，默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。下面三款软件已经接入了它。</p>
           </div>
 
           <ul class="hosts">
@@ -715,8 +715,12 @@
               </a>
             </p>
             <details class="kit-code">
-              <summary>接入代码：一条锁定提交的依赖</summary>
+              <summary>接入代码：本地新名与历史冻结依赖</summary>
+              <p>本地开发使用 ClipGlanceKit。已发布 Kit-v0.3.1 仍提供 NextFramePlayerKit；改名后的 1.x 标签尚未发布。</p>
               <div class="code-stack">
+              <pre><code>// Local development
+.package(path: "../ClipGlance")
+.product(name: "ClipGlanceKit", package: "ClipGlance")</code></pre>
               <pre><code>// Package.swift
 .package(url: "https://github.com/ixiehao/ClipGlance.git",
          revision: "1951fbce7e7502d63e89b4f0ef4404fec0188a58")
@@ -775,7 +779,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           <div class="faq-list">
           <details class="faq-item" id="faq-free">
             <summary><h3>ClipGlance 是免费的吗？</h3></summary>
-            <p>免费。ClipGlance 与可嵌入的 NextFramePlayerKit 都以 MIT 许可开源，不需要账号和许可证密钥，源码全部在 GitHub 上。</p>
+            <p>免费。ClipGlance 与可嵌入的 ClipGlanceKit 都以 MIT 许可开源，不需要账号和许可证密钥，源码全部在 GitHub 上。</p>
           </details>
           <details class="faq-item" id="faq-quicktime">
             <summary><h3>它和 QuickTime Player 有什么区别？</h3></summary>
@@ -783,7 +787,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           </details>
           <details class="faq-item" id="faq-iina">
             <summary><h3>和 IINA 比呢？</h3></summary>
-            <p>IINA 基于 mpv，强在格式覆盖和插件；ClipGlance 基于 AVFoundation，MIT 开源，专注逐帧审片，而且同一个播放器还能以 NextFramePlayerKit 嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入选 ClipGlance。</p>
+            <p>IINA 基于 mpv，强在格式覆盖和插件；ClipGlance 基于 AVFoundation，MIT 开源，专注逐帧审片，而且同一个播放器还能以 ClipGlanceKit 嵌进你自己的 Mac 应用。要 mpv 的格式支持和插件选 IINA，要胶片预览、逐帧键位和可嵌入选 ClipGlance。</p>
           </details>
           <details class="faq-item" id="faq-privacy">
             <summary><h3>它会把我的视频上传到什么地方吗？</h3></summary>
@@ -807,11 +811,11 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           </details>
           <details class="faq-item" id="faq-embed">
             <summary><h3>能把这个播放器嵌进我自己的 Mac 应用吗？</h3></summary>
-            <p>NextFramePlayerKit 0.3.1. 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。</p>
+            <p>NextFramePlayerKit 0.3.1（已发布旧模块）。 默认采用 AVFoundation 播放；需要更多封装与编解码支持时可使用可选兼容播放模式。</p>
           </details>
           <details class="faq-item" id="faq-hosts">
             <summary><h3>ClipArray、ClipLocate、MP4Flow 是怎样用上这个播放器的？</h3></summary>
-            <p>三款软件都接入了 NextFramePlayerKit：ClipArray 用在审片工作区，ClipLocate 用在素材预览，MP4Flow 用在裁剪预览和逐帧核对。截图见上方的 NextFramePlayerKit 部分。</p>
+            <p>三款软件都接入了 ClipGlanceKit：ClipArray 用在审片工作区，ClipLocate 用在素材预览，MP4Flow 用在裁剪预览和逐帧核对。截图见上方的 ClipGlanceKit 部分。</p>
           </details>
           <details class="faq-item" id="faq-save-frame">
             <summary><h3>怎么把某一帧存成图片？</h3></summary>
@@ -873,7 +877,7 @@ PlayerView(session: session, markers: markers, language: .simplifiedChinese)
           </nav>
           <nav aria-label="开发者">
             <p class="foot-title">开发者</p>
-            <a href="#kit">NextFramePlayerKit</a>
+            <a href="#kit">ClipGlanceKit</a>
             <a href="https://github.com/ixiehao/ClipGlance/blob/main/docs/README.md">接入指南</a>
             <a href="https://github.com/ixiehao/ClipGlance">源码</a>
             <a href="https://github.com/ixiehao/ClipGlance/issues/new/choose">问题反馈</a>

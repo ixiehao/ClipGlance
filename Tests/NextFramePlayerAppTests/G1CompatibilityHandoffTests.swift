@@ -1,7 +1,9 @@
 import AppKit
+import Darwin
 import Foundation
+import Metal
 import SwiftUI
-@testable import NextFramePlayerKit
+@testable import ClipGlanceKit
 import XCTest
 @testable import NextFramePlayerApp
 
@@ -10,6 +12,12 @@ final class G1CompatibilityHandoffTests: XCTestCase {
     private func environment(_ key: String) throws -> URL {
         guard let value = ProcessInfo.processInfo.environment[key] else { throw XCTSkip("G1 trial runtime/fixture not configured") }
         return URL(fileURLWithPath: value)
+    }
+
+    private func configuredFixture(_ key: String) throws -> URL {
+        _ = try environment("NFP_G1_RUNTIME")
+        let path = try XCTUnwrap(ProcessInfo.processInfo.environment[key], "\(key) is required when running G1")
+        return URL(fileURLWithPath: path)
     }
 
     private func runtime() throws -> CompatibilityRuntime {
@@ -106,6 +114,207 @@ final class G1CompatibilityHandoffTests: XCTestCase {
         try await exerciseNormalPlayer(model, source: source)
         XCTAssertEqual(try Data(contentsOf: source), bytes)
         print("G1_NFP_ENTRY_OK")
+    }
+
+    func testCompatibilityPortraitRotationPreservesDisplayAndFrameGeometry() async throws {
+        _ = NSApplication.shared
+        let source = try configuredFixture("NFP_G1_ROTATION_FIXTURE")
+        let engine = try runtime()
+        let session = PlaybackSession()
+        session.compatibilityRuntimeProvider = { engine }
+        defer { session.close() }
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 840, height: 620),
+                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        window.contentView = NSHostingView(rootView: PlayerView(session: session))
+        window.center()
+        window.level = .floating
+        window.makeKeyAndOrderFront(nil)
+        if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+        defer { window.orderOut(nil) }
+        session.open(source)
+        do {
+            try await waitFor("portrait frame displayed", timeout: .seconds(30)) {
+                if case .failed = session.state { return true }
+                return session.isReady && session.usesCompatibilityDecoder &&
+                    (session.compatibilityPlayback?.surface.observed ?? 0) > 0
+            }
+        } catch {
+            let surface = session.compatibilityPlayback?.surface
+            print("PORTRAIT_STATE \(session.state) surface=\(String(describing: surface?.bounds)) window=\(surface?.window != nil) failures=\(String(describing: surface?.failureReasons))")
+            throw error
+        }
+        guard session.isReady else {
+            let timeline = try await SourceTimelineProbe.read(source, ffprobe: engine.ffprobe)
+            let probe = IntegratedCompatibilityPlayback(runtime: engine, source: source, timeline: timeline)
+            defer { probe.close() }
+            _ = try await probe.open()
+            XCTFail("portrait session failed: \(session.state)")
+            return
+        }
+        let playback = try XCTUnwrap(session.compatibilityPlayback)
+        let initial = try XCTUnwrap(playback.decoder.commit)
+        XCTAssertEqual(playback.surface.confirmedDisplayedGeneration, initial.generation)
+        let size = try XCTUnwrap(session.displaySize)
+        XCTAssertEqual(size.width / size.height, 3 / 5, accuracy: 0.001)
+        XCTAssertEqual(Double(initial.width) / Double(initial.height), 3 / 5, accuracy: 0.01)
+        XCTAssertEqual(playback.surface.bounds.width / playback.surface.bounds.height, 3 / 5, accuracy: 0.01)
+
+        let capture = try await session.captureCurrentFrame()
+        let sampler = FilmstripSampler()
+        let axis = TimeAxis(duration: session.duration)
+        await sampler.load(asset: nil, mediaID: session.mediaID, axis: axis, count: 1,
+                           priority: 0, compatibility: playback)
+        let sample = try XCTUnwrap(sampler.displayedSamples(mediaID: session.mediaID, axis: axis, count: 1).first ?? nil)
+        XCTAssertEqual(Double(sample.image.width) / Double(sample.image.height), 3 / 5, accuracy: 0.02)
+
+        // An asymmetric colored fixture detects padding, mirroring and rotation direction.
+        func quadrants(_ image: CGImage) throws -> [Int] {
+            let bitmap = NSBitmapImageRep(cgImage: image)
+            return try [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)].map { x, y in
+                let color = try XCTUnwrap(bitmap.colorAt(x: Int(Double(image.width) * x), y: Int(Double(image.height) * y))?.usingColorSpace(.deviceRGB))
+                return (color.redComponent > 0.35 ? 1 : 0) + (color.greenComponent > 0.35 ? 2 : 0) + (color.blueComponent > 0.35 ? 4 : 0)
+            }
+        }
+        let colors = try quadrants(capture.image)
+        XCTAssertEqual(Set(colors), [1, 2, 3, 4])
+        XCTAssertEqual(try quadrants(sample.image), colors)
+        XCTAssertEqual(try quadrants(try XCTUnwrap(IntegratedCompatibilityPlayback.image(initial))), colors)
+
+        let device = try XCTUnwrap(MTLCreateSystemDefaultDevice())
+        let queue = try XCTUnwrap(device.makeCommandQueue())
+        let pipeline = try XCTUnwrap(ScheduledMetalSurface.makePipeline(device: device))
+        func renderedQuadrants(rotation: Int) throws -> [Int] {
+            let width = rotation.isMultiple(of: 2) ? initial.width : initial.height
+            let height = rotation.isMultiple(of: 2) ? initial.height : initial.width
+            let descriptor = MTLTextureDescriptor.texture2DDescriptor(pixelFormat: .bgra8Unorm, width: width, height: height, mipmapped: false)
+            descriptor.storageMode = .shared
+            descriptor.usage = .renderTarget
+            let texture = try XCTUnwrap(device.makeTexture(descriptor: descriptor))
+            let buffer = try XCTUnwrap(queue.makeCommandBuffer())
+            XCTAssertNil(ScheduledMetalSurface.encodePixels(device: device, pipeline: pipeline, buffer: buffer,
+                                                            target: texture, width: initial.width, height: initial.height,
+                                                            pixels: initial.pixelRGBA, rotation: rotation))
+            buffer.commit()
+            buffer.waitUntilCompleted()
+            XCTAssertEqual(buffer.status, .completed)
+            var bytes = [UInt8](repeating: 0, count: width * height * 4)
+            bytes.withUnsafeMutableBytes { raw in
+                texture.getBytes(raw.baseAddress!, bytesPerRow: width * 4,
+                                 from: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0)
+            }
+            return [(0.25, 0.25), (0.75, 0.25), (0.25, 0.75), (0.75, 0.75)].map { x, y in
+                let offset = (Int(Double(height) * y) * width + Int(Double(width) * x)) * 4
+                return (bytes[offset + 2] > 89 ? 1 : 0) + (bytes[offset + 1] > 89 ? 2 : 0) + (bytes[offset] > 89 ? 4 : 0)
+            }
+        }
+
+        let moment = session.lastCommit
+        for turns in 1...4 {
+            session.rotateVideo(by: 1)
+            let rotation = turns % 4
+            try await waitFor("display rotation \(rotation)", timeout: .seconds(3)) {
+                playback.surface.presentedRotationQuarterTurns == rotation &&
+                playback.surface.confirmedDisplayedGeneration == playback.decoder.commit?.generation
+            }
+            let bounds = playback.surface.bounds
+            let displaySize = try XCTUnwrap(session.displaySize)
+            XCTAssertEqual(bounds.width / bounds.height, displaySize.width / displaySize.height, accuracy: 0.01)
+            XCTAssertEqual(playback.surface.layer?.affineTransform(), .identity)
+            let rotated = try await session.captureCurrentFrame()
+            let expectedFrame = try PlaybackSession.rotatedFrame(capture.image, quarterTurns: rotation)
+            XCTAssertEqual(try quadrants(rotated.image), try quadrants(expectedFrame))
+            XCTAssertEqual(try renderedQuadrants(rotation: rotation), try quadrants(expectedFrame))
+            XCTAssertEqual(session.lastCommit, moment)
+        }
+
+        let beforePlayback = session.confirmedTime
+        let beforeReceipts = playback.surface.observed
+        session.togglePlayback()
+        session.rotateVideo(by: 1)
+        try await waitFor("rotated playback continues on source time") {
+            session.isPlaying && session.confirmedTime > beforePlayback + 0.1 && playback.surface.observed > beforeReceipts + 1 &&
+            playback.surface.presentedRotationQuarterTurns == session.rotationQuarterTurns
+        }
+        session.togglePlayback()
+        try await waitFor("rotated playback pauses on confirmed frame") {
+            !session.isPlaying && !session.isSeeking && playback.surface.confirmedDisplayedGeneration == playback.decoder.commit?.generation
+                && playback.surface.presentedRotationQuarterTurns == session.rotationQuarterTurns
+        }
+        print("G1_ROTATION_GEOMETRY_OK")
+    }
+
+    func testCompatibilitySurfaceDefersZeroBoundsCommit() async throws {
+        _ = NSApplication.shared
+        let source = try configuredFixture("NFP_G1_ROTATION_FIXTURE")
+        let window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 240, height: 240),
+                              styleMask: [.titled, .closable], backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        let content = NSView(frame: window.contentRect(forFrameRect: window.frame))
+        window.contentView = content
+        let surface = ScheduledMetalSurface(frame: .zero)
+        content.addSubview(surface)
+        window.center()
+        window.level = .floating
+        window.makeKeyAndOrderFront(nil)
+        if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+        defer { surface.resetTiming(); window.orderOut(nil) }
+        let commit = FrameCommit(source: source, frameIndex: 0, confirmedSourceTime: 0, engineTime: 0,
+                                 width: 2, height: 2, pixelRGBA: Data(repeating: 0xFF, count: 16), generation: 43)
+        XCTAssertFalse(surface.present(commit))
+        XCTAssertEqual(surface.failureReasons["zero_bounds"], 1)
+        XCTAssertNil(surface.confirmedDisplayedGeneration)
+        surface.frame = content.bounds
+        surface.layoutSubtreeIfNeeded()
+        try await waitFor("commit presented after real layout") {
+            surface.confirmedDisplayedGeneration == commit.generation
+        }
+        print("G1_ROTATION_ZERO_BOUNDS_OK")
+    }
+
+    func testCompatibilityUnifiedCloseKeepsSnapshotUntilWorkersRetire() async throws {
+        _ = NSApplication.shared
+        let source = try configuredFixture("NFP_G1_UNIFIED_CLOSE_FIXTURE")
+        var engine: CompatibilityRuntime? = try runtime()
+        let snapshot = try XCTUnwrap(engine?.snapshotPath)
+        weak var releasedRuntime = engine
+        var controller: CompatibilityWindow? = try CompatibilityWindow.open(source: source, start: 0, runtime: engine) { _ in }
+        weak var releasedController = controller
+        defer { controller?.close() }
+        controller?.window?.level = .floating
+        if #available(macOS 14.0, *) { NSApp.activate() } else { NSApp.activate(ignoringOtherApps: true) }
+        try await waitFor("standalone window confirmed", timeout: .seconds(30)) {
+            controller?.panel.applyButton.isEnabled == true
+        }
+        controller?.panel.unifiedButton.state = .on
+        controller?.panel.playButton.performClick(nil)
+        try await waitFor("system clock active workers", timeout: .seconds(30)) {
+            guard let panel = controller?.panel else { return false }
+            let workers = panel.g0WorkerProcessIDs()
+            return panel.isUnifiedPlaybackActive && panel.unifiedPresented > 2 && workers.audio > 0 && workers.video > 0
+        }
+        let workers = try XCTUnwrap(controller?.panel.g0WorkerProcessIDs())
+        let slider = try XCTUnwrap(controller?.panel.seekSlider)
+        slider.doubleValue = min(slider.maxValue * 0.55, max(0, slider.maxValue - 0.1))
+        XCTAssertTrue(slider.sendAction(slider.action, to: slider.target))
+        // Close while an asynchronous worker seek is outstanding, then drop
+        // all caller-owned references. The coordinator owns its runtime until
+        // the active/retiring workers and seek have returned.
+        controller?.close()
+        controller = nil
+        engine = nil
+        XCTAssertTrue(FileManager.default.fileExists(atPath: snapshot), "in-flight teardown lost its runtime snapshot")
+
+        func exists(_ pid: Int32) -> Bool {
+            kill(pid, 0) == 0 || errno != ESRCH
+        }
+        try await waitFor("window and verified runtime retire", timeout: .seconds(30)) {
+            let workersRunning = exists(workers.audio) || exists(workers.video)
+            let snapshotExists = FileManager.default.fileExists(atPath: snapshot)
+            if workersRunning { XCTAssertTrue(snapshotExists, "worker still running without its snapshot") }
+            return !workersRunning && !snapshotExists && releasedRuntime == nil && releasedController == nil
+        }
+        print("G1_UNIFIED_CLOSE_OWNERSHIP_OK")
     }
     func testUnindexedCompatibilityStillPlays() async throws {
         _ = NSApplication.shared

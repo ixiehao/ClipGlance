@@ -90,19 +90,28 @@ public struct FrameCommit: Sendable {
     }
     private var engine: Engine?
     private var core: OpaquePointer? { engine?.pointer }
-    private var timeline: FrameTimeline?
+    private(set) var timeline: FrameTimeline?
     private var origin = 0.0
     private var generation: UInt64 = 0
-    private let width: Int, height: Int
+    private let maximumWidth: Int, maximumHeight: Int
+    private let fitsDisplayAspect: Bool
+    private var width: Int, height: Int
     private let trustedRuntime: OpaquePointer?
     /// The libmpv preview session is created only through a verified trusted
     /// runtime snapshot; there is no environment-selected library fallback.
-    public init(configuration: BackendConfiguration, trustedRuntime: OpaquePointer? = nil, width: Int = 320, height: Int = 180) {
-        self.configuration = configuration; self.trustedRuntime = trustedRuntime; self.width = width; self.height = height
+    public convenience init(configuration: BackendConfiguration, trustedRuntime: OpaquePointer? = nil, width: Int = 320, height: Int = 180) {
+        self.init(configuration: configuration, trustedRuntime: trustedRuntime, width: width, height: height, fitsDisplayAspect: false)
+    }
+
+    init(configuration: BackendConfiguration, trustedRuntime: OpaquePointer?, width: Int, height: Int, fitsDisplayAspect: Bool) {
+        self.configuration = configuration; self.trustedRuntime = trustedRuntime
+        self.maximumWidth = width; self.maximumHeight = height
+        self.width = width; self.height = height; self.fitsDisplayAspect = fitsDisplayAspect
     }
     public func close() {
         generation &+= 1
         engine = nil; source = nil; timeline = nil; duration = 0; commit = nil; hardwareDecoder = nil; selectedAudioTrack = nil; isPlaying = false; hasUncommittedPlayback = false; internalAVSyncMilliseconds = nil
+        width = maximumWidth; height = maximumHeight
     }
     private func requireCore() throws -> OpaquePointer { guard let core else { throw BackendError.notReady }; return core }
     private func command(_ a: String, _ b: String? = nil, _ c: String? = nil) throws {
@@ -140,16 +149,50 @@ public struct FrameCommit: Sendable {
         try await open(url, timeline: Optional(timeline))
     }
     @discardableResult func open(_ url: URL, timeline: FrameTimeline?) async throws -> FrameCommit {
+        try await open(url, timeline: timeline, ffprobe: nil)
+    }
+    @discardableResult func open(_ url: URL, probingTimelineWith ffprobe: URL) async throws -> FrameCommit {
+        try await open(url, timeline: nil, ffprobe: ffprobe)
+    }
+    private nonisolated static func probeTimeline(_ url: URL, ffprobe: URL?) async -> FrameTimeline? {
+        guard let ffprobe else { return nil }
+        // Missing or irregular source timestamps disable exact stepping, not playback.
+        return try? await SourceTimelineProbe.read(url, ffprobe: ffprobe)
+    }
+    private func open(_ url: URL, timeline: FrameTimeline?, ffprobe: URL?) async throws -> FrameCommit {
         guard url.isFileURL, FileManager.default.isReadableFile(atPath: url.path),
-              (1...8192).contains(width), (1...8192).contains(height), let w = Int32(exactly: width), let h = Int32(exactly: height),
+              (1...8192).contains(maximumWidth), (1...8192).contains(maximumHeight), let w = Int32(exactly: maximumWidth), let h = Int32(exactly: maximumHeight),
               configuration.audioDelay.isFinite, abs(configuration.audioDelay) <= 1 else { throw BackendError.invalidInput }
+        try Task.checkCancellation()
+        // The paused first frame and the complete source timeline can be prepared
+        // independently. Publish a commit only after both are available.
+        async let probedTimeline = Self.probeTimeline(url, ffprobe: ffprobe)
         guard let trustedRuntime,
               let handle = nfp_mpv_create_trusted(trustedRuntime, configuration.audioOutput, configuration.audioDevice, configuration.hardware, configuration.initialAudioTrack, configuration.audioDelay, w, h) else { throw BackendError.unavailable }
         close()
         engine = Engine(handle); source = url; self.timeline = timeline; let token = generation
         do {
             try command("loadfile", url.path)
-            let (actual, pixels) = try await awaitFrame(token: token)
+            let (actual, firstPixels) = try await awaitFrame(token: token)
+            var pixels = firstPixels
+            if fitsDisplayAspect, let size = sourceDisplaySize {
+                let scale = min(CGFloat(maximumWidth) / size.width, CGFloat(maximumHeight) / size.height)
+                let fittedWidth = max(1, Int((size.width * scale).rounded()))
+                let fittedHeight = max(1, Int((size.height * scale).rounded()))
+                if fittedWidth != width || fittedHeight != height {
+                    let core = try requireCore()
+                    guard nfp_mpv_resize(core, Int32(fittedWidth), Int32(fittedHeight)) == 0,
+                          let fittedPixels = nfp_mpv_pixels(core) else { throw BackendError.engine }
+                    width = fittedWidth; height = fittedHeight
+                    pixels = Data(bytes: fittedPixels, count: width * height * 4)
+                }
+            }
+            if ffprobe != nil {
+                let result = await probedTimeline
+                guard token == generation, !Task.isCancelled else { throw BackendError.superseded }
+                self.timeline = result
+            }
+            let timeline = self.timeline
             origin = timeline.map { $0.starts[0] - actual } ?? 0
             duration = try timeline.map { $0.end - $0.starts[0] } ?? number("duration")
             guard duration.isFinite, duration > 0 else { throw BackendError.invalidInput }

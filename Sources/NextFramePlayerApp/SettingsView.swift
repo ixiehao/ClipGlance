@@ -1,6 +1,6 @@
 import AppKit
 import SwiftUI
-import NextFramePlayerKit
+import ClipGlanceKit
 
 enum SettingsSection: String, CaseIterable {
     case components, playback, privacy, window

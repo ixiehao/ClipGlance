@@ -3,7 +3,7 @@ on:
   workflow_call:
     inputs:
       host-ref:
-        description: Host branch containing NextFramePlayerKit.lock.json
+        description: Host branch containing ClipGlanceKit.lock.json or the historical NextFramePlayerKit.lock.json
         type: string
         required: false
         default: ''
@@ -33,7 +33,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          python3 kit/Scripts/check-kit-host-update.py --manifest kit/KitVersion.json --lock host/NextFramePlayerKit.lock.json --repository "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/kit-status.json"
+          python3 kit/Scripts/check-kit-host-update.py --manifest kit/KitVersion.json --lock host --repository "$GITHUB_REPOSITORY" > "$RUNNER_TEMP/kit-status.json"
           cat "$RUNNER_TEMP/kit-status.json"
           tag=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["tag"])' "$RUNNER_TEMP/kit-status.json")
           expected=$(python3 -c 'import json,sys; print(json.load(open(sys.argv[1]))["latest_commit"])' "$RUNNER_TEMP/kit-status.json")

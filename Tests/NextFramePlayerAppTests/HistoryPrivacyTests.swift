@@ -1,7 +1,7 @@
 import AppKit
 import XCTest
 @testable import NextFramePlayerApp
-import NextFramePlayerKit
+import ClipGlanceKit
 
 final class HistoryPrivacyTests: XCTestCase {
     private let recordsKey = "playback.positionRecords"

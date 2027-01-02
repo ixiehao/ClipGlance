@@ -23,7 +23,7 @@ class UpgradeTests(unittest.TestCase):
             repo.mkdir()
             self.git(repo, "init", "-q")
         (self.kit / "Sources/NextFramePlayerKit").mkdir(parents=True)
-        (self.kit / "Package.swift").write_text("kit package")
+        (self.kit / "Package.swift").write_text('let package = Package(name: "NextFramePlayer", products: [\n    .library(name: "NextFramePlayerKit", targets: ["NextFramePlayerKit"])\n])\n')
         self.source = self.kit / "Sources/NextFramePlayerKit/content.swift"
         self.source.write_text("frozen")
         self.commit(self.kit, "frozen kit")
@@ -35,23 +35,25 @@ class UpgradeTests(unittest.TestCase):
         self.control_head = self.git(self.kit, "rev-parse", "HEAD").strip()
         (self.host / "Package.swift").write_text("host package")
         self.commit(self.host, "host")
-        self.lock = self.host / "NextFramePlayerKit.lock.json"
+        self.lock = self.host / "ClipGlanceKit.lock.json"
         # Stand in for SwiftPM manifest evaluation. No toolchain or external
         # dependency is needed to test the script's own control flow.
         swift = self.bin / "swift"
         swift.write_text('''#!/usr/bin/env python3
 import json, os, pathlib
-root = os.environ.get("HOST_NEXTFRAMEPLAYER_PATH")
+root = os.environ.get("HOST_CLIPGLANCE_PATH") or os.environ.get("HOST_NEXTFRAMEPLAYER_PATH")
+product = "ClipGlanceKit" if os.environ.get("HOST_CLIPGLANCE_PATH") else "NextFramePlayerKit"
 if root:
     name = pathlib.Path(root).name
     print(json.dumps({"dependencies":[{"fileSystem":[{"path":root,"identity":name.lower()}]}],
-     "targets":[{"dependencies":[{"product":["NextFramePlayerKit",name,None,None]}]}]}))
+     "targets":[{"dependencies":[{"product":[product,name,None,None]}]}]}))
 else:
     print(json.dumps({"dependencies":[],"targets":[]}))
 ''')
         swift.chmod(0o755)
         self.environment = os.environ.copy()
         self.environment.pop("HOST_NEXTFRAMEPLAYER_PATH", None)
+        self.environment.pop("HOST_CLIPGLANCE_PATH", None)
         self.environment["PATH"] = str(self.bin) + os.pathsep + self.environment["PATH"]
         self.environment["CLANG_MODULE_CACHE_PATH"] = str(self.root / "module-cache")
         self.environment["SWIFTPM_MODULECACHE_OVERRIDE"] = str(self.root / "module-cache")
@@ -154,6 +156,33 @@ else:
         result = self.run_upgrade("--checkout", "--force", "--skip-test")
         self.assertNotEqual(result.returncode, 0)
         self.assertIn("兼容引擎", result.stderr)
+
+    def test_legacy_existing_lock_and_dual_lock_conflict(self):
+        legacy = self.host / "NextFramePlayerKit.lock.json"
+        legacy.write_text(json.dumps({"kitVersion": "0.1.0", "kitCommit": self.target}))
+        self.commit(self.host, "legacy host lock")
+        result = self.run_upgrade("--to", "0.1.0", "--write-lock", "--build-cmd", "true", "--test-cmd", "true")
+        self.assert_success(result)
+        self.assertFalse(self.lock.exists())
+        old = legacy.read_bytes()
+        self.lock.write_bytes(old)
+        result = self.run_upgrade("--to", "0.1.0", "--skip-test")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("both ClipGlanceKit.lock.json and NextFramePlayerKit.lock.json", result.stderr)
+        self.assertEqual(legacy.read_bytes(), old)
+        self.assertEqual(self.lock.read_bytes(), old)
+
+    def test_renamed_frozen_product_and_wrong_legacy_switch(self):
+        (self.kit / "Sources/NextFramePlayerKit").rename(self.kit / "Sources/ClipGlanceKit")
+        (self.kit / "Package.swift").write_text('let package = Package(name: "ClipGlance", products: [\n    .library(name: "ClipGlanceKit", targets: ["ClipGlanceKit"])\n])\n')
+        self.commit(self.kit, "renamed kit")
+        self.git(self.kit, "tag", "Kit-v1.0.0")
+        args = ("--to", "1.0.0", "--checkout", "--write-lock", "--build-cmd", "true", "--test-cmd", "true")
+        failure = self.run_upgrade(*args)
+        self.assertNotEqual(failure.returncode, 0)
+        self.assertFalse(self.lock.exists())
+        self.assert_success(self.run_upgrade(*args, env="HOST_CLIPGLANCE_PATH"))
+        self.assertEqual(json.loads(self.lock.read_text())["kitVersion"], "1.0.0")
 
     def test_wrong_switch_and_failed_build_cannot_write_lock(self):
         bad_switch = self.run_upgrade("--to", "0.1.0", "--write-lock", "--build-cmd", "true", "--test-cmd", "true", env="WRONG_SWITCH")
